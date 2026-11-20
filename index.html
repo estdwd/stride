@@ -12,17 +12,17 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | Login</title>
-  <script src="theme.js?v=11"></script>
-  <script src="subjects.js?v=11"></script>
+  <script src="theme.js?v=12"></script>
+  <script src="subjects.js?v=12"></script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="index.css?v=11">
-  <link rel="stylesheet" href="theme.css?v=11">
-  <link rel="stylesheet" href="ui.css?v=11">
+  <link rel="stylesheet" href="index.css?v=12">
+  <link rel="stylesheet" href="theme.css?v=12">
+  <link rel="stylesheet" href="ui.css?v=12">
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -249,7 +249,15 @@
     async function checkSession() {
       try {
         const { data: { session } } = await sb.auth.getSession();
-        if (session) location.replace('app.html');
+        if (!session) return;
+        let la = 0; try { la = +localStorage.getItem('stride_last_active') || 0; } catch (e) {}
+        if (la && Date.now() - la > 14 * 864e5) {            // away 14+ days: ask for a fresh login
+          await sb.auth.signOut();
+          try { Object.keys(localStorage).filter(k => k.startsWith('swr_')).forEach(k => localStorage.removeItem(k)); localStorage.removeItem('stride_user'); localStorage.removeItem('stride_last_active'); } catch (e) {}
+          return;
+        }
+        try { localStorage.setItem('stride_last_active', String(Date.now())); } catch (e) {}
+        location.replace('app.html');
       } catch (e) { console.error(e); }
     }
     checkSession();

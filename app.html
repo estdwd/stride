@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | App</title>
-  <script src="theme.js?v=11"></script>
-  <script src="subjects.js?v=11"></script>
+  <script src="theme.js?v=12"></script>
+  <script src="subjects.js?v=12"></script>
 
   <script>
     document.documentElement.style.visibility = 'hidden';
@@ -36,9 +36,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script src="https://unpkg.com/lucide@0.454.0"></script>
 
-  <link rel="stylesheet" href="app.css?v=11">
-  <link rel="stylesheet" href="theme.css?v=11">
-  <link rel="stylesheet" href="ui.css?v=11">
+  <link rel="stylesheet" href="app.css?v=12">
+  <link rel="stylesheet" href="theme.css?v=12">
+  <link rel="stylesheet" href="ui.css?v=12">
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -802,7 +802,7 @@
     }
 
     // Tell the admin console this student is around (at most once every 10 minutes).
-    function touchSeen() {
+    function touchSeen() { try { localStorage.setItem('stride_last_active', String(Date.now())); } catch (e) {}
       try {
         const last = +localStorage.getItem('stride_seen') || 0;
         if (Date.now() - last < 6e5) return;
@@ -815,9 +815,18 @@
     async function initApp() {
       const { data: { session }, error } = await supabase.auth.getSession();
       
+      if (!session && error && !navigator.onLine) {          // offline + token refresh failed: stay put, do not bounce to login
+        html.style.visibility = 'visible';
+        document.body.insertAdjacentHTML('afterbegin', '<p style="padding:28px;text-align:center">You are offline. Reconnect to continue.</p>');
+        window.addEventListener('online', () => location.reload(), { once: true });
+        return;
+      }
       if (error || !session) {
         return toLogin();
       }
+      let _la = 0; try { _la = +localStorage.getItem('stride_last_active') || 0; } catch (e) {}
+      if (_la && Date.now() - _la > 14 * 864e5) { await supabase.auth.signOut(); return toLogin(); }   // away 14+ days
+      try { localStorage.setItem('stride_last_active', String(Date.now())); } catch (e) {}
 
       currentUser = session.user;
       
@@ -878,7 +887,7 @@
       location.replace('index.html');
     }
 
-    const ymd = d => d.toLocaleDateString('en-CA');
+    const ymd = d => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
     // streak shown = stored count, but only if it's still alive (today or yesterday)
     function effStreak() {
       const l = dbProfile.last_login_date; if (!l) return 0;
@@ -1256,10 +1265,10 @@
       };
       icons();
     }
-    const getMistakes = () => { try { return JSON.parse(localStorage.getItem('stride_mistakes_' + currentUser.id) || '[]'); } catch (e) { return []; } };
+    const getMistakes = () => { try { const a = JSON.parse(localStorage.getItem('stride_mistakes_' + currentUser.id) || '[]'); return a.filter(x => !x.subject || subjects.includes(x.subject)); } catch (e) { return []; } };   // own-track only; extra-subject misses stay stored but hidden
     function weakSubjects() {
       const map = {};
-      dbTests.forEach(x => { if (!x.subject || !x.total) return; (map[x.subject] = map[x.subject] || { s: 0, t: 0 }); map[x.subject].s += x.score; map[x.subject].t += x.total; });
+      dbTests.forEach(x => { if (!x.subject || !x.total || !subjects.includes(x.subject)) return; (map[x.subject] = map[x.subject] || { s: 0, t: 0 }); map[x.subject].s += x.score; map[x.subject].t += x.total; });
       return Object.keys(map).sort((a, b) => map[a].s / map[a].t - map[b].s / map[b].t).slice(0, 2);
     }
     const dueMistakes = () => getMistakes().filter(x => !x.due || x.due <= Date.now());
@@ -1581,6 +1590,7 @@
       recomputeCourse();
       const base = hasCombo() ? dbProfile.subjects : ((window.STRIDE_DEFAULT_COMBO || {})[courseKey] || groupSubjects.slice(0, 4));
       subjects = base.map(resolveSubject);
+      try { if (currentUser) localStorage.setItem('stride_own_' + currentUser.id, JSON.stringify(subjects)); } catch (e) {}
     }
     rebuildSubjects();
 
@@ -2209,7 +2219,7 @@
       os.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; os.defer = true;
       document.head.appendChild(os);
       window.OneSignalDeferred = window.OneSignalDeferred || [];
-      OneSignalDeferred.push(async OneSignal => { await OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: 'sw.js' }); window.__os = OneSignal; osLink(); });
+      OneSignalDeferred.push(async OneSignal => { try { await OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: 'sw.js' }); window.__os = OneSignal; osLink(); } catch (e) {} });
     }
     async function showNote(title, body, tag) {
       try {

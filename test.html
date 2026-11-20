@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | Test</title>
-  <script src="theme.js?v=11"></script>
+  <script src="theme.js?v=12"></script>
 
   <script>
     document.documentElement.style.visibility = 'hidden';
@@ -29,9 +29,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script src="https://unpkg.com/lucide@0.454.0"></script>
 
-  <link rel="stylesheet" href="test.css?v=11">
-  <link rel="stylesheet" href="theme.css?v=11">
-  <link rel="stylesheet" href="ui.css?v=11">
+  <link rel="stylesheet" href="test.css?v=12">
+  <link rel="stylesheet" href="theme.css?v=12">
+  <link rel="stylesheet" href="ui.css?v=12">
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -138,6 +138,11 @@
     const RK = 'stride_test_resume';
     const MK = () => 'stride_mistakes_' + (currentUser ? currentUser.id : 'x');
     function getMistakes() { try { return JSON.parse(localStorage.getItem(MK()) || '[]'); } catch (e) { return []; } }
+    function getOwnMistakes() {
+      const all = getMistakes();
+      try { const own = JSON.parse(localStorage.getItem('stride_own_' + currentUser.id) || 'null'); if (Array.isArray(own) && own.length) return all.filter(x => !x.subject || own.includes(x.subject)); } catch (e) {}
+      return all;
+    }
     function setMistakes(a) { try { localStorage.setItem(MK(), JSON.stringify(a.slice(0, 300))); } catch (e) {} }
     function saveProgress() {
       if (!questions.length || submitting || !currentUser || !config || !config.sid) return;
@@ -184,6 +189,7 @@
       }
     });
 
+    function safeMath(el, o) { try { if (window.renderMathInElement) renderMathInElement(el, o); } catch (e) {} }
     function icons() {
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
@@ -261,7 +267,7 @@
 
     async function loadQuestions(cfg) {
       if (cfg.retry) {
-        const m = getMistakes().filter(x => !cfg.dueOnly || !x.due || x.due <= Date.now()).slice(0, cfg.count || 20);
+        const m = getOwnMistakes().filter(x => !cfg.dueOnly || !x.due || x.due <= Date.now()).slice(0, cfg.count || 20);
         return m.map(x => ({ ...x }));
       }
       if (Array.isArray(cfg.custom) && cfg.custom.length) {
@@ -328,7 +334,7 @@
         <div class="options">${opts}</div>
       `;
 
-      renderMathInElement($('#main'), {
+      safeMath($('#main'), {
         delimiters: [
           {left: '$$', right: '$$', display: true},
           {left: '$', right: '$', display: false}
@@ -482,7 +488,7 @@
     // A day only counts toward the streak once a test is submitted.
     async function countStreak() {
       try {
-        const ymd = d => d.toLocaleDateString('en-CA');
+        const ymd = d => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
         const today = ymd(new Date());
         const y = new Date(); y.setDate(y.getDate() - 1);
         const { data: p } = await supabase.from('profiles').select('streak_count,last_login_date').eq('id', currentUser.id).single();
@@ -497,6 +503,7 @@
     }
 
     function showResult(correct, total, bySubject, timeTaken, review, streakInfo) {
+      window.__resArgs = [correct, total, bySubject, timeTaken, review, streakInfo]; window.__inReview = false;
       const pct = Math.round((correct / total) * 100);
       const tone = pct >= 75 ? 'good' : pct >= 50 ? 'mid' : '';
       const subjRows = Object.entries(bySubject).map(([subj, s]) => {
@@ -540,7 +547,7 @@
               <i data-lucide="list-checks"></i> Review answers
             </button>
             <button class="nav-btn next" id="share-btn">Share <i data-lucide="share-2"></i></button>
-            ${getMistakes().length && !config.retry ? `<button class="nav-btn prev" id="retry-btn"><i data-lucide="rotate-ccw"></i> Retry missed (${getMistakes().length})</button>` : ''}
+            ${getOwnMistakes().length && !config.retry ? `<button class="nav-btn prev" id="retry-btn"><i data-lucide="rotate-ccw"></i> Retry missed (${getOwnMistakes().length})</button>` : ''}
             <button class="nav-btn prev" id="home-btn">
               <i data-lucide="home"></i> Back to app
             </button>
@@ -561,7 +568,7 @@
       $('#home-btn').addEventListener('click', () => location.replace('app.html'));
 
       // history
-      try { localStorage.setItem('stride_result_' + Date.now(), JSON.stringify({ pct, jamb, total, correct, date: new Date().toISOString(), mode: config.mode })); } catch (e) {}
+      if (!window.__resSaved) try { window.__resSaved = 1; localStorage.setItem('stride_result_' + Date.now(), JSON.stringify({ pct, jamb, total, correct, date: new Date().toISOString(), mode: config.mode })); } catch (e) {}
 
       // share
       $('#share-btn').addEventListener('click', async () => {
@@ -584,6 +591,8 @@
     }
 
     function showReview(review, only) {
+      window.__inReview = true;
+      if (!(history.state && history.state.rv)) { try { history.pushState({ rv: 1 }, ''); } catch (e) {} }
       const ts = review.map(r => r.t).filter(t => t != null);
       const avgT = ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length : null;
       const list = review.map((r, i) => ({ r, i })).filter(x => !only || !x.r.isCorrect);
@@ -615,17 +624,18 @@
         </div>
       `;
       icons();
-      renderMathInElement($('#main'), {
+      safeMath($('#main'), {
         delimiters: [
           {left: '$$', right: '$$', display: true},
           {left: '$', right: '$', display: false}
         ]
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      $('#review-back').addEventListener('click', () => location.replace('app.html'));
+      $('#review-back').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else showResult(...window.__resArgs); });
       $$('.rv-tabs button').forEach(b => b.addEventListener('click', () => showReview(review, b.dataset.f === 'wrong')));
     }
 
+    window.addEventListener('popstate', () => { if (window.__inReview && !(history.state && history.state.rv) && window.__resArgs) showResult(...window.__resArgs); });
     function showEmpty(title, msg) {
       $('#nav-bar').hidden = true;
       $('#main').innerHTML = `
