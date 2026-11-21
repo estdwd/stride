@@ -119,14 +119,5 @@ html:not([data-theme="light"]) .seg button.on{background:var(--text);color:var(-
 .g-deep{background:var(--c-deep)!important}
 
 
-/* ---- v14: AI tutor page + global [hidden] ---- */
+/* global: the hidden attribute always hides */
 [hidden]{display:none !important}
-.ai-main{display:flex;flex-direction:column;gap:12px;height:calc(100vh - 230px);min-height:320px}
-.ai-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
-.ai-b{max-width:85%;padding:12px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.5;font-size:.95rem;border:1px solid rgba(127,127,127,.25)}
-.ai-b.user{align-self:flex-end;background:var(--orange);color:#fff;border-color:transparent}
-.ai-b.assistant{align-self:flex-start}
-.ai-bar{display:flex;gap:8px;align-items:flex-end}
-.ai-bar textarea{flex:1;resize:none;max-height:120px;font:inherit;padding:12px 14px;border-radius:16px;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit}
-.ai-send{width:46px;height:46px;border-radius:50%;border:0;background:var(--orange);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
-.ai-send:disabled{opacity:.5}

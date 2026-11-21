@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | App</title>
-  <script src="theme.js?v=14"></script>
-  <script src="subjects.js?v=14"></script>
+  <script src="theme.js?v=15"></script>
+  <script src="subjects.js?v=15"></script>
 
   <script>
     document.documentElement.style.visibility = 'hidden';
@@ -36,9 +36,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script defer src="https://unpkg.com/lucide@0.454.0"></script>
 
-  <link rel="stylesheet" href="app.css?v=14">
-  <link rel="stylesheet" href="theme.css?v=14">
-  <link rel="stylesheet" href="ui.css?v=14">
+  <link rel="stylesheet" href="app.css?v=15">
+  <link rel="stylesheet" href="theme.css?v=15">
+  <link rel="stylesheet" href="ui.css?v=15">
+  <link rel="stylesheet" href="ai.css?v=15">
+  <script defer src="ai.js?v=15"></script>
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -1058,57 +1060,14 @@
       stopAutoScroll();
       if (id === 'notes') renderNotesPage();
       if (id === 'announce') renderAnnouncePage();
-      if (id === 'ai') aiRender();
+      if (id === 'ai' && window.strideAI) window.strideAI.open();
     }
 
-    /* ---- AI tutor: premium only; 15 messages a day is enforced on the server (ai-chat edge function) ---- */
-    const AI_LIMIT = 15;
-    const aiChat = { msgs: [], busy: false, remaining: null };
-    function aiRender() {
-      const box = $('#ai-msgs'); if (!box) return;
-      const premium = !!access.premium;
-      $('#ai-gate').hidden = premium;
-      $('#ai-main').hidden = !premium;
-      $('#ai-left').textContent = !premium ? 'Premium feature' : (aiChat.remaining == null ? AI_LIMIT + ' messages a day' : aiChat.remaining + ' of ' + AI_LIMIT + ' left today');
-      box.innerHTML = '';
-      if (!aiChat.msgs.length) {
-        const intro = document.createElement('div'); intro.className = 'ai-b assistant';
-        intro.textContent = 'Ask me about any JAMB topic, a question you got wrong, or how to plan your study week.';
-        box.appendChild(intro);
-      }
-      aiChat.msgs.forEach(m => { const d = document.createElement('div'); d.className = 'ai-b ' + m.role; d.textContent = m.content; box.appendChild(d); });
-      box.scrollTop = box.scrollHeight;
-      icons();
-    }
-    async function aiSend() {
-      const inp = $('#ai-input'); const text = (inp.value || '').trim();
-      if (!text || aiChat.busy) return;
-      if (!access.premium) { openUpgrade(); return; }
-      aiChat.msgs.push({ role: 'user', content: text }); inp.value = '';
-      aiChat.busy = true; $('#ai-send').disabled = true; aiRender();
-      try {
-        const { data, error } = await supabase.functions.invoke('ai-chat', { body: { messages: aiChat.msgs.slice(-12) } });
-        let res = data;
-        if (error) { try { res = await error.context.json(); } catch (e) { res = null; } }
-        if (res && res.reply) {
-          aiChat.msgs.push({ role: 'assistant', content: res.reply });
-          aiChat.remaining = res.remaining;
-          slog('ai tutor: reply received', { remaining: res.remaining });
-        } else {
-          aiChat.msgs.pop(); inp.value = text;
-          if (res && typeof res.remaining === 'number') aiChat.remaining = res.remaining;
-          if (res && res.code === 'limit') aiChat.remaining = 0;
-          toast((res && res.error) || 'Could not reach the tutor. Check your connection.');
-          slog('ai tutor: message not sent', { reason: (res && res.code) || 'network' });
-        }
-      } catch (e) {
-        aiChat.msgs.pop(); inp.value = text; toast('Could not reach the tutor. Check your connection.');
-      }
-      aiChat.busy = false; $('#ai-send').disabled = false; aiRender();
-    }
-    $('#ai-send').addEventListener('click', aiSend);
-    $('#ai-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); } });
-    $('#ai-unlock').addEventListener('click', openUpgrade);
+    window.strideCtx = {
+      supabase, slog, toast, icons, openUpgrade,
+      get access() { return access; },
+      get subjects() { return subjects; }
+    };
 
     navBtns.forEach(b => b.addEventListener('click', () => goTo(b.dataset.target)));
     $('#fab').addEventListener('click', () => goTo('practice'));

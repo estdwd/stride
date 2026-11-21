@@ -52,3 +52,15 @@
 3. `supabase secrets set OPENROUTER_API_KEY=your-new-key`
    Optional: `supabase secrets set AI_MODEL=nvidia/nemotron-3.5-super-vl:free AI_DAILY_LIMIT=15`
 4. `supabase functions deploy ai-chat`
+
+## v15
+- AI tutor runs on Google Gemini (default `gemini-2.5-flash`). The key lives only in Supabase secrets.
+- Chat UI (`ai.js`, `ai.css`): "Thinking..." label, limit message in the thread, copy confirmation, Enter sends on phone keyboards, and the stale v14 chat CSS removed.
+- The OpenRouter key from v14 is no longer used. Delete `OPENROUTER_API_KEY` from Supabase secrets.
+
+### Setup
+1. Run `supabase_v5.sql` once (already done if you ran it for v14).
+2. Create a Gemini key in Google AI Studio. Revoke the keys that were shared in chat.
+3. `supabase secrets set GEMINI_API_KEY=your-new-key`
+   Optional: `supabase secrets set GEMINI_MODEL=gemini-2.5-flash AI_DAILY_LIMIT=15`
+4. `supabase functions deploy ai-chat`
