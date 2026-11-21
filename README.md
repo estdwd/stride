@@ -39,3 +39,16 @@
 - Offline: the app opens from the saved sign-in and saved data. A test still needs a connection to be graded and saved.
 - Browser console (F12) logs every stat change with before and after values, and every database pull.
 - Assets bumped to `?v=13`, service worker `stride-v13`.
+
+## v14
+- AI tutor page (sparkles button in the home header). Premium only, 15 messages a day, counted and enforced on the server.
+- The AI runs in the `ai-chat` Supabase Edge Function. Your OpenRouter key lives only in Supabase secrets, never in the app.
+- Subject fix: subjects are rebuilt before the home and drills read them, so Arts/Commerce no longer see Physics or Chemistry in weak-area drills, review or focus lists.
+- Assets bumped to `?v=14`, service worker `stride-v14`.
+
+### Setup (once)
+1. Run `supabase_v5.sql` in the Supabase SQL editor.
+2. Create a new OpenRouter key (the old one was shared in chat, so revoke it).
+3. `supabase secrets set OPENROUTER_API_KEY=your-new-key`
+   Optional: `supabase secrets set AI_MODEL=nvidia/nemotron-3.5-super-vl:free AI_DAILY_LIMIT=15`
+4. `supabase functions deploy ai-chat`

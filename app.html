@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | App</title>
-  <script src="theme.js?v=13"></script>
-  <script src="subjects.js?v=13"></script>
+  <script src="theme.js?v=14"></script>
+  <script src="subjects.js?v=14"></script>
 
   <script>
     document.documentElement.style.visibility = 'hidden';
@@ -36,9 +36,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script defer src="https://unpkg.com/lucide@0.454.0"></script>
 
-  <link rel="stylesheet" href="app.css?v=13">
-  <link rel="stylesheet" href="theme.css?v=13">
-  <link rel="stylesheet" href="ui.css?v=13">
+  <link rel="stylesheet" href="app.css?v=14">
+  <link rel="stylesheet" href="theme.css?v=14">
+  <link rel="stylesheet" href="ui.css?v=14">
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -70,6 +70,7 @@
           <p class="greet-sub" id="greet-sub">Let's get a session in.</p>
         </div>
         <div style="display:flex; gap:8px;">
+          <button class="round-btn" data-go="ai" aria-label="AI tutor"><i data-lucide="sparkles"></i></button>
           <button class="round-btn" id="bell-btn" aria-label="Announcements" style="display:none">
             <i data-lucide="bell"></i>
             <span class="badge-dot"></span>
@@ -160,7 +161,16 @@
       <div id="announce-content" class="stack"></div>
     </section>
 
-    <section id="practice" class="page">
+    <section id="ai" class="page">
+      <header class="top-header"><div style="min-width:0"><p class="eyebrow">Premium</p><h1 class="greet-name">AI tutor</h1><p class="greet-sub" id="ai-left"></p></div></header>
+      <div class="panel" id="ai-gate" hidden><p style="color:var(--muted);line-height:1.5;margin-bottom:12px">The AI tutor is part of Premium: 15 questions a day, with answers that stay on your JAMB subjects.</p><button class="start-btn" id="ai-unlock" style="margin:0">Unlock Premium</button></div>
+      <div id="ai-main" class="ai-main" hidden>
+        <div class="ai-msgs" id="ai-msgs"></div>
+        <div class="ai-bar"><textarea id="ai-input" rows="1" placeholder="Ask your tutor..."></textarea><button id="ai-send" class="ai-send" aria-label="Send"><i data-lucide="send"></i></button></div>
+      </div>
+    </section>
+    <section id="practice"
+ class="page">
       <header class="top-header"><h1>Practice</h1></header>
 
       <div class="panel stagger" style="--i:0;margin-bottom:14px">
@@ -1048,7 +1058,57 @@
       stopAutoScroll();
       if (id === 'notes') renderNotesPage();
       if (id === 'announce') renderAnnouncePage();
+      if (id === 'ai') aiRender();
     }
+
+    /* ---- AI tutor: premium only; 15 messages a day is enforced on the server (ai-chat edge function) ---- */
+    const AI_LIMIT = 15;
+    const aiChat = { msgs: [], busy: false, remaining: null };
+    function aiRender() {
+      const box = $('#ai-msgs'); if (!box) return;
+      const premium = !!access.premium;
+      $('#ai-gate').hidden = premium;
+      $('#ai-main').hidden = !premium;
+      $('#ai-left').textContent = !premium ? 'Premium feature' : (aiChat.remaining == null ? AI_LIMIT + ' messages a day' : aiChat.remaining + ' of ' + AI_LIMIT + ' left today');
+      box.innerHTML = '';
+      if (!aiChat.msgs.length) {
+        const intro = document.createElement('div'); intro.className = 'ai-b assistant';
+        intro.textContent = 'Ask me about any JAMB topic, a question you got wrong, or how to plan your study week.';
+        box.appendChild(intro);
+      }
+      aiChat.msgs.forEach(m => { const d = document.createElement('div'); d.className = 'ai-b ' + m.role; d.textContent = m.content; box.appendChild(d); });
+      box.scrollTop = box.scrollHeight;
+      icons();
+    }
+    async function aiSend() {
+      const inp = $('#ai-input'); const text = (inp.value || '').trim();
+      if (!text || aiChat.busy) return;
+      if (!access.premium) { openUpgrade(); return; }
+      aiChat.msgs.push({ role: 'user', content: text }); inp.value = '';
+      aiChat.busy = true; $('#ai-send').disabled = true; aiRender();
+      try {
+        const { data, error } = await supabase.functions.invoke('ai-chat', { body: { messages: aiChat.msgs.slice(-12) } });
+        let res = data;
+        if (error) { try { res = await error.context.json(); } catch (e) { res = null; } }
+        if (res && res.reply) {
+          aiChat.msgs.push({ role: 'assistant', content: res.reply });
+          aiChat.remaining = res.remaining;
+          slog('ai tutor: reply received', { remaining: res.remaining });
+        } else {
+          aiChat.msgs.pop(); inp.value = text;
+          if (res && typeof res.remaining === 'number') aiChat.remaining = res.remaining;
+          if (res && res.code === 'limit') aiChat.remaining = 0;
+          toast((res && res.error) || 'Could not reach the tutor. Check your connection.');
+          slog('ai tutor: message not sent', { reason: (res && res.code) || 'network' });
+        }
+      } catch (e) {
+        aiChat.msgs.pop(); inp.value = text; toast('Could not reach the tutor. Check your connection.');
+      }
+      aiChat.busy = false; $('#ai-send').disabled = false; aiRender();
+    }
+    $('#ai-send').addEventListener('click', aiSend);
+    $('#ai-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); } });
+    $('#ai-unlock').addEventListener('click', openUpgrade);
 
     navBtns.forEach(b => b.addEventListener('click', () => goTo(b.dataset.target)));
     $('#fab').addEventListener('click', () => goTo('practice'));
@@ -1087,6 +1147,7 @@
     }
 
     function renderHome() {
+      rebuildSubjects();
       renderHomeNotes();
       renderReadToday(); renderLeaderboard(); renderGoal(); renderResume(); renderDrills();
       const h = new Date().getHours();
@@ -1943,15 +2004,16 @@
       const totalMax   = dbTests.reduce((a, t) => a + t.total, 0);
       const overall    = pct(totalScore, totalMax);
       const best       = dbTests.reduce((a, t) => Math.max(a, pct(t.score, t.total)), 0);
-      
+      // focus / strong lists use only this student's own subjects (old tests from other streams are ignored here)
+      const own = dbTests.filter(t => !t.subject || subjects.includes(t.subject));
       const map = {};
-      dbTests.forEach(t => {
+      own.forEach(t => {
         if (!map[t.subject]) map[t.subject] = { score: 0, total: 0 };
         map[t.subject].score += t.score;
         map[t.subject].total += t.total;
       });
       const ordered = Object.keys(map).sort((a, b) => pct(map[a].score, map[a].total) - pct(map[b].score, map[b].total));
-      
+
       return { overall, best, questions: totalMax, map, focus: ordered.slice(0, 3), strong: ordered.reverse().slice(0, 3) };
     }
 
@@ -2334,6 +2396,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleReminder(); });
 
     function renderAll() {
+      rebuildSubjects();
       renderAccess();
       renderHome();
       setTimeout(maybeStreakGlow, 500);
