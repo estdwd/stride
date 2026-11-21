@@ -31,3 +31,11 @@
 - Sign-up now also stores course + subjects in the account metadata, so a profile that failed to save can heal itself on first open (also when an old profile still says Sciences).
 - Free trial is 7 days (run `supabase_v4.sql` once if you have not; the app reads `trial_days` from settings).
 - Asset versions bumped to `?v=9` and service worker to `stride-v9` so phones fetch the new files.
+
+## v13
+- Login page is now `login.html`. `index.html` is a tiny front door: signed in goes straight to `app.html`, signed out goes to `login.html`.
+- Subjects are hardcoded per course in `subjects.js` (`STRIDE_GROUPS`, `STRIDE_LOCKED`). Arts never sees science subjects. English is compulsory for everyone; Mathematics is compulsory for Sciences and Commerce.
+- Faster start: database calls run in parallel, notes/plan/challenges/access are saved for reuse, the splash ends as soon as data is ready, and Lucide/marked/DOMPurify no longer block the page.
+- Offline: the app opens from the saved sign-in and saved data. A test still needs a connection to be graded and saved.
+- Browser console (F12) logs every stat change with before and after values, and every database pull.
+- Assets bumped to `?v=13`, service worker `stride-v13`.

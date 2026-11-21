@@ -3,7 +3,7 @@
 "name": "Stride — JAMB Prep",
 "short_name": "Stride",
 "description": "Practice JAMB questions, read daily notes, and keep your study streak alive.",
-"start_url": "./",
+"start_url": "./app.html",
 "scope": "./",
 "display": "standalone",
 "display_override": ["standalone", "minimal-ui"],

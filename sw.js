@@ -1,15 +1,16 @@
 /* Stride service worker */
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
-const VERSION = 'stride-v12';
+const VERSION = 'stride-v13';
 
 // Only list files that ACTUALLY exist. Anything missing here breaks install.
 const SHELL = [
   './',
   'index.html',
+  'login.html',
   'app.html',
   'test.html',
   'admin.html',
-  'app.css?v=12', 'test.css?v=12', 'index.css?v=12', 'theme.css?v=12', 'ui.css?v=12', 'theme.js?v=12', 'subjects.js?v=12',
+  'app.css?v=13', 'test.css?v=13', 'index.css?v=13', 'theme.css?v=13', 'ui.css?v=13', 'theme.js?v=13', 'subjects.js?v=13',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

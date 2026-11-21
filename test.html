@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | Test</title>
-  <script src="theme.js?v=12"></script>
+  <script src="theme.js?v=13"></script>
 
   <script>
     document.documentElement.style.visibility = 'hidden';
@@ -29,9 +29,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script src="https://unpkg.com/lucide@0.454.0"></script>
 
-  <link rel="stylesheet" href="test.css?v=12">
-  <link rel="stylesheet" href="theme.css?v=12">
-  <link rel="stylesheet" href="ui.css?v=12">
+  <link rel="stylesheet" href="test.css?v=13">
+  <link rel="stylesheet" href="theme.css?v=13">
+  <link rel="stylesheet" href="ui.css?v=13">
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -189,6 +189,7 @@
       }
     });
 
+    const slog = (msg, data) => { try { if (data === undefined) console.log('[Stride] ' + msg); else console.log('[Stride] ' + msg, data); } catch (e) {} };
     function safeMath(el, o) { try { if (window.renderMathInElement) renderMathInElement(el, o); } catch (e) {} }
     function icons() {
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
@@ -283,7 +284,7 @@
           p_difficulty: cfg.difficulty || 'medium'
         });
         if (error) throw error;
-        if (data && data.length) cachePut(cacheKey, data);
+        if (data && data.length) { cachePut(cacheKey, data); slog('questions: pulled ' + data.length + ' from database'); }
         return data || [];
       } catch (e) {
         const hit = await cacheGet(cacheKey);
@@ -481,7 +482,7 @@
         setMistakes(missed.concat(bank));
       } catch (e) {}
 
-      const streakInfo = config.retry ? null : await countStreak();
+      slog('test submitted', { score: correct + '/' + total, mode: config.mode }); const streakInfo = config.retry ? null : await countStreak();
       showResult(correct, total, bySubject, timeTaken, review, streakInfo);
     }
 
@@ -497,7 +498,7 @@
         const n = p.last_login_date === ymd(y) ? (p.streak_count || 0) + 1 : 1;
         const { error } = await supabase.from('profiles').update({ streak_count: n, last_login_date: today }).eq('id', currentUser.id);
         if (error) throw error;
-        try { localStorage.setItem('stride_streak_pop', String(n)); } catch (e) {}
+        slog('streak: ' + (p.streak_count || 0) + ' -> ' + n + ' (test submitted, ' + today + ')'); try { localStorage.setItem('stride_streak_pop', String(n)); } catch (e) {}
         return { n, isNew: true };
       } catch (e) { console.error(e); return null; }
     }
@@ -653,13 +654,15 @@
 
     async function init() {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { html.style.visibility = 'hidden'; return location.replace('index.html'); }
-      currentUser = session.user;
+      let savedUser = null;
+      if (!session && !navigator.onLine) { try { savedUser = JSON.parse(localStorage.getItem('stride_user') || 'null'); } catch (e) {} }
+      if (!session && !savedUser) { html.style.visibility = 'hidden'; return location.replace('login.html'); }
+      currentUser = session ? session.user : savedUser;
       try {
         const bu = localStorage.getItem('stride_bound_user');
         if (bu && bu !== currentUser.id && localStorage.getItem('stride_bound_device') === localStorage.getItem('stride_device_id') && (currentUser.email || '').toLowerCase() !== 'estdavid10@gmail.com') {
           const { data: pr } = await supabase.from('profiles').select('role').eq('id', currentUser.id).single();
-          if (!pr || pr.role !== 'admin') { try { localStorage.setItem('stride_login_notice', 'Device bound to another account'); } catch (e) {} await supabase.auth.signOut(); return location.replace('index.html'); }
+          if (!pr || pr.role !== 'admin') { try { localStorage.setItem('stride_login_notice', 'Device bound to another account'); } catch (e) {} await supabase.auth.signOut(); return location.replace('login.html'); }
         }
       } catch (e) {}
 

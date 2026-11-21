@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Stride" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Stride | App</title>
-  <script src="theme.js?v=12"></script>
-  <script src="subjects.js?v=12"></script>
+  <script src="theme.js?v=13"></script>
+  <script src="subjects.js?v=13"></script>
 
   <script>
     document.documentElement.style.visibility = 'hidden';
@@ -25,20 +25,20 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" media="print" onload="this.media='all'">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
   
-  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-  <script src="https://unpkg.com/lucide@0.454.0"></script>
+  <script defer src="https://unpkg.com/lucide@0.454.0"></script>
 
-  <link rel="stylesheet" href="app.css?v=12">
-  <link rel="stylesheet" href="theme.css?v=12">
-  <link rel="stylesheet" href="ui.css?v=12">
+  <link rel="stylesheet" href="app.css?v=13">
+  <link rel="stylesheet" href="theme.css?v=13">
+  <link rel="stylesheet" href="ui.css?v=13">
   <script>
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   </script>
@@ -432,6 +432,7 @@
 
     const $  = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const slog = (msg, data) => { try { if (data === undefined) console.log('[Stride] ' + msg); else console.log('[Stride] ' + msg, data); } catch (e) {} };
     const html = document.documentElement;
 
     let currentUser = null;
@@ -535,9 +536,11 @@
     async function loadAccess() {
       try {
         const { data, error } = await supabase.rpc('my_access');
-        access = (!error && data) ? data : { has_access: true };
-      } catch (e) { access = { has_access: true }; }
+        if (!error && data) { access = data; SWR.set('access', data); }
+        else access = SWR.get('access', Infinity) || { has_access: true };
+      } catch (e) { access = SWR.get('access', Infinity) || { has_access: true }; }
       accessAt = Date.now();
+      slog('access: ' + (access.premium ? 'premium' : access.has_access ? 'trial or active' : 'locked'));
     }
     function requireAccess() {
       if (access.has_access) return true;
@@ -749,7 +752,19 @@
       else { const old = SWR.get('meta', Infinity); if (old) setMeta(old); }
     }
 
-    async function loadDynamicContent() {
+    /* ---- dynamic content (notes, plan, challenges, announcements): one parallel pull, saved for 10 min ---- */
+    function applyDyn(d) {
+      dailyNotes = d.dailyNotes || [];
+      dailyNote = dailyNotes[0] || null;
+      planItems = d.planItems || [];
+      channelLink = d.channelLink || '';
+      const cb = $('#channel-btn'); if (cb) cb.href = channelLink || '#';
+      challenges = d.challenges || [];
+      myChallenges = d.myChallenges || [];
+      announcements = d.announcements || [];
+    }
+    async function fetchDyn() {
+      if (!navigator.onLine) return null;
       const nowIso = new Date().toISOString();
       const dayAgo = new Date(Date.now() - 864e5).toISOString();
       const aud = (() => { const k = String((dbProfile && dbProfile.course) || 'Sciences').toLowerCase().split(/[\s,/-]+/)[0]; return k === 'commercial' ? 'commerce' : k; })();
@@ -765,39 +780,56 @@
           o = o.order('created_at', { ascending: asc });
           r = await (limit ? o.limit(limit) : o);
         }
-        return r.data || [];
+        return r;
       };
-
-      const notes = await live('daily_notes', true, false, 20, true);
-      dailyNotes = notes.map(n => (Array.isArray(n.questions) && n.questions.length) ? { ...n, short_test_count: n.questions.length } : n);
-      dailyNote = dailyNotes[0] || null;
-      try {
-        let plan = null;
-        const r1 = await supabase.rpc('daily_plan_for', { p_course: aud });
-        if (!r1.error) plan = r1.data;
-        else { const r2 = await supabase.rpc('daily_plan'); plan = r2.data; }
-        planItems = Array.isArray(plan) ? plan : [];
-        const { data: link } = await supabase.rpc('public_setting', { p_key: 'channel_link' });
-        channelLink = link || '';
-        $('#channel-btn').href = channelLink || '#';
-      } catch (e) {}
-
-      // Fetch challenges
-      challenges = await live('challenges', false, true, 0, false);
-      const dailies = challenges.filter(c => c.type === 'daily');
+      const planP = (async () => {
+        try {
+          const [r1, lk] = await Promise.all([
+            supabase.rpc('daily_plan_for', { p_course: aud }),
+            supabase.rpc('public_setting', { p_key: 'channel_link' })
+          ]);
+          let plan = r1.data, ok = !lk.error;
+          if (r1.error) { const r2 = await supabase.rpc('daily_plan'); plan = r2.data; ok = ok && !r2.error; }
+          return { plan: Array.isArray(plan) ? plan : [], link: lk.data || '', ok };
+        } catch (e) { return { plan: [], link: '', ok: false }; }
+      })();
+      const notesP = live('daily_notes', true, false, 20, true);
+      const chP = live('challenges', false, true, 0, false);
+      const annP = live('announcements', true, false, 0, true);
+      const uchP = supabase.from('user_challenges').select('*').eq('user_id', currentUser.id);
+      const [notesR, chR, annR, uchR, plan] = await Promise.all([notesP, chP, annP, uchP, planP]);
+      let challengeList = chR.data || [];
+      const dailies = challengeList.filter(c => c.type === 'daily');
       if (dailies.length > 1) {
         const pick = dailies[Math.floor(Date.now() / 864e5) % dailies.length];
-        challenges = challenges.filter(c => c.type !== 'daily' || c === pick);
+        challengeList = challengeList.filter(c => c.type !== 'daily' || c === pick);
       }
-
-      // Fetch user challenge progress
-      if (challenges.length > 0) {
-        const { data: uchs } = await supabase.from('user_challenges').select('*').eq('user_id', currentUser.id);
-        myChallenges = uchs || [];
+      const notes = notesR.data || [];
+      return {
+        dailyNotes: notes.map(n => (Array.isArray(n.questions) && n.questions.length) ? { ...n, short_test_count: n.questions.length } : n),
+        planItems: plan.plan,
+        channelLink: plan.link,
+        challenges: challengeList,
+        myChallenges: challengeList.length > 0 ? (uchR.data || []) : [],
+        announcements: annR.data || [],
+        ok: plan.ok && !notesR.error && !chR.error && !annR.error && !uchR.error
+      };
+    }
+    async function loadDynamicContent() {
+      const fresh = SWR.get('dyn', 600000);
+      if (fresh) {
+        applyDyn(fresh);
+        slog('notes, plan, challenges: saved copy used (no database pull)');
+      } else {
+        const got = await fetchDyn();
+        const old = SWR.get('dyn', Infinity);
+        if (got && got.ok) {
+          applyDyn(got); SWR.set('dyn', got);
+          slog('database pull: notes, plan, challenges, announcements', { notes: got.dailyNotes.length, plan: got.planItems.length, challenges: got.challenges.length, announcements: got.announcements.length });
+        } else if (old) { applyDyn(old); slog('notes, plan, challenges: saved copy used (offline or database unreachable)'); }
+        else if (got) { applyDyn(got); }
+        else { slog('notes, plan, challenges: offline and nothing saved yet'); }
       }
-
-      // Fetch announcements
-      announcements = await live('announcements', true, false, 0, true);
       await loadConfig();
     }
 
@@ -814,22 +846,26 @@
 
     async function initApp() {
       const { data: { session }, error } = await supabase.auth.getSession();
-      
-      if (!session && error && !navigator.onLine) {          // offline + token refresh failed: stay put, do not bounce to login
-        html.style.visibility = 'visible';
-        document.body.insertAdjacentHTML('afterbegin', '<p style="padding:28px;text-align:center">You are offline. Reconnect to continue.</p>');
-        window.addEventListener('online', () => location.reload(), { once: true });
-        return;
-      }
-      if (error || !session) {
+
+      // Offline with a saved sign-in: open on the saved copy instead of bouncing to login
+      let savedUser = null;
+      if (!session && !navigator.onLine) { try { savedUser = JSON.parse(localStorage.getItem('stride_user') || 'null'); } catch (e) {} }
+      if (!session && !savedUser) {
+        if (error && !navigator.onLine) {                 // offline + nothing saved: stay put, do not bounce to login
+          html.style.visibility = 'visible';
+          document.body.insertAdjacentHTML('afterbegin', '<p style="padding:28px;text-align:center">You are offline. Reconnect to continue.</p>');
+          window.addEventListener('online', () => location.reload(), { once: true });
+          return;
+        }
         return toLogin();
       }
       let _la = 0; try { _la = +localStorage.getItem('stride_last_active') || 0; } catch (e) {}
-      if (_la && Date.now() - _la > 14 * 864e5) { await supabase.auth.signOut(); return toLogin(); }   // away 14+ days
+      if (session && _la && Date.now() - _la > 14 * 864e5) { await supabase.auth.signOut(); return toLogin(); }   // away 14+ days
       try { localStorage.setItem('stride_last_active', String(Date.now())); } catch (e) {}
 
-      currentUser = session.user;
-      
+      currentUser = session ? session.user : savedUser;
+      slog(session ? 'signed in' : 'offline: opened with saved sign-in', { email: currentUser.email });
+
       let _dirty = null; try { _dirty = localStorage.getItem('stride_tests_dirty'); } catch (e) {}
       const cachedTests = _dirty ? null : SWR.get('tests', 600000);
       const [profileRes, testsRes] = await Promise.all([
@@ -838,15 +874,20 @@
       ]);
       if (!cachedTests && testsRes.data) { SWR.set('tests', testsRes.data); try { localStorage.removeItem('stride_tests_dirty'); } catch (e) {} }
 
+      const savedProfile = SWR.get('profile', Infinity);
       if (profileRes.error || !profileRes.data) {
-        const defaultProfile = { id: currentUser.id, name: currentUser.email.split('@')[0], course: (currentUser.user_metadata && currentUser.user_metadata.course) || 'Sciences' };
-        await supabase.from('profiles').insert([defaultProfile]);
-        dbProfile = defaultProfile;
+        if (savedProfile) { dbProfile = savedProfile; slog('profile: database not reachable, using saved copy'); }
+        else {
+          const defaultProfile = { id: currentUser.id, name: currentUser.email.split('@')[0], course: (currentUser.user_metadata && currentUser.user_metadata.course) || 'Sciences' };
+          if (navigator.onLine) await supabase.from('profiles').insert([defaultProfile]);
+          dbProfile = defaultProfile;
+        }
       } else {
         dbProfile = profileRes.data;
+        SWR.set('profile', dbProfile);
       }
 
-      dbTests = testsRes.data || [];
+      dbTests = testsRes.data || SWR.get('tests', Infinity) || [];
       // Single-device binding: another account on a device bound to someone else is sent back to login.
       try {
         const SUPER = 'estdavid10@gmail.com';
@@ -884,7 +925,7 @@
       try { Object.keys(localStorage).filter(k => k.startsWith('swr_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
       try { localStorage.removeItem('stride_user'); localStorage.removeItem('stride_last_active'); } catch (e) {}
       html.style.visibility = 'hidden';
-      location.replace('index.html');
+      location.replace('login.html');
     }
 
     const ymd = d => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
@@ -940,8 +981,9 @@
     function pct(score, total) { return total ? Math.round((score / total) * 100) : 0; }
 
     function icons() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-      else html.classList.add('no-icons');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') { window.lucide.createIcons(); return; }
+      if (document.readyState !== 'complete') { window.addEventListener('load', icons, { once: true }); return; }
+      html.classList.add('no-icons');
     }
 
     const toastEl = $('#toast');
@@ -1075,7 +1117,7 @@
         li.appendChild(document.createTextNode(task.label));
         li.addEventListener('click', () => {
           const next = task.done ? doneIdx.filter(x => x !== i) : [...doneIdx, i];
-          try { localStorage.setItem(planKey(), JSON.stringify(next)); } catch (e) {}
+          slog('plan task ' + (task.done ? 'unticked' : 'ticked') + ': ' + task.label); try { localStorage.setItem(planKey(), JSON.stringify(next)); } catch (e) {}
           renderHome();
         });
         taskListEl.appendChild(li);
@@ -1129,11 +1171,13 @@
         $('#challenge-bar').style.width = '0%';
       }
 
-      // Recommended (Shuffle real subject)
-      if (availableSubjects.length > 0) {
-        const rndSub = availableSubjects[Math.floor(Math.random() * availableSubjects.length)];
+      // Recommended: only from this student's own subjects (never another stream's), stable for the day
+      const ownPool = subjects.filter(s => availableSubjects.includes(s));
+      const recList = ownPool.length ? ownPool : subjects;
+      if (recList.length) {
+        const recSub = recList[Math.floor(Date.now() / 864e5) % recList.length];
         $('#rec-eyebrow').textContent = 'Recommended for you';
-        $('#rec-title').textContent = `Study: ${rndSub}`;
+        $('#rec-title').textContent = `Study: ${recSub}`;
       }
 
       const saved = dbProfile.saved_cards || [];
@@ -1152,7 +1196,7 @@
       icons();
     };
     window.doneReading = id => {
-      try { localStorage.setItem(readKey(id), new Date().toISOString()); } catch (e) {}
+      slog('note read: ' + id); try { localStorage.setItem(readKey(id), new Date().toISOString()); } catch (e) {}
       stopAutoScroll(); renderNotesPage(); renderReadToday(); renderHome(); toast('Nice! Questions unlocked.');
     };
     function renderReadToday() {
@@ -1584,11 +1628,27 @@
       const n = normSubj(name);
       return availableSubjects.find(x => normSubj(x) === n) || availableSubjects.find(x => { const y = normSubj(x); return y && n && (y.includes(n) || n.includes(y)); }) || name;
     };
+    const LOCKED_OF = k => ((window.STRIDE_LOCKED || {})[k] || []);
+    // Keeps only this stream's subjects, always includes the compulsory ones, and fills to exactly 4
+    function sanitizeCombo(list, k) {
+      const own = (window.STRIDE_GROUPS || {})[k] || [];
+      if (!own.length) return (Array.isArray(list) && list.length ? list : (SUBJECT_MAP[k] || [])).slice(0, 4);
+      const out = LOCKED_OF(k).slice();
+      (Array.isArray(list) ? list : []).forEach(s => { if (own.includes(s) && !out.includes(s) && out.length < 4) out.push(s); });
+      ((window.STRIDE_DEFAULT_COMBO || {})[k] || own).forEach(s => { if (!out.includes(s) && out.length < 4) out.push(s); });
+      return out.slice(0, 4);
+    }
     const hasCombo = () => Array.isArray(dbProfile.subjects) && dbProfile.subjects.length === 4;
     let subjects = groupSubjects;
     function rebuildSubjects() {
       recomputeCourse();
-      const base = hasCombo() ? dbProfile.subjects : ((window.STRIDE_DEFAULT_COMBO || {})[courseKey] || groupSubjects.slice(0, 4));
+      const base = sanitizeCombo(hasCombo() ? dbProfile.subjects : [], courseKey);
+      if (hasCombo() && currentUser && JSON.stringify(base) !== JSON.stringify(dbProfile.subjects)) {
+        slog('subjects repaired for ' + userCourse, { from: dbProfile.subjects, to: base });
+        dbProfile.subjects = base;
+        try { localStorage.setItem('stride_subjects_' + currentUser.id, JSON.stringify(base)); } catch (e) {}
+        supabase.from('profiles').update({ subjects: base }).eq('id', currentUser.id).then(() => {}, () => {});
+      }
       subjects = base.map(resolveSubject);
       try { if (currentUser) localStorage.setItem('stride_own_' + currentUser.id, JSON.stringify(subjects)); } catch (e) {}
     }
@@ -1596,6 +1656,8 @@
 
     function renderSubjectLine() { const el = $('#profile-subjects'); if (el) el.textContent = hasCombo() ? '4 chosen' : 'Set'; }
     async function saveSubjects(list) {
+      list = sanitizeCombo(list, courseKey);
+      slog('subjects changed', { from: dbProfile.subjects || null, to: list });
       dbProfile.subjects = list;
       try { localStorage.setItem('stride_subjects_' + currentUser.id, JSON.stringify(list)); } catch (e) {}
       supabase.from('profiles').update({ subjects: list }).eq('id', currentUser.id).then(r => {
@@ -1605,12 +1667,11 @@
       renderPractice(); renderSubjectLine(); toast('Subjects saved');
     }
     function openSubjectPicker() {
-      const rest = [...new Set([...Object.values(window.STRIDE_GROUPS).flat(), ...availableSubjects])].filter(x => !groupSubjects.includes(x));
-      const sel = new Set(['English', ...(hasCombo() ? dbProfile.subjects : ((window.STRIDE_DEFAULT_COMBO || {})[courseKey] || []))]);
-      let more = false;
+      const locked = LOCKED_OF(courseKey);
+      const sel = new Set(sanitizeCombo(hasCombo() ? dbProfile.subjects : [], courseKey));
       openModal({
         title: 'Your 4 JAMB subjects',
-        body: '<p class="sp-hint">English is compulsory. Pick 3 more. <b id="sp-n"></b></p><div class="sp-chips" id="sp-chips"></div><button type="button" class="sp-more" id="sp-more">More subjects</button>',
+        body: '<p class="sp-hint">' + locked.join(' and ') + ' compulsory. Pick ' + (4 - locked.length) + ' more. <b id="sp-n"></b></p><div class="sp-chips" id="sp-chips"></div>',
         actions: [
           { label: 'Later', onClick: () => { try { localStorage.setItem('stride_subj_skip', String(Date.now())); } catch (e) {} } },
           { label: 'Save', style: 'primary', close: false, onClick: () => { if (sel.size !== 4) return toast('Pick exactly 4 subjects.'); closeModal(); saveSubjects([...sel]); } }
@@ -1619,22 +1680,20 @@
       const draw = () => {
         const box = $('#sp-chips'); if (!box) return;
         box.innerHTML = '';
-        (more ? [...groupSubjects, ...rest] : groupSubjects).forEach(n => {
+        groupSubjects.forEach(n => {
           const b = document.createElement('button'); b.type = 'button';
           const nq = availableSubjects.length && !availableSubjects.includes(resolveSubject(n));
-          b.className = 'sp-chip' + (sel.has(n) ? ' on' : '') + (nq ? ' nq' : '');
+          b.className = 'sp-chip' + (sel.has(n) ? ' on' : '') + (nq ? ' nq' : '') + (locked.includes(n) ? ' locked' : '');
           b.textContent = n + (nq ? ' (soon)' : '');
           b.onclick = () => {
-            if (n === 'English') return;
+            if (locked.includes(n)) return;
             if (sel.has(n)) sel.delete(n); else if (sel.size >= 4) return toast('Max 4. Remove one first.'); else sel.add(n);
             draw();
           };
           box.appendChild(b);
         });
         $('#sp-n').textContent = sel.size + '/4';
-        $('#sp-more').style.display = more ? 'none' : '';
       };
-      $('#sp-more').onclick = () => { more = true; draw(); };
       draw();
     }
     function maybePromptSubjects() {
@@ -1647,7 +1706,7 @@
     let showAllSubj = true;
     const allSubjectList = () => {
       // my 4 first, then the rest of my own stream, then everything else (all mapped to real question-bank names)
-      const rest = [...new Set([...groupSubjects, ...Object.values(SUBJECT_MAP).flat(), ...availableSubjects].map(resolveSubject))].filter(x => !subjects.includes(x));
+      const rest = [...new Set(groupSubjects.map(resolveSubject))].filter(x => !subjects.includes(x));
       return [...subjects, ...rest];
     };
     const practice = { selected: [], count: 20, diff: 'medium', mode: 'practice', time: 15, year: 'all' };
@@ -2345,9 +2404,9 @@
     $('#tour-btn').addEventListener('click', () => { const h = document.querySelector('.nav-item[data-target="home"]'); if (h) h.click(); setTimeout(startTour, 300); });
 
     initApp().then(() => {
-      if (tourPending()) setTimeout(startTour, html.classList.contains('no-intro') ? 700 : 3600);
+      if (tourPending()) setTimeout(startTour, html.classList.contains('no-intro') ? 700 : 1800);
       if (splash && !html.classList.contains('no-intro')) {
-        setTimeout(endSplash, 2900);
+        setTimeout(endSplash, 900);
         splash.addEventListener('click', endSplash);
       } else {
         endSplash();
