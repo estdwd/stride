@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal } from '../icons';
 import StreakCard from '../components/StreakCard';
 import { Modal, useUI } from '../ui';
-import { effStreak, doneToday, weekDots, ymd } from '../lib/streak';
+import { effStreak, doneToday, weekDots, ymd, useLagosDay } from '../lib/streak';
 import { challengeProgress, startTest, dueMistakes } from '../lib/data';
 import { courseKey } from '../lib/subjects';
 import { lsGet, lsSet, lsJson, swr } from '../lib/swr';
@@ -41,7 +41,7 @@ function Leaderboard({ uid, profile, cfg }) {
 export default function Home({ user, profile, tests, dyn, cfg, access, available, subjects, go, toast, vignette, readTick }) {
   const ui = useUI(), uid = user.id;
   const [done, setDone] = useState(() => lsJson(planKey(), [])), [bell, setBell] = useState(false), [resume, setResume] = useState(() => lsJson('stride_test_resume', null)), [armed, setArmed] = useState(false);
-  const streak = effStreak(profile), today = doneToday(profile), week = useMemo(() => weekDots(profile), [profile]);
+  const day = useLagosDay(), streak = effStreak(profile, day), today = doneToday(profile, day), week = useMemo(() => weekDots(profile, day), [profile, day]);
 
   const [celebrate, setCelebrate] = useState(0);
   useEffect(() => {

@@ -6,30 +6,20 @@ import { useToast } from './ctx';
 import { friendly } from './common';
 import { rpc, isAdm, dname, initial, avColor } from './common';
 import { Modal } from '../ui';
+import { PAY_KEYS, PAY_DEFAULTS, loadPay, checkPay, savePay } from './paySettings';
 
-const SET_KEYS = ['price', 'premium_days', 'trial_days', 'bank_name', 'account_number', 'account_name'];
-const DEFAULTS = { price: '3500', premium_days: '30', trial_days: '7', bank_name: 'Moniepoint', account_number: '', account_name: '' };
 
 export default function Settings({ me, users, reload }) {
   const toast = useToast();
-  const [s, setS] = useState(DEFAULTS), [saving, setSaving] = useState(false), [email, setEmail] = useState(''), [pending, setPending] = useState(null);
-  useEffect(() => { supabase.from('app_settings').select('*').in('key', SET_KEYS).then(({ data }) => { const m = { ...DEFAULTS }; (data || []).forEach(r => { m[r.key] = r.value; }); setS(m); }, () => {}); }, []);
+  const [s, setS] = useState(PAY_DEFAULTS), [saving, setSaving] = useState(false), [email, setEmail] = useState(''), [pending, setPending] = useState(null);
+  useEffect(() => { loadPay().then(setS, () => {}); }, []);
   const set = (k, v) => setS(o => ({ ...o, [k]: v }));
 
   async function save() {
-    const v = k => String(s[k] || '').trim();
-    const num = (k, min) => /^\d+$/.test(v(k)) && +v(k) >= min;
-    if (!num('price', 1)) return toast('Price must be a number', true);
-    if (!num('premium_days', 1)) return toast('Premium days must be 1 or more', true);
-    if (!num('trial_days', 0)) return toast('Trial days must be 0 or more', true);
-    if (!/^\d{6,12}$/.test(v('account_number'))) return toast('Check the account number', true);
-    if (!v('bank_name')) return toast('Add the bank name', true);
-    const rows = SET_KEYS.map(k => ({ key: k, value: v(k) }));
-    setSaving(true);
-    const { error } = await supabase.from('app_settings').upsert(rows, { onConflict: 'key' });
-    setSaving(false);
+    const bad = checkPay(s); if (bad) return toast(bad, true);
+    setSaving(true); const error = await savePay(s); setSaving(false);
     if (error) return toast(friendly(error), true);
-    toast('Payment settings saved');
+    toast('Payment settings saved. Students see them now.');
   }
 
   const admins = users.filter(isAdm);
@@ -43,7 +33,7 @@ export default function Settings({ me, users, reload }) {
   }
 
   return <>
-    <Panel title="Payment" sub="shown to students on the upgrade screen">
+    <Panel title="Payment" sub="live on the student upgrade screen">
       <div className="form">
         <label className="lbl">Price (₦)</label><input className="field" inputMode="numeric" value={s.price} onChange={e => set('price', e.target.value)} />
         <div className="two"><div><label className="lbl">Premium days</label><input className="field" inputMode="numeric" value={s.premium_days} onChange={e => set('premium_days', e.target.value)} /></div>

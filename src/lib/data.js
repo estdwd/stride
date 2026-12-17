@@ -17,18 +17,30 @@ export function useAppData(user) {
   const [avail, setAvail] = useState(() => swr.get(uid, 'avail', SAVED) || null);
   const [cfg, setCfg] = useState(() => swr.get(uid, 'cfg', SAVED) || {});
   const [synced, setSynced] = useState(false);
-  const busy = useRef(false), last = useRef(0), prof = useRef(profile);
+  const busy = useRef(false), again = useRef(false), last = useRef(0), prof = useRef(profile);
   prof.current = profile;
 
   const patchProfile = useCallback(p => setProfile(old => { const n = { ...old, ...p }; swr.set(uid, 'profile', n); return n; }), [uid]);
-  const reloadAccess = useCallback(async () => {
-    try { const r = await supabase.rpc('my_access'); if (!r.error && r.data) { setAccess(r.data); swr.set(uid, 'access', r.data); return r.data; } } catch {}
+  /* my_access says who has access; pricing() says what it costs right now. Admin edits show up here without a redeploy.
+     Pricing is cached for 5 minutes (the upgrade screen asks for a fresh copy), so this stays one cheap call. */
+  const reloadAccess = useCallback(async fresh => {
+    try {
+      const needPrice = fresh || !swr.get(uid, 'pricing', 300000);
+      const [r, pr] = await Promise.all([supabase.rpc('my_access'), needPrice ? supabase.rpc('pricing') : null]);
+      if (pr && !pr.error && pr.data && typeof pr.data === 'object') swr.set(uid, 'pricing', pr.data);
+      const price = swr.get(uid, 'pricing', Infinity) || {};
+      if (!r.error && r.data) {
+        const live = {}; ['price', 'premium_days', 'trial_days', 'bank_name', 'account_number', 'account_name'].forEach(k => { if (price[k] != null && price[k] !== '') live[k] = k === 'price' || k.endsWith('_days') ? +price[k] : price[k]; });
+        const a = { ...r.data, ...live }; setAccess(a); swr.set(uid, 'access', a); return a;
+      }
+    } catch {}
     return null;
   }, [uid]);
 
   const refresh = useCallback(async force => {
-    if (!navigator.onLine || busy.current) return;
-    if (!force && Date.now() - last.current < 30000) return;
+    if (!navigator.onLine) return;
+    if (busy.current) { if (force) again.current = true; return; }   // a forced refresh (e.g. right after a test) runs as soon as the current one ends
+    if (!force && Date.now() - last.current < 120000) return;
     busy.current = true; last.current = Date.now();
     try {
       const dirty = lsGet('stride_tests_dirty');
@@ -46,7 +58,7 @@ export function useAppData(user) {
       setSynced(true);
       const seen = +lsGet('stride_seen', '0');
       if (Date.now() - seen > 6e5) { lsSet('stride_seen', String(Date.now())); supabase.rpc('touch_seen').then(() => {}, () => {}); }
-    } finally { busy.current = false; }
+    } finally { busy.current = false; if (again.current) { again.current = false; refresh(true); } }
   }, [uid, reloadAccess]);
 
   useEffect(() => {

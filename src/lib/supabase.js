@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { createClient } from '@supabase/supabase-js';
 
 // Publishable (anon) key: safe to ship. Row-level security on the server is what protects the data.
 const SB_URL = 'https://kbbrovopcmywahcljudn.supabase.co';

@@ -5,13 +5,16 @@ import { Modal } from '../ui';
 import { useToast } from './ctx';
 import { friendly } from './common';
 import { rpc, naira, refOf, ago, fmtDate, DAY } from './common';
+import { Panel } from './parts';
+import { loadPay, checkPay, savePay } from './paySettings';
+import { lsGet, lsSet } from '../lib/swr';
 
 const FILTERS = [['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All']];
 
 export default function Payments({ onChange }) {
   const toast = useToast();
   const [all, setAll] = useState(null), [filter, setFilter] = useState('pending'), [urls, setUrls] = useState({});
-  const [dlg, setDlg] = useState(null), [view, setView] = useState(null), [days, setDays] = useState('30');
+  const [dlg, setDlg] = useState(null), [view, setView] = useState(null), [days, setDays] = useState('30'), [shown, setShown] = useState(12);
 
   const load = async () => {
     try {
@@ -21,7 +24,9 @@ export default function Payments({ onChange }) {
     } catch (e) { toast(friendly(e), true); setAll([]); }
   };
   async function prune(list) {
+    if (lsGet('stride_prune_day') === new Date().toDateString()) return;   // old receipts are cleared once a day, not on every visit
     const old = list.filter(p => p.receipt_path && p.status !== 'pending' && p.reviewed_at && Date.now() - new Date(p.reviewed_at).getTime() > 30 * DAY);
+    lsSet('stride_prune_day', new Date().toDateString());
     if (!old.length) return;
     const { error } = await supabase.storage.from('receipts').remove(old.map(p => p.receipt_path));
     if (error) return;
@@ -29,23 +34,26 @@ export default function Payments({ onChange }) {
   }
   useEffect(() => {
     load();
-    supabase.from('app_settings').select('*').eq('key', 'premium_days').single().then(r => { if (r.data && r.data.value) setDays(r.data.value); }, () => {});
+    loadPay().then(m => setDays(m.premium_days), () => {});
   }, []);
+  useEffect(() => { setShown(12); }, [filter]);
   useEffect(() => {
     if (!all) return;
-    const need = all.map(p => p.receipt_path).filter(x => x && !urls[x]);
+    const vis = all.filter(p => filter === 'all' || p.status === filter).slice(0, shown);
+    const need = vis.map(p => p.receipt_path).filter(x => x && !urls[x]);
     if (!need.length) return;
     supabase.storage.from('receipts').createSignedUrls(need, 3600).then(({ data }) => {
       const m = {}; (data || []).forEach(d => { if (d.signedUrl) m[d.path] = d.signedUrl; });
       setUrls(u => ({ ...u, ...m }));
     }, () => {});
-  }, [all]);
+  }, [all, filter, shown]);
 
-  const list = (all || []).filter(p => filter === 'all' || p.status === filter);
+  const full = (all || []).filter(p => filter === 'all' || p.status === filter), list = full.slice(0, shown);
   const pendingN = (all || []).filter(p => p.status === 'pending').length;
 
   return (
     <>
+      <PriceCard onSaved={m => setDays(m.premium_days)} />
       <div className="pills">{FILTERS.map(([k, l]) => <button key={k} className={'pill' + (filter === k ? ' active' : '')} onClick={() => setFilter(k)}>{l} <span className="count">{all ? (k === 'all' ? all.length : all.filter(p => p.status === k).length) : '…'}</span></button>)}</div>
       {all && pendingN > 0 && filter !== 'pending' && <p className="muted small">{pendingN} waiting for review</p>}
       <div className="qlist">
@@ -79,6 +87,7 @@ export default function Payments({ onChange }) {
             </div>);
         })}
       </div>
+      {full.length > list.length && <button className="mini" style={{ margin: '12px auto 0', display: 'flex' }} onClick={() => setShown(n => n + 12)}>Show more ({full.length - list.length} left)</button>}
 
       {dlg && dlg.kind === 'approve' && <Modal title="Approve payment?" onClose={() => setDlg(null)} actions={[{ label: 'Give ' + days + ' days of premium', style: 'primary', close: false, onClick: async () => {
         try { await rpc('admin_review_payment', { pid: dlg.p.id, approve: true, why: '' }); toast('Premium activated'); setDlg(null); load(); } catch (e) { toast(friendly(e), true); } } }, { label: 'Cancel', style: 'ghost' }]}>
@@ -95,5 +104,33 @@ export default function Payments({ onChange }) {
       </Modal>}
       {view && <Modal title="Receipt" onClose={() => setView(null)} actions={[{ label: 'Close', style: 'ghost' }]}><img src={view} alt="Receipt" style={{ width: '100%', borderRadius: 14 }} /></Modal>}
     </>
+  );
+}
+
+
+/* Quick price editor: the same values as Settings, shown where payments are handled. Students get the new price on their next open of the upgrade screen. */
+function PriceCard({ onSaved }) {
+  const toast = useToast();
+  const [m, setM] = useState(null), [busy, setBusy] = useState(false), [saved, setSaved] = useState(null);
+  const KEYS = ['price', 'premium_days', 'trial_days'];
+  useEffect(() => { loadPay().then(x => { setM(x); setSaved(x); }, () => {}); }, []);
+  if (!m) return null;
+  const dirty = KEYS.some(k => String(m[k]).trim() !== String(saved[k]).trim());
+  async function save() {
+    const bad = checkPay(m, KEYS); if (bad) return toast(bad, true);
+    setBusy(true); const error = await savePay(m, KEYS); setBusy(false);
+    if (error) return toast(friendly(error), true);
+    setSaved({ ...m }); onSaved && onSaved(m); toast('Price updated. Students see ' + naira(m.price) + ' now.');
+  }
+  return (
+    <Panel title="Price" sub={'students pay ' + naira(saved.price) + ' for ' + saved.premium_days + ' days'}>
+      <div className="form">
+        <label className="lbl">Price (₦)</label><input className="field" inputMode="numeric" value={m.price} onChange={e => setM({ ...m, price: e.target.value })} />
+        <div className="two"><div><label className="lbl">Premium days</label><input className="field" inputMode="numeric" value={m.premium_days} onChange={e => setM({ ...m, premium_days: e.target.value })} /></div>
+          <div><label className="lbl">Free trial days</label><input className="field" inputMode="numeric" value={m.trial_days} onChange={e => setM({ ...m, trial_days: e.target.value })} /></div></div>
+        <button className="start-btn" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save price' : 'Price is up to date'}</button>
+        <p className="muted small">Bank details are in Settings. Receipts already sent keep the price they were sent at.</p>
+      </div>
+    </Panel>
   );
 }

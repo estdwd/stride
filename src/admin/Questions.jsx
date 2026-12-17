@@ -10,7 +10,9 @@ import { parseQInput, AI_PROMPT } from './bulk';
 const DIFF = ['easy', 'medium', 'hard'];
 const blank = { subject: SUBJECTS[0], difficulty: 'medium', year: '', section: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', answer: 'a', image_url: '', explanation: '' };
 
-async function fetchAll() {
+let CACHE = null;   // kept for the session so switching admin tabs does not download up to 5,000 questions again
+async function fetchAll(force) {
+  if (!force && CACHE) return CACHE;
   let rows = [], from = 0;
   for (;;) {
     const { data, error } = await supabase.from('questions').select('*').order('created_at', { ascending: false }).order('id').range(from, from + 999);
@@ -19,6 +21,7 @@ async function fetchAll() {
     if (!data || data.length < 1000 || rows.length >= 5000) break;
     from += 1000;
   }
+  CACHE = rows;
   return rows;
 }
 
@@ -28,8 +31,8 @@ export default function Questions() {
   const [subj, setSubj] = useState('all'), [year, setYear] = useState('all'), [diff, setDiff] = useState('all'), [q, setQ] = useState('');
   const [edit, setEdit] = useState(null), [bulk, setBulk] = useState(false), [delAll, setDelAll] = useState(false), [shown, setShown] = useState(60);
 
-  const load = () => { setErr(false); fetchAll().then(setAll, e => { toast(friendly(e), true); setErr(true); }); };
-  useEffect(load, []);
+  const load = (force = true) => { setErr(false); fetchAll(force).then(setAll, e => { toast(friendly(e), true); setErr(true); }); };
+  useEffect(() => { load(false); }, []);
 
   const subjects = useMemo(() => [...new Set([...SUBJECTS, ...((all || []).map(x => x.subject).filter(Boolean))])].sort(), [all]);
   const years = useMemo(() => [...new Set((all || []).map(x => x.year).filter(Boolean))].sort((a, b) => b - a), [all]);

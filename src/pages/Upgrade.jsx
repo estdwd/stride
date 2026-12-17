@@ -8,7 +8,7 @@ function compress(file) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
-      const r = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      const r = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       c.toBlob(b => b ? res(b) : rej(new Error('compress')), 'image/jpeg', 0.72);
@@ -22,10 +22,10 @@ const PERKS = [[Infinity, 'Unlimited practice and full mocks'], [Lightbulb, 'Exp
 export default function Upgrade({ user, access: a, setAccess, reload, onClose, toast }) {
   const [blob, setBlob] = useState(null), [preview, setPreview] = useState(null), [name, setName] = useState(''), [busy, setBusy] = useState(false);
   const top = useRef(null);
-  useEffect(() => { reload(); const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; }; }, []);
+  useEffect(() => { reload(true); const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; }; }, []);
   const ref = 'STR-' + user.id.replace(/-/g, '').slice(0, 5).toUpperCase(), pending = a.last_status === 'pending', TOTAL = +a.trial_days || 7;
   const copy = async (v, what) => { try { await navigator.clipboard.writeText(v); toast(what + ' copied'); } catch { toast('Long-press the number to copy it.'); } };
-  async function pick(e) { const f = e.target.files && e.target.files[0]; if (!f) return; try { const b = await compress(f); setBlob(b); setPreview(URL.createObjectURL(b)); } catch { setBlob(null); toast('Please choose a screenshot (JPG or PNG).'); } }
+  async function pick(e) { const f = e.target.files && e.target.files[0]; if (!f) return; try { const b = await compress(f); setBlob(b); setPreview(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(b); }); } catch { setBlob(null); setPreview(old => { if (old) URL.revokeObjectURL(old); return null; }); toast('Please choose a screenshot (JPG or PNG).'); } e.target.value = ''; }
   async function submit() {
     if (!blob) return toast('Add your receipt screenshot first.');
     setBusy(true);
@@ -34,7 +34,7 @@ export default function Upgrade({ user, access: a, setAccess, reload, onClose, t
     if (up.error) { setBusy(false); return toast('Upload failed. Check your connection and try again.'); }
     const ins = await supabase.from('payments').insert([{ user_id: user.id, amount: a.price, sender_name: name.trim() || null, receipt_path: path }]);
     if (ins.error) { await supabase.storage.from('receipts').remove([path]); setBusy(false); return toast(ins.error.code === '23505' ? 'You already have a receipt waiting for approval.' : 'Could not submit. Please try again.'); }
-    setAccess({ ...a, last_status: 'pending', last_note: null }); setBlob(null); setBusy(false);
+    setAccess({ ...a, last_status: 'pending', last_note: null }); setBlob(null); setPreview(old => { if (old) URL.revokeObjectURL(old); return null; }); setBusy(false);
     top.current && top.current.scrollTo({ top: 0, behavior: 'smooth' }); toast('Receipt received!');
   }
   async function check() { const n = await reload(); toast(n && n.last_status === 'pending' ? 'Still waiting for approval.' : (n && n.premium ? 'Premium is active!' : 'Status updated.')); }

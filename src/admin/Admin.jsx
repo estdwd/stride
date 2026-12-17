@@ -35,6 +35,11 @@ export default function Admin({ me, onClose, toast }) {
     finally { setBusy(false); }
   }, [toast]);
 
+  // light refresh after a payment is reviewed: just the pending count, not every user and 62 days of activity
+  const refreshPending = useCallback(async () => {
+    try { const st = await rpc('admin_stats'); setPending(st ? st.pending_payments : 0); setData(d => ({ ...d, stats: st || d.stats })); } catch {}
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
@@ -49,7 +54,7 @@ export default function Admin({ me, onClose, toast }) {
         supabase.from('daily_notes').delete().lt('expires_at', cut).then(() => {}, () => {});
       } catch (e) {
         const m = (e && e.message) || '';
-        setGate({ state: 'error', msg: /function|schema|does not exist|schema cache/i.test(m) ? 'Admin setup is missing on the database. Run supabase_v6.sql and the admin setup SQL from the classic app, then reopen this panel.' : 'Could not check access. ' + m });
+        setGate({ state: 'error', msg: /function|schema|does not exist|schema cache/i.test(m) ? 'Admin setup is missing on the database. Run supabase_v6.sql, supabase_v7.sql and the admin setup SQL from the classic app, then reopen this panel.' : 'Could not check access. ' + m });
       }
     })();
     const k = e => { if (e.key === 'Escape') onClose(); };
@@ -86,7 +91,7 @@ export default function Admin({ me, onClose, toast }) {
             {tab === 'users' && <AdminUsers me={me} users={data.users} act={data.act} reload={load} />}
             {tab === 'questions' && <AdminQuestions />}
             {tab === 'content' && <AdminContent />}
-            {tab === 'payments' && <AdminPayments onChange={load} />}
+            {tab === 'payments' && <AdminPayments onChange={refreshPending} />}
             {tab === 'settings' && <AdminSettings me={me} users={data.users} reload={load} />}
           </div>
         </>}

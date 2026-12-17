@@ -119,15 +119,23 @@ function Shell({ user, online, onLogout }) {
   const premium = !!access.premium;
   const ui = useMemo(() => ({ toast, openUpgrade: () => setUpg(true), openSubjects: () => setPicker(true), openGoal: () => setGoal(true), openAdmin: () => setAdmin(true), requireAccess, go }), [toast, requireAccess, go]);
 
-  // a streak that failed to record on submit is sent again once the app is online
+  // a streak that failed to record on submit is sent again as soon as the app is online (not only on the next launch)
   useEffect(() => {
-    if (!synced || lsGet('stride_streak_pending') !== '1') return;
-    supabase.rpc('record_streak').then(({ data, error }) => {
-      if (error || !data) return;
-      lsSet('stride_streak_pending', '0');
-      patchProfile({ streak_count: data.n, last_login_date: data.last_login_date });
-      if (data.isNew) lsSet('stride_streak_pop', String(data.n));
-    }, () => {});
+    if (!synced) return;
+    let busy = false;
+    const flush = () => {
+      if (busy || !navigator.onLine || lsGet('stride_streak_pending') !== '1') return;
+      busy = true;
+      supabase.rpc('record_streak').then(({ data, error }) => {
+        busy = false;
+        if (error || !data) return;
+        lsSet('stride_streak_pending', '0');
+        patchProfile({ streak_count: data.n, last_login_date: data.last_login_date });
+        if (data.isNew) lsSet('stride_streak_pop', String(data.n));
+      }, () => { busy = false; });
+    };
+    flush(); addEventListener('online', flush);
+    return () => removeEventListener('online', flush);
   }, [synced]);
 
   let body;

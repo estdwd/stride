@@ -23,7 +23,7 @@ drop function if exists public.admin_set_profile(uuid, int, text, text);
 create function public.admin_set_profile(p_user uuid, p_streak int, p_name text, p_course text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'admins only'; end if;
+  if not coalesce(public.is_admin(), false) then raise exception 'admins only'; end if;
   update public.profiles set
     streak_count    = coalesce(p_streak, streak_count),
     last_login_date = case

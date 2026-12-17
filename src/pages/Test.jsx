@@ -52,7 +52,7 @@ async function countStreak() {
     try { lsSet('stride_streak_pending', '0'); } catch {}
     if (data.isNew) lsSet('stride_streak_pop', String(data.n));
     return { n: data.n, isNew: !!data.isNew, last_login_date: data.last_login_date };
-  } catch { lsSet('stride_streak_pending', '1'); return null; }
+  } catch { lsSet('stride_streak_pending', '1'); return { n: 0, isNew: false, queued: true }; }
 }
 
 function useCountUp(to, ms = 1100) {
@@ -187,6 +187,7 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
     } catch {}
     const streak = cfg.retry ? null : await countStreak();
     if (streak && streak.isNew && onStreak) onStreak(streak);
+    if (streak && streak.queued) toast('Result saved. Your streak will count as soon as you are back online.');
     const pctv = Math.round(correct / total * 100);
     const subs = Object.values(bySubject), avg = subs.length ? subs.reduce((a, s) => a + s.score / s.total, 0) / subs.length : 0;
     const jamb = Math.round(avg * 400);
@@ -303,7 +304,7 @@ function Result({ res, cfg, target, user, onReview, onHome, onRetry, mistakes, t
         <div className="jamb"><div className="k">{cfg.mode === 'mock' ? 'JAMB score' : 'Estimated JAMB score'}</div><div className="v">{jn}<small> / 400</small></div>
           {target ? <div className={'gap ' + (jamb >= target ? 'good' : 'low')}><Target size={14} /> {jamb >= target ? (jamb - target) + ' above your target of ' + target : (target - jamb) + ' to go for your target of ' + target}</div> : null}</div>)}
       {rank && <p className="percentile">You're #{rank} on the all-time leaderboard</p>}
-      {streak && <div className={'streak-banner' + (streak.isNew ? ' fresh' : '')}><Flame size={30} /><div><b>{streak.n}-day streak</b><span>{streak.isNew ? 'Locked in for today. Keep it going tomorrow.' : 'Already counted today.'}</span></div></div>}
+      {streak && !streak.queued && <div className={'streak-banner' + (streak.isNew ? ' fresh' : '')}><Flame size={30} /><div><b>{streak.n}-day streak</b><span>{streak.isNew ? 'Locked in for today. Keep it going tomorrow.' : 'Already counted today.'}</span></div></div>}
       {Object.keys(bySubject).length > 0 && (
         <div className="result-breakdown"><h3>By subject</h3>
           {Object.entries(bySubject).map(([s, v]) => { const p = Math.round(v.score / v.total * 100); return (
