@@ -1,4 +1,4 @@
-const V='stride-r3cf1a8671f6a4a6f',SHELL=["./","./index.html","./stride.js?v=3cf1a867","./stride.css?v=1f6a4a6f","./manifest.webmanifest","./icons/apple-touch-icon.png","./icons/badge-96.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png"];
+const V='stride-r55a9ada079464fce',SHELL=["./","./index.html","./stride.js?v=55a9ada0","./stride.css?v=79464fce","./manifest.webmanifest","./icons/apple-touch-icon.png","./icons/badge-96.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png"];
 try{importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js')}catch(e){}
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>null)))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='stride-cdn').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

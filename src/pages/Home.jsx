@@ -42,6 +42,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   const ui = useUI(), uid = user.id;
   const [done, setDone] = useState(() => lsJson(planKey(), [])), [bell, setBell] = useState(false), [resume, setResume] = useState(() => lsJson('stride_test_resume', null)), [armed, setArmed] = useState(false);
   const day = useLagosDay(), streak = effStreak(profile, day), today = doneToday(profile, day), week = useMemo(() => weekDots(profile, day), [profile, day]);
+  useEffect(() => { setDone(lsJson(planKey(), [])); }, [day]);   // new day while the app is open: start the plan with fresh ticks
 
   const [celebrate, setCelebrate] = useState(0);
   useEffect(() => {

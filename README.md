@@ -48,3 +48,9 @@ the upgrade screen; it is also cached for 5 minutes on their phone. Receipts alr
 - The card rolls over at midnight (Lagos) while the app is open, and when the app comes back to the foreground.
 - A streak that could not be saved (offline) is sent as soon as the phone is back online, and the result screen says so instead of showing nothing.
 - `record_streak` and `admin_set_profile` now refuse non-admins even if `is_admin()` ever returns NULL.
+
+## Glass rules (v17)
+- **Liquid glass is for the dock only** (the refracting lens, `.dock` / `.lens` in `styles.css`).
+- **Frosted glass is for pop-ups only**: bottom sheets, modals, toasts, the offline pill and the dim layer behind them (`src/glass.css`, tokens `--frost-fill`, `--frost-line`, `--frost-blur`).
+- Everything else (cards, panels, rows, buttons, backgrounds) keeps its normal solid look.
+- Phones with 2 GB of memory or less, or Data Saver on, get `<html class="lite">`, and `prefers-reduced-transparency` does the same: pop-ups turn solid, no blur.
