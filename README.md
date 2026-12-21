@@ -1,9 +1,50 @@
-# Stride (React) v17
+# Stride (React) v17.5
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## New dock + automatic build (v17.5)
+- **Dock, finance-app style:** a glass pill holding all six destinations, the active one
+  expanding into a white liquid-glass lens with its label (Home / Practice / Notes / News /
+  Stats / Profile), and the **+** as its own orange circle beside the pill. Same Stride icons,
+  same springy liquid animation — drag across the pill and the lens stretches to the item
+  under your finger, release to go there. Tap works as before.
+- **The build runs itself at deploy time.** A browser opening `index.html` cannot run
+  `build.mjs` (that is Node, not browser code), so the host does it before serving:
+  `netlify.toml` and `vercel.json` both set the build command to `npm run build`.
+  Deploying the folder (or pushing it) rebuilds `index.html`, `stride.js`, `stride.css`
+  and `sw.js` fresh, so the liquid glass in `src/` is always what ships.
+  Drag-and-drop deploys that skip the build step still work: the zip already contains
+  a built bundle, and the service worker (v17.4) makes phones pick it up on next open.
+- **Locally:** `npm run dev` runs `build.mjs` immediately, serves on http://localhost:5173,
+  and rebuilds on every `src/` change.
+
+## Deploys actually showing up (v17.4)
+The liquid glass dock was in the bundle all along — phones were stuck on the old build.
+The service worker served the saved `index.html` cache-first, so a deploy never replaced it,
+and nothing reloaded the page when a new worker took over. Fixed:
+- Pages are **network-first** (saved copy only offline or after a 3s slow-network wait, refreshed in the background).
+- Install fetches the shell with `cache:'reload'`, so the new cache can never contain the old build's files.
+- When a new worker replaces an older one it reloads open app pages **once** onto the new build
+  (first install never reloads; test progress is autosaved, so a reload mid-test resumes).
+- The page checks for a new worker on open, on reconnect, and when the app comes back to the foreground;
+  `sw.js` itself is fetched bypassing the HTTP cache (`updateViaCache:'none'`).
+- `_headers` (Netlify/Cloudflare Pages) and `vercel.json` (Vercel) now mark `index.html`, `sw.js`,
+  the manifest and the bundle `no-cache`/`must-revalidate`, so the host/CDN cannot pin an old build either.
+- Dock fallback: browsers/WebViews without `backdrop-filter` get a solid glass pill instead of a faint outline.
+
+**Deploying this version:** upload the whole folder (including `sw.js`, `_headers`/`vercel.json`).
+Phones on the old build pick it up on their next open and reload themselves onto it once — no hard refresh,
+no clearing site data. After that, every future deploy shows on the next open.
+
+## SQL status (checked 2026-12-20)
+`sql/supabase_v7.sql` was in the zip, but **neither v6 nor v7 had run on the live database**
+(`record_streak`, `subjects_with_questions`, `pricing`, `admin_set_settings` all missing).
+Run **`sql/RUN_THIS_v6_then_v7.sql`** once in Supabase › SQL Editor (v6 then v7, one paste, safe to re-run);
+it ends with a check that should list 5 rows. `sql/CHECK_sql_versions.sql` is that check on its own.
+Until it runs, streaks queue instead of counting and the price stays at the built-in default.
 
 ## Everything is in React
 Sign-up and sign-in, Home, Practice, the test runner (timer, autosave, resume, review, retry), Notes, Announcements,
@@ -14,7 +55,7 @@ Questions (list, edit, bulk upload with the same parser as before, delete by fil
 announcements, daily plan, dashboard), Payments (receipts, approve, reject, revoke), Settings (payment details, admins).
 
 ## SQL to run in Supabase (in this order, once)
-0. `sql/supabase_v7.sql` goes **after** v6 (below). Run v6 first if you have not.
+0. Easiest: run `sql/RUN_THIS_v6_then_v7.sql` once — it is v6 then v7 in one paste, safe to re-run.
 1. `sql/supabase_v6.sql`: streak fixes (server-side `record_streak`, a 0 streak can't be "done today", repairs
    accounts stuck at "locked in" with 0), `subjects_with_questions`, and the corrected `admin_set_profile`.
 2. **`sql/supabase_v7.sql`**: price control (`pricing()`, `admin_set_settings()`), the server stamps every receipt with the live price, and indexes that lower database load. Safe to re-run.

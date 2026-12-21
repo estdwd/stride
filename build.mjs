@@ -30,7 +30,7 @@ writeFileSync('index.html', `<!DOCTYPE html>
 <body><div id="root"></div>
 <noscript>Stride needs JavaScript.</noscript>
 <script type="module" src="${JS}"></script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const check=()=>reg.update().catch(()=>{});check();let last=Date.now();addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>60000){last=Date.now();check()}})}).catch(()=>{})})</script>
 </body></html>`);
 writeFileSync('manifest.webmanifest', JSON.stringify({
   id: './', name: 'Stride — JAMB Prep', short_name: 'Stride', start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
@@ -41,17 +41,55 @@ const files = []; (function walk(d) { for (const f of readdirSync(d)) { const p 
 const shell = ['./', './index.html', './' + JS, './' + CSS, './manifest.webmanifest', ...files.map(f => './' + f)];
 writeFileSync('sw.js', `const V='stride-r${h('stride.js')}${h('stride.css')}',SHELL=${JSON.stringify(shell)};
 try{importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js')}catch(e){}
-self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>null)))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='stride-cdn').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+// Install fetches the shell fresh (cache:'reload'), so a new deploy can never
+// save the previous build's files under the new build's cache name.
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(x=>{if(x&&x.ok)return c.put(u,x)}).catch(()=>null)))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const ks=await caches.keys(),old=ks.filter(x=>x!==V&&x!=='stride-cdn');
+  await Promise.all(old.map(x=>caches.delete(x)));
+  await self.clients.claim();
+  // This worker replaced an older build: reload open app pages once, so a deploy
+  // (e.g. the liquid glass dock) appears without anyone hunting for a hard refresh.
+  // First install has no old cache, so it never reloads. Test progress is autosaved.
+  if(old.length){const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    await Promise.all(cs.map(c=>{try{const p=new URL(c.url).pathname;
+      if((p.endsWith('/')||p.endsWith('/index.html'))&&c.visibilityState!=='hidden')return Promise.resolve(c.navigate(c.url)).catch(()=>null)}catch(_){}return null}));}
+})()));
 const CDN=/^https:\\/\\/(esm\\.sh|cdn\\.jsdelivr\\.net|unpkg\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)\\//;
+// Pages are network-first: a fresh deploy wins on the next open, the saved copy is
+// only the offline/slow-network fallback (3s), and it is refreshed in the background.
+// (Cache-first pages were why deploys never showed up: the old index.html was served forever.)
+async function navPage(e){
+  const c=await caches.open(V);
+  const cached=(await c.match('./index.html'))||(await c.match('./'));
+  const net=fetch(e.request.url,{cache:'no-cache',credentials:'same-origin'}).then(async x=>{
+    if(!x||!x.ok)return null;
+    const hd=new Headers(x.headers);hd.delete('content-encoding');hd.delete('content-length');
+    const fresh=new Response(await x.blob(),{status:200,headers:hd});
+    await c.put('./index.html',fresh.clone());await c.put('./',fresh.clone());
+    return fresh;
+  }).catch(()=>null);
+  e.waitUntil(net);
+  const first=await Promise.race([net,new Promise(r=>setTimeout(()=>r(null),3000))]);
+  return first||cached||(await net)||new Response('Stride is offline and is not saved on this phone yet. Connect once, then it works offline.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+}
 self.addEventListener('fetch',e=>{
   const r=e.request; if(r.method!=='GET')return; const u=new URL(r.url);
   if(u.hostname.endsWith('supabase.co')||u.hostname.includes('googleapis.com')&&u.hostname.startsWith('generative'))return;
   if(CDN.test(r.url)){e.respondWith(caches.open('stride-cdn').then(c=>c.match(r).then(h=>{const n=fetch(r).then(x=>{if(x&&(x.ok||x.type==='opaque'))c.put(r,x.clone());return x}).catch(()=>h);return h||n})));return}
   if(u.origin!==location.origin)return;
-  if(u.pathname.includes('/icons/')){e.respondWith(caches.match(r).then(h=>h||fetch(r)).then(async x=>{const h=new Headers(x.headers);h.set('Content-Disposition','inline');if(!h.get('Content-Type')||h.get('Content-Type')==='application/octet-stream')h.set('Content-Type','image/png');return new Response(await x.clone().blob(),{status:x.status,headers:h})}));return}
-  if(r.mode==='navigate'){e.respondWith(caches.match(r,{ignoreSearch:true}).then(h=>h||fetch(r).catch(()=>caches.match('./index.html'))));return}
-  e.respondWith(caches.match(r).then(h=>h||fetch(r).then(x=>{if(x&&x.ok)caches.open(V).then(c=>c.put(r,x.clone()));return x})));
+  if(r.mode==='navigate'){e.respondWith(navPage(e));return}
+  if(u.pathname.includes('/icons/')){e.respondWith(caches.match(r).then(h=>h||fetch(r)).then(async x=>{
+    if(!x)return new Response('',{status:404});
+    const h=new Headers(x.headers);h.set('Content-Disposition','inline');
+    if(!h.get('Content-Type')||h.get('Content-Type')==='application/octet-stream')h.set('Content-Type','image/png');
+    return new Response(await x.clone().blob(),{status:x.status,headers:h})}).catch(()=>new Response('',{status:404})));return}
+  // Version-stamped bundle files (?v=hash) never change under that name: cache-first.
+  // Anything else same-origin: saved copy now, refreshed in the background.
+  if(/[?&]v=[a-f0-9]+/.test(u.search)){e.respondWith(caches.match(r).then(h=>h||fetch(r).then(x=>{if(x&&x.ok)caches.open(V).then(c=>c.put(r,x.clone()));return x})));return}
+  e.respondWith(caches.open(V).then(async c=>{const h=await c.match(r);
+    const n=fetch(r).then(x=>{if(x&&x.ok)c.put(r,x.clone());return x}).catch(()=>h);
+    e.waitUntil(n.catch(()=>null));return h||n}));
 });
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){}e.waitUntil(self.registration.showNotification(d.title||'Stride',{body:d.body||'Time to keep your streak alive',icon:'icons/icon-192.png',badge:'icons/badge-96.png',tag:d.tag||'stride',data:{url:d.url||'./'}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l)if('focus' in c)return c.focus();return clients.openWindow((e.notification.data&&e.notification.data.url)||'./')}))});

@@ -1,11 +1,12 @@
 {
   "name": "stride",
   "private": true,
-  "version": "17.0.0",
+  "version": "17.5.0",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "encrypt-key": "node scripts/encrypt-key.mjs"
+    "encrypt-key": "node scripts/encrypt-key.mjs",
+    "dev": "node scripts/dev.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",
