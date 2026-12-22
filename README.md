@@ -1,9 +1,17 @@
-# Stride (React) v17.5
+# Stride (React) v17.6
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## Dock material (v17.6)
+Liquid glass is out of the main app — the backdrop blur lagged on phones.
+The dock keeps the v17.5 style and animation (expanding active label, spring
+lens, drag-to-preview, separate + circle) in a standard solid material:
+solid pill and lens, glossy top rim, no side borders, no blur to repaint
+while scrolling. A standalone real-refraction experiment lives outside the
+app as a preview file, so it can be judged without costing the app any lag.
 
 ## New dock + automatic build (v17.5)
 - **Dock, finance-app style:** a glass pill holding all six destinations, the active one

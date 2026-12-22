@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Home, LayoutGrid, BookOpen, Plus, Megaphone, BarChart2, User } from '../icons';
 
-/* Finance-app style dock (reference screenshot), Stride's own icons and glass:
-   a glass pill holding every destination, the active one expanding into a white
-   liquid-glass lens with its label, and the + action as its own circle beside it. */
+/* Finance-app style dock (reference screenshot), Stride's own icons:
+   a solid pill holding every destination, the active one expanding into a white
+   lens with its label, and the + action as its own circle beside it.
+   No liquid glass / blur here — it lagged on phones. The spring, drag-preview
+   and expanding-label animation stay; only the material changed. */
 const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
   { id: 'practice', Icon: LayoutGrid, label: 'Practice' },
@@ -13,35 +15,9 @@ const ITEMS = [
   { id: 'profile', Icon: User, label: 'Profile' }
 ];
 const N = ITEMS.length;
-const REFRACTS = typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent);   // backdrop-filter: url() works on desktop Chromium only
-
-/* Displacement map for the lens. Red/green channels encode how far each pixel of what is behind the glass is
-   pulled; it is strongest on the curved rim and fades to nothing in the flat middle, like a thick glass pill. */
-function buildMap(w, h) {
-  const sc = 2, W = Math.round(w * sc), H = Math.round(h * sc);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
-  const r = H / 2, bez = Math.min(r * 0.95, 20 * sc);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const cx = Math.min(Math.max(x, r), W - r), dx = x - cx, dy = y - r;
-    const dist = Math.hypot(dx, dy), depth = r - dist;
-    let ox = 0, oy = 0;
-    if (depth >= 0 && depth < bez) {
-      const t = 1 - depth / bez, mag = Math.pow(t, 2.1), L = dist || 1;
-      ox = -(dx / L) * mag; oy = -(dy / L) * mag;          // sample from just inside the rim: edges look magnified
-    }
-    const i = (y * W + x) * 4;
-    d[i] = 128 + ox * 127; d[i + 1] = 128 + oy * 127; d[i + 2] = 128; d[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  return c.toDataURL('image/png');
-}
-
 export default function Dock({ page, onNav, onAction }) {
-  const laneRef = useRef(null), lensRef = useRef(null), dispRef = useRef(null), btnRefs = useRef([]), icoRefs = useRef([]);
+  const laneRef = useRef(null), lensRef = useRef(null), btnRefs = useRef([]), icoRefs = useRef([]);
   const S = useRef({ x: 0, w: 96, vx: 0, vw: 0, press: 0, pv: 0, drag: false, raf: 0, last: 0, near: -1, id: null, until: 0, eff: -1 }).current;
-  const [map, setMap] = useState(null);
-  const [dim, setDim] = useState({ w: 96, h: 52 });
   const [preview, setPreview] = useState(-1);              // item under the finger while dragging
 
   const pageIdx = ITEMS.findIndex(i => i.id === page);
@@ -74,8 +50,6 @@ export default function Dock({ page, onNav, onAction }) {
       lens.style.width = Math.max(40, S.w).toFixed(1) + 'px';
       lens.style.transform = `translate3d(${S.x}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
     }
-    if (dispRef.current) dispRef.current.setAttribute('scale', (34 + 40 * Math.max(0, S.press)).toFixed(1));
-
     for (let i = 0; i < N; i++) {
       const el = icoRefs.current[i];
       if (el) el.style.transform = i === S.eff
@@ -110,20 +84,8 @@ export default function Dock({ page, onNav, onAction }) {
     return () => { ro.disconnect(); cancelAnimationFrame(S.raf); S.raf = 0; };
   }, []);
 
-  // follow the expanded item (page change or drag preview) and size the refraction map
-  useEffect(() => {
-    kick(560);
-    if (!REFRACTS) return;
-    const t = setTimeout(() => {
-      const tg = target(), lane = laneRef.current;
-      if (tg && lane) setDim(p => {
-        const w = Math.round(tg.w), h = Math.round(lane.clientHeight - 12);
-        return (p.w === w && p.h === h) ? p : { w, h };
-      });
-    }, 500);
-    return () => clearTimeout(t);
-  }, [effIdx]);
-  useEffect(() => { if (REFRACTS) setMap(buildMap(dim.w, dim.h)); }, [dim.w, dim.h]);
+  // follow the expanded item (page change or drag preview)
+  useEffect(() => { kick(560); }, [effIdx]);
 
   const idxAt = clientX => {
     let best = 0, bd = 1e9;
@@ -140,6 +102,50 @@ export default function Dock({ page, onNav, onAction }) {
   };
   const down = e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    S.drag = true; S.id = e.pointerId;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    lensRef.current && lensRef.current.classList.add('pressed');
+    showPreview(idxAt(e.clientX));
+    kick(200);
+  };
+  const move = e => { if (S.drag) { showPreview(idxAt(e.clientX)); kick(120); } };
+  const release = (e, cancel) => {
+    if (!S.drag) return;
+    S.drag = false; S.near = -1;
+    lensRef.current && lensRef.current.classList.remove('pressed');
+    try { e.currentTarget.releasePointerCapture(S.id); } catch {}
+    const idx = idxAt(e.clientX);
+    setPreview(-1);
+    if (!cancel) onNav(ITEMS[idx].id);
+    kick(560);
+  };
+
+  return (
+    <nav className="dock" aria-label="Main">
+      <div className="dock-pill">
+        <div className="dock-track" />
+        <div className="dock-lane" ref={laneRef}>
+          <div ref={lensRef} className={'lens' + (effIdx < 0 ? ' away' : '')} />
+        </div>
+        <div className="dock-items" onPointerDown={down} onPointerMove={move} onPointerUp={e => release(e, false)} onPointerCancel={e => release(e, true)}>
+          {ITEMS.map((it, i) => (
+            <button key={it.id} ref={el => (btnRefs.current[i] = el)} type="button" aria-label={it.label}
+              aria-current={it.id === page ? 'page' : undefined}
+              className={'nav-item' + (i === effIdx ? ' active' : '')}
+              onClick={e => { if (e.detail === 0) onNav(it.id); }}>
+              <span ref={el => (icoRefs.current[i] = el)} className="ico"><it.Icon size={22} strokeWidth={i === effIdx ? 2.2 : 1.9} /></span>
+              <span className="nav-label" aria-hidden="true">{it.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <button type="button" className="dock-plus" aria-label="Start practice" onClick={onAction}>
+        <Plus size={27} strokeWidth={2.4} />
+      </button>
+    </nav>
+  );
+}
+ !== 0) return;
     S.drag = true; S.id = e.pointerId;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     lensRef.current && lensRef.current.classList.add('pressed');
