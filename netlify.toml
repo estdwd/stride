@@ -1,6 +1,0 @@
-# Deploying runs build.mjs first, so index.html always points at the fresh
-# liquid-glass bundle. (A browser opening index.html cannot run Node itself;
-# the build has to happen at deploy time — this makes the host do it.)
-[build]
-  command = "npm run build"
-  publish = "."
