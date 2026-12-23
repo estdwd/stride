@@ -107,7 +107,7 @@ async function fetchDyn(uid, aud) {
   let challenges = chR.data || [];
   const dailies = challenges.filter(c => c.type === 'daily');
   if (dailies.length > 1) { const pick = dailies[Math.floor(Date.now() / 864e5) % dailies.length]; challenges = challenges.filter(c => c.type !== 'daily' || c === pick); }
-  if (!(plan.ok && !notesR.error && !chR.error && !annR.error && !uchR.error)) return null;   // keep the saved copy instead of a partial one
+  if (notesR.error && chR.error && annR.error) return null; // only keep saved copy when everything failed; one broken table must not freeze announcements
   return {
     notes: (notesR.data || []).map(n => (Array.isArray(n.questions) && n.questions.length) ? { ...n, short_test_count: n.questions.length } : n),
     planItems: plan.plan, channelLink: plan.link, challenges,
