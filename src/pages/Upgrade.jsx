@@ -22,7 +22,11 @@ const PERKS = [[Infinity, 'Unlimited practice and full mocks'], [Lightbulb, 'Exp
 export default function Upgrade({ user, access: a, setAccess, reload, onClose, toast }) {
   const [blob, setBlob] = useState(null), [preview, setPreview] = useState(null), [name, setName] = useState(''), [busy, setBusy] = useState(false);
   const top = useRef(null);
-  useEffect(() => { reload(true); const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; }; }, []);
+  useEffect(() => { reload(true);
+    // fallback: if pricing cache/access is stale and bank details are missing, read them directly
+    if (!a.account_number) supabase.rpc('pricing').then(({ data, error }) => {
+      if (!error && data && data.account_number) setAccess({ ...a, price: +data.price || a.price, premium_days: data.premium_days === 'lifetime' ? 'lifetime' : data.premium_days, trial_days: +data.trial_days || a.trial_days, bank_name: data.bank_name, account_number: data.account_number, account_name: data.account_name });
+    }, () => {}); const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; }; }, []);
   const ref = 'STR-' + user.id.replace(/-/g, '').slice(0, 5).toUpperCase(), pending = a.last_status === 'pending', TOTAL = +a.trial_days || 7;
   const copy = async (v, what) => { try { await navigator.clipboard.writeText(v); toast(what + ' copied'); } catch { toast('Long-press the number to copy it.'); } };
   async function pick(e) { const f = e.target.files && e.target.files[0]; if (!f) return; try { const b = await compress(f); setBlob(b); setPreview(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(b); }); } catch { setBlob(null); setPreview(old => { if (old) URL.revokeObjectURL(old); return null; }); toast('Please choose a screenshot (JPG or PNG).'); } e.target.value = ''; }
