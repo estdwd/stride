@@ -1,7 +1,7 @@
 {
   "name": "stride",
   "private": true,
-  "version": "17.8.0",
+  "version": "17.8.1",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
