@@ -1,4 +1,4 @@
-const V='stride-rdfc26b9092535299',SHELL=["./","./index.html","./stride.js?v=dfc26b90","./stride.css?v=92535299","./manifest.webmanifest","./icons/apple-touch-icon.png","./icons/badge-96.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png"];
+const V='stride-racccfbb7694b8a39',SHELL=["./","./index.html","./stride.js?v=acccfbb7","./stride.css?v=694b8a39","./manifest.webmanifest","./icons/apple-touch-icon.png","./icons/badge-96.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png"];
 try{importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js')}catch(e){}
 // Install fetches the shell fresh (cache:'reload'), so a new deploy can never
 // save the previous build's files under the new build's cache name.
