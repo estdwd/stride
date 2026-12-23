@@ -30,7 +30,7 @@ export function useAppData(user) {
       if (pr && !pr.error && pr.data && typeof pr.data === 'object') swr.set(uid, 'pricing', pr.data);
       const price = swr.get(uid, 'pricing', Infinity) || {};
       if (!r.error && r.data) {
-        const live = {}; ['price', 'premium_days', 'trial_days', 'bank_name', 'account_number', 'account_name'].forEach(k => { if (price[k] != null && price[k] !== '') live[k] = k === 'price' || k.endsWith('_days') ? +price[k] : price[k]; });
+        const live = {}; ['price', 'premium_days', 'trial_days', 'bank_name', 'account_number', 'account_name'].forEach(k => { if (price[k] != null && price[k] !== '') live[k] = k === 'premium_days' && (price[k] === 'lifetime' || +price[k] > 3650) ? 'lifetime' : (k === 'price' || k.endsWith('_days') ? +price[k] : String(price[k]).replace(/^"|"$/g, '')); });
         const a = { ...r.data, ...live }; setAccess(a); swr.set(uid, 'access', a); return a;
       }
     } catch {}
