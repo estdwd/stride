@@ -51,14 +51,14 @@ export default function Upgrade({ user, access: a, setAccess, reload, onClose, t
             <ul className="uh-list">{PERKS.map(([I, t]) => <li key={t}><I size={18} /><span>{t}</span></li>)}</ul></div>}
           <div className="pay-card">
             <div className="pc-top"><b>{a.bank_name || 'Bank transfer'}</b><span className="pc-tag">Bank transfer</span></div>
-            <p className="pc-label">Send exactly</p><div className="pc-price">{naira(a.price)}</div><p className="pc-sub">{a.premium_days} days of full access</p>
+            <p className="pc-label">Send exactly</p><div className="pc-price">{naira(a.price)}</div><p className="pc-sub">{a.premium_days === 'lifetime' ? 'Lifetime access — pay once, never ends' : a.premium_days + ' days of full access'}</p>
             <div className="pc-row"><div><span>Account number</span><b>{a.account_number}</b></div><button className="pc-copy" onClick={() => copy(a.account_number, 'Account number')} aria-label="Copy account number"><Copy size={18} /></button></div>
             <div className="pc-meta"><div><span>Bank</span><b>{a.bank_name || 'Moniepoint'}</b></div>{a.account_name && <div><span>Account name</span><b>{a.account_name}</b></div>}</div>
             <div className="pc-row small"><div><span>Put this in the narration</span><b>{ref}</b></div><button className="pc-copy" onClick={() => copy(ref, 'Reference')} aria-label="Copy reference"><Copy size={18} /></button></div></div>
           {pending ? <div className="panel done-panel"><div className="done-ic"><Check size={26} /></div><h3>Great, we have your receipt</h3><p className="muted">Your registration will be completed shortly. You will get full access as soon as the payment is confirmed.</p>
             <button className="start-btn" onClick={check}><RefreshCw size={18} /> Check status</button></div> : <>
             {a.last_status === 'rejected' && <div className="reject-note"><b>Your last receipt was not accepted.</b>{a.last_note ? <><br />{a.last_note}</> : null}<br />Please send a new one below.</div>}
-            {a.premium && <div className="prem-note">You already have premium. A new payment adds {a.premium_days} more days on top.</div>}
+            {a.premium && <div className="prem-note">You already have premium. {a.premium_days === 'lifetime' ? 'A new payment upgrades you to lifetime.' : 'A new payment adds ' + a.premium_days + ' more days on top.'}</div>}
             <div className="panel"><h3>How it works</h3><ol className="steps">
               <li><i>1</i><span>Transfer <b>{naira(a.price)}</b> to the account above using any bank app.</span></li>
               <li><i>2</i><span>Add <b>{ref}</b> as the narration so we can find you fast.</span></li>
