@@ -143,7 +143,7 @@ function ActionSheet({ kind, u, me, onClose, reload, onBack }) {
   const [pick, setPick] = useState(0), [why, setWhy] = useState(''), [del, setDel] = useState(''), [streak, setStreak] = useState(String(u.streak_count || 0));
   const [tests, setTests] = useState(null);
   const back = { label: 'Back', style: 'ghost', close: false, onClick: onBack };
-  const run = async (fn, msg) => { setBusy(true); try { await fn(); toast(msg); await reload(); onClose(); } catch (e) { toast(friendly(e), true); } finally { setBusy(false); } };
+  const run = async (fn, msg) => { setBusy(true); try { await fn(); toast(msg); try { window.dispatchEvent(new CustomEvent('stride-pricing-saved')); } catch {} await reload(); onClose(); } catch (e) { toast(friendly(e), true); } finally { setBusy(false); } };
 
   if (kind === 'tests') {
     if (tests === null) import('../lib/supabase').then(({ supabase }) => supabase.from('tests').select('*').eq('user_id', u.id).order('date', { ascending: false }).limit(20).then(r => setTests(r.data || []), () => setTests([])));
