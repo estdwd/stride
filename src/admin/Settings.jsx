@@ -36,7 +36,7 @@ export default function Settings({ me, users, reload }) {
     <Panel title="Payment" sub="live on the student upgrade screen">
       <div className="form">
         <label className="lbl">Price (₦)</label><input className="field" inputMode="numeric" value={s.price} onChange={e => set('price', e.target.value)} />
-        <div className="two"><div><label className="lbl">Premium days</label><input className="field" inputMode="numeric" value={s.premium_days} onChange={e => set('premium_days', e.target.value)} /></div>
+        <div className="two"><div><label className="lbl">Premium length</label><div className="seg"><button className={s.premium_days === 'lifetime' ? 'on' : ''} onClick={() => set('premium_days', 'lifetime')}>Lifetime</button><button className={s.premium_days !== 'lifetime' ? 'on' : ''} onClick={() => set('premium_days', s.premium_days === 'lifetime' ? '30' : s.premium_days)}>Days</button></div>{s.premium_days !== 'lifetime' && <input className="field" style={{ marginTop: 8 }} inputMode="numeric" value={s.premium_days} onChange={e => set('premium_days', e.target.value)} />}</div>
           <div><label className="lbl">Free trial days</label><input className="field" inputMode="numeric" value={s.trial_days} onChange={e => set('trial_days', e.target.value)} /></div></div>
         <label className="lbl">Bank name</label><input className="field" value={s.bank_name} onChange={e => set('bank_name', e.target.value)} />
         <label className="lbl">Account number</label><input className="field" inputMode="numeric" value={s.account_number} onChange={e => set('account_number', e.target.value)} />

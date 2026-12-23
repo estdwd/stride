@@ -89,9 +89,9 @@ export default function Payments({ onChange }) {
       </div>
       {full.length > list.length && <button className="mini" style={{ margin: '12px auto 0', display: 'flex' }} onClick={() => setShown(n => n + 12)}>Show more ({full.length - list.length} left)</button>}
 
-      {dlg && dlg.kind === 'approve' && <Modal title="Approve payment?" onClose={() => setDlg(null)} actions={[{ label: 'Give ' + days + ' days of premium', style: 'primary', close: false, onClick: async () => {
+      {dlg && dlg.kind === 'approve' && <Modal title="Approve payment?" onClose={() => setDlg(null)} actions={[{ label: days === 'lifetime' ? 'Give lifetime premium' : 'Give ' + days + ' days of premium', style: 'primary', close: false, onClick: async () => {
         try { await rpc('admin_review_payment', { pid: dlg.p.id, approve: true, why: '' }); toast('Premium activated'); setDlg(null); load(); } catch (e) { toast(friendly(e), true); } } }, { label: 'Cancel', style: 'ghost' }]}>
-        <p className="muted">{dlg.p.name || dlg.p.email} says they paid {naira(dlg.p.amount)} (reference <b>{refOf(dlg.p.user_id)}</b>). Check your bank app first. Approving gives <b>{days} days</b> of premium, added to any time they already have.</p>
+        <p className="muted">{dlg.p.name || dlg.p.email} says they paid {naira(dlg.p.amount)} (reference <b>{refOf(dlg.p.user_id)}</b>). Check your bank app first. {days === 'lifetime' ? <>Approving gives <b>lifetime premium — it never ends</b>.</> : <>Approving gives <b>{days} days</b> of premium, added to any time they already have.</>}</p>
       </Modal>}
       {dlg && dlg.kind === 'reject' && <Modal title="Reject payment?" onClose={() => setDlg(null)} actions={[{ label: 'Reject', style: 'danger', close: false, onClick: async () => {
         try { await rpc('admin_review_payment', { pid: dlg.p.id, approve: false, why: dlg.why || '' }); toast('Payment rejected'); setDlg(null); load(); } catch (e) { toast(friendly(e), true); } } }, { label: 'Cancel', style: 'ghost' }]}>
@@ -123,10 +123,10 @@ function PriceCard({ onSaved }) {
     setSaved({ ...m }); onSaved && onSaved(m); toast('Price updated. Students see ' + naira(m.price) + ' now.');
   }
   return (
-    <Panel title="Price" sub={'students pay ' + naira(saved.price) + ' for ' + (saved.premium_days > 3650 ? 'lifetime' : saved.premium_days + ' days')}>
+    <Panel title="Price" sub={'students pay ' + naira(saved.price) + ' for ' + (saved.premium_days === 'lifetime' ? 'lifetime — never ends' : saved.premium_days + ' days')}>
       <div className="form">
         <label className="lbl">Price (₦)</label><input className="field" inputMode="numeric" value={m.price} onChange={e => setM({ ...m, price: e.target.value })} />
-        <div className="two"><div><label className="lbl">Premium days</label><input className="field" inputMode="numeric" value={m.premium_days} onChange={e => setM({ ...m, premium_days: e.target.value })} /></div>
+        <div className="two"><div><label className="lbl">Premium length</label><div className="seg"><button className={m.premium_days === 'lifetime' ? 'on' : ''} onClick={() => setM({ ...m, premium_days: 'lifetime' })}>Lifetime</button><button className={m.premium_days !== 'lifetime' ? 'on' : ''} onClick={() => setM({ ...m, premium_days: m.premium_days === 'lifetime' ? '30' : m.premium_days })}>Days</button></div>{m.premium_days !== 'lifetime' && <input className="field" style={{ marginTop: 8 }} inputMode="numeric" value={m.premium_days} onChange={e => setM({ ...m, premium_days: e.target.value })} />}</div>
           <div><label className="lbl">Free trial days</label><input className="field" inputMode="numeric" value={m.trial_days} onChange={e => setM({ ...m, trial_days: e.target.value })} /></div></div>
         <button className="start-btn" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save price' : 'Price is up to date'}</button>
         <p className="muted small">Bank details are in Settings. Receipts already sent keep the price they were sent at.</p>
