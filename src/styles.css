@@ -37,6 +37,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid va
 .gb2{right:-48vmax;top:10vh;background:radial-gradient(closest-side,var(--g2),transparent 72%);animation:gb2 31s ease-in-out infinite alternate}
 .gb3{left:-34vmax;bottom:-50vmax;background:radial-gradient(closest-side,var(--g3),transparent 72%);animation:gb3 37s ease-in-out infinite alternate}
 .gb4{right:-24vmax;bottom:-32vmax;width:70vmax;height:70vmax;background:radial-gradient(closest-side,var(--g4),transparent 72%);animation:gb4 28s ease-in-out infinite alternate}
+.glow-bg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgb(var(--fg)/.16) 1px,transparent 1.4px);background-size:22px 22px}
 .glow-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(130% 46% at 50% 122%,var(--bg) 8%,transparent 68%)}
 @keyframes gb1{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(26vw,16vh,0) scale(1.16) rotate(24deg)}100%{transform:translate3d(8vw,38vh,0) scale(.94) rotate(-10deg)}}
 @keyframes gb2{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-30vw,-6vh,0) scale(1.12) rotate(-18deg)}100%{transform:translate3d(-12vw,24vh,0) scale(1.2)}}
