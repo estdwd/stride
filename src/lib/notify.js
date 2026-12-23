@@ -21,6 +21,19 @@ export async function showNote(title, body, tag) {
   try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: tag || 'stride', data: { url: './' } }); }
   catch { try { new Notification(title, { body, icon: 'icons/icon-192.png' }); } catch {} }
 }
+export const PUSH_VARIANTS = [
+  ['Your streak is on the line', 'Take a quick test to keep your streak alive.'],
+  ['JAMB waits for nobody', 'Ten questions now beats cramming later.'],
+  ['Small steps, big score', 'One practice test today moves your target closer.'],
+  ['Beat yesterday', 'Open Stride and top your last score.'],
+  ['English first', 'A quick Use of English drill sharpens everything.'],
+  ['Weak areas shrink daily', 'Review one mistake and turn it into a mark.'],
+  ['Future you says thanks', 'Study a little now, thank yourself on exam day.'],
+  ['Mock mode', 'Try the JAMB Simulator and feel the real CBT pressure.'],
+  ['Consistency wins', 'Show up today. That is the whole secret.'],
+  ['One test, zero excuses', 'It takes minutes. Your admission is worth it.']
+];
+export const variantFor = (d = new Date()) => PUSH_VARIANTS[Math.floor(d.getTime() / 864e5) % PUSH_VARIANTS.length];
 export function scheduleReminder(profile, cfg) {
   if (!notifOn() || profile.last_login_date === ymd(new Date())) return 0;
   const rh = cfg.cfg_remind_hour, hr = (rh === undefined || rh === '' || isNaN(+rh)) ? 19 : Math.min(23, Math.max(0, +rh));
@@ -31,7 +44,7 @@ export function scheduleReminder(profile, cfg) {
   return setTimeout(() => {
     if (profile.last_login_date === ymd(new Date()) || lsGet('stride_remind_day') === ymd(new Date())) return;
     lsSet('stride_remind_day', ymd(new Date()));
-    showNote(cfg.cfg_remind_title || 'Your streak is on the line', cfg.cfg_remind_text || 'Take a quick test to keep your streak alive.', 'streak');
+    const v = variantFor(); showNote(cfg.cfg_remind_title || v[0], cfg.cfg_remind_text || v[1], 'streak');
   }, ms);
 }
 /* Best-effort background reminder where the browser supports Periodic Background Sync

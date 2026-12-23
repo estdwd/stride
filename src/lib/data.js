@@ -51,7 +51,7 @@ export function useAppData(user) {
           .then(r => { if (r.data) { setTests(r.data); swr.set(uid, 'tests', r.data); try { localStorage.removeItem('stride_tests_dirty'); } catch {} } }),
         swr.get(uid, 'avail', 600000) ? null : supabase.rpc('subjects_with_questions').then(r => { if (!r.error && Array.isArray(r.data)) { const list = r.data.map(x => x.subject).filter(Boolean); setAvail(list); swr.set(uid, 'avail', list); } }),
         swr.get(uid, 'meta', 6 * 3600e3) ? null : supabase.rpc('question_meta').then(r => { if (r.data) { setMeta(r.data); swr.set(uid, 'meta', r.data); } }),
-        swr.get(uid, 'dyn', 600000) ? null : fetchDyn(uid, courseKey(prof.current.course)).then(d => { if (d) { setDyn(d); swr.set(uid, 'dyn', d); } }),
+        swr.get(uid, 'dyn', 60000) ? null : fetchDyn(uid, courseKey(prof.current.course)).then(d => { if (d) { setDyn(d); swr.set(uid, 'dyn', d); } }),
         swr.get(uid, 'cfg', 600000) ? null : supabase.rpc('stride_config').then(r => { if (!r.error && r.data && typeof r.data === 'object') { setCfg(r.data); swr.set(uid, 'cfg', r.data); } })
       ].filter(Boolean).map(p => Promise.resolve(p).catch(() => {}));
       await Promise.all(jobs);
