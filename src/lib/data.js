@@ -63,11 +63,12 @@ export function useAppData(user) {
 
   useEffect(() => {
     refresh(true);
-    const on = () => refresh(true), vis = () => { if (!document.hidden) refresh(false); };
+    const on = () => refresh(true), vis = () => { if (!document.hidden) { refresh(false); reloadAccess(true); } };
     const priced = () => reloadAccess(true);
     window.addEventListener('online', on); document.addEventListener('visibilitychange', vis);
     window.addEventListener('stride-pricing-saved', priced);
-    return () => { window.removeEventListener('online', on); document.removeEventListener('visibilitychange', vis); window.removeEventListener('stride-pricing-saved', priced); };
+    window.addEventListener('focus', priced);
+    return () => { window.removeEventListener('online', on); document.removeEventListener('visibilitychange', vis); window.removeEventListener('stride-pricing-saved', priced); window.removeEventListener('focus', priced); };
   }, [refresh]);
 
   const fromMeta = [...new Set((meta || []).map(q => q.subject).filter(Boolean))];
