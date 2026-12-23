@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { supabase } from '../lib/supabase';
 import { lsGet, lsSet, lsJson } from '../lib/swr';
 import { ownMistakes, getMistakes } from '../lib/data';
+import { pickLocal, explanationsLocal } from '../lib/qbank';
 import { ymd } from '../lib/streak';
 import { math } from '../lib/math';
 import { Modal } from '../ui';
@@ -14,6 +15,9 @@ const safeImg = u => (/^(https?:\/\/|data:image\/(svg\+xml|png|jpeg);)/i.test(u 
 async function loadExplanations(ids, toast) {
   const cache = lsJson(EXP_KEY, {}), out = {}, need = [];
   ids.forEach(i => { if (cache[i]) out[i] = cache[i]; else need.push(i); });
+  if (need.length) {
+    try { const loc = await explanationsLocal(need); Object.assign(out, loc); need.splice(0, need.length, ...need.filter(i => !loc[String(i)])); } catch {}
+  }
   if (need.length) {
     let rows = null;
     try { const r = await supabase.rpc('question_explanations', { p_ids: need }); if (!r.error) rows = r.data; } catch {}
@@ -33,9 +37,7 @@ async function loadQuestions(cfg, S, user, subjects, toast) {
   }
   const key = 'qs_' + btoa(JSON.stringify({ s: cfg.subjects, y: cfg.year || 'all', c: cfg.count, d: cfg.difficulty || 'medium' }));
   try {
-    const call = supabase.rpc('pick_questions', { p_subjects: cfg.subjects, p_year: String(cfg.year || 'all'), p_count: cfg.count, p_difficulty: cfg.difficulty || 'medium' });
-    const { data, error } = await Promise.race([call, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
-    if (error) throw error;
+    const data = await Promise.race([pickLocal(cfg.subjects, cfg.year || 'all', cfg.count, cfg.difficulty || 'medium'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
     if (data && data.length) lsSet(key, JSON.stringify(data));
     return data || [];
   } catch (e) {

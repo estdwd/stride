@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { lsGet, lsSet, lsJson } from '../lib/swr';
 import { math } from '../lib/math';
+import { pickLocal } from '../lib/qbank';
 import { Modal } from '../ui';
 import { Calculator, Loader, Lock } from '../icons';
 
@@ -15,9 +16,7 @@ const isEnglish = s => /english/i.test(s || '');
 const want = s => isEnglish(s) ? 60 : 40;
 
 async function pick(subject, count) {
-  const call = supabase.rpc('pick_questions', { p_subjects: [subject], p_year: 'all', p_count: count, p_difficulty: 'medium' });
-  const { data, error } = await Promise.race([call, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
-  if (error) throw error;
+  const data = await Promise.race([pickLocal([subject], 'all', count, 'all'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
   return (data || []).slice(0, count);
 }
 
