@@ -95,7 +95,7 @@ function Challenges() {
   async function save() {
     const title = f.title.trim(); if (!title) return toast('Title required', true);
     let expires_at; try { expires_at = expiresFrom(f.exp, f.cn, f.cu); } catch (e) { return toast(e.message, true); }
-    const { error } = await supabase.from('challenges').insert([{ title, description: f.desc.trim(), target: parseInt(f.target, 10) || 1, reward: f.reward.trim(), type: f.type, metric: f.metric, active: true, expires_at }]);
+    const { error } = await supabase.from('challenges').insert([{ name: title, description: f.desc.trim(), target: parseInt(f.target, 10) || 1, reward: parseInt(f.reward,10) || 0, type: f.type, metric: f.metric, active: true, expires_at }]);
     if (error) return toast(friendly(error), true);
     setF({ ...f, title: '', desc: '', target: '3', reward: '' }); toast('Challenge saved'); reload();
   }
@@ -115,7 +115,7 @@ function Challenges() {
       </div>
     </div>
     <List rows={rows} empty="No challenges yet." render={c => <>
-      <div className="li-top"><b>{c.title}</b><span className={'tag ' + (c.active ? 't-new' : '')}>{c.active ? 'Live' : 'Hidden'}</span></div>
+      <div className="li-top"><b>{c.title || c.name}</b><span className={'tag ' + (c.active ? 't-new' : '')}>{c.active ? 'Live' : 'Hidden'}</span></div>
       <small className="muted">{c.type} · target {c.target} · counts {c.metric || 'tests'}{c.reward ? ' · ' + c.reward : ''}</small>
       <div className="qrow-act"><button className="mini" onClick={() => toggle('challenges', c, toast, reload)}>{c.active ? <><EyeOff size={14} /> Hide</> : <><Eye size={14} /> Show</>}</button><button className="mini del" onClick={() => remove('challenges', c.id, toast, reload, 'Delete this challenge?')}><Trash2 size={14} /> Delete</button></div></>} />
   </>;
@@ -129,7 +129,7 @@ function Announcements() {
   async function save() {
     const title = f.title.trim(), body = f.body.trim(); if (!title || !body) return toast('Title and body required', true);
     let expires_at; try { expires_at = expiresFrom(f.exp, f.cn, f.cu); } catch (e) { return toast(e.message, true); }
-    const { error } = await supabase.from('announcements').insert([{ title, body, active: true, notify: f.notify, audience: f.aud, expires_at }]);
+    const { error } = await supabase.from('announcements').insert([{ title, message: body, active: true, notify: f.notify, audience: f.aud, expires_at }]);
     if (error) return toast(friendly(error), true);
     setF({ ...f, title: '', body: '' }); toast('Announcement posted'); reload();
   }
@@ -146,7 +146,7 @@ function Announcements() {
     </div>
     <List rows={rows} empty="No announcements yet." render={a => <>
       <div className="li-top"><b>{a.title}</b><span className={'tag ' + (a.active ? 't-new' : '')}>{a.active ? 'Live' : 'Hidden'}</span></div>
-      <p className="muted small">{a.body}</p>
+      <p className="muted small">{a.body || a.message}</p>
       <small className="muted">{a.audience || 'all'}{a.notify ? ' · push' : ''}{a.expires_at ? ' · until ' + fmtDate(a.expires_at) : ''}</small>
       <div className="qrow-act"><button className="mini" onClick={() => toggle('announcements', a, toast, reload)}>{a.active ? <><EyeOff size={14} /> Hide</> : <><Eye size={14} /> Show</>}</button>
         <button className="mini" onClick={async () => { const { error } = await supabase.from('announcements').update({ notify: !a.notify }).eq('id', a.id); if (error) return toast(friendly(error), true); reload(); }}>{a.notify ? <><BellOff size={14} /> Stop push</> : <><Bell size={14} /> Push</>}</button>
