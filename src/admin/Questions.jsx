@@ -6,6 +6,7 @@ import { useToast } from './ctx';
 import { friendly } from './common';
 import { SUBJECTS, fmtN } from './common';
 import { parseQInput, AI_PROMPT } from './bulk';
+import { bank } from '../lib/qbank';
 
 const DIFF = ['easy', 'medium', 'hard'];
 const blank = { subject: SUBJECTS[0], difficulty: 'medium', year: '', section: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', answer: 'a', image_url: '', explanation: '' };
@@ -13,14 +14,7 @@ const blank = { subject: SUBJECTS[0], difficulty: 'medium', year: '', section: '
 let CACHE = null;   // kept for the session so switching admin tabs does not download the whole bank again
 async function fetchAll(force) {
   if (!force && CACHE) return CACHE;
-  let rows = [], from = 0;
-  for (;;) {
-    const { data, error } = await supabase.from('questions').select('*').order('created_at', { ascending: false }).order('id').range(from, from + 999);
-    if (error) throw error;
-    rows = rows.concat(data || []);
-    if (!data || data.length < 1000) break;
-    from += 1000;
-  }
+  const rows = (await bank(force)).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   CACHE = rows;
   return rows;
 }

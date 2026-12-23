@@ -123,7 +123,7 @@ function PriceCard({ onSaved }) {
     setSaved({ ...m }); onSaved && onSaved(m); toast('Price updated. Students see ' + naira(m.price) + ' now.');
   }
   return (
-    <Panel title="Price" sub={'students pay ' + naira(saved.price) + ' for ' + saved.premium_days + ' days'}>
+    <Panel title="Price" sub={'students pay ' + naira(saved.price) + ' for ' + (saved.premium_days > 3650 ? 'lifetime' : saved.premium_days + ' days')}>
       <div className="form">
         <label className="lbl">Price (₦)</label><input className="field" inputMode="numeric" value={m.price} onChange={e => setM({ ...m, price: e.target.value })} />
         <div className="two"><div><label className="lbl">Premium days</label><input className="field" inputMode="numeric" value={m.premium_days} onChange={e => setM({ ...m, premium_days: e.target.value })} /></div>

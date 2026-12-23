@@ -80,6 +80,7 @@ function Tags({ u }) {
 }
 
 function UserSheet({ u, me, seen, onClose, onOpen, reload }) {
+  const settingsTrial = 7;
   const toast = useToast();
   const self = u.id === me.id, adm = isAdm(u), owner = !!u.is_super, lockedAdm = (adm && !self) || owner, susp = isSusp(u), prem = isPrem(u);
   const lines = [
@@ -99,8 +100,8 @@ function UserSheet({ u, me, seen, onClose, onOpen, reload }) {
     ['copy-id', Fingerprint, 'Copy user ID', 'For support lookups'],
     ['stats', Settings2, 'Edit stats', 'Streak and day', 'gold']
   ];
+  items.push(['plan', Crown, prem ? 'Change or end premium' : 'Give premium', prem ? 'Currently premium' : 'Unlock the subscription', 'gold']);
   if (u.has_profile) {
-    items.push(['plan', Crown, prem ? 'Change or end premium' : 'Give premium', prem ? 'Currently premium' : 'Unlock the subscription', 'gold']);
     items.push(['role', adm ? ShieldOff : ShieldPlus, adm ? 'Remove admin' : 'Make admin', owner ? 'Owner account is protected' : adm ? (self ? "You can't remove yourself" : 'Back to a normal student') : 'Full access to this console', owner || (adm && self) ? 'locked' : '']);
     if (susp) items.push(['unsuspend', CirclePlay, 'Lift suspension', 'Let them back in now', 'good']);
     else items.push(['suspend', CirclePause, 'Suspend account', lockedAdm || self ? (owner ? 'Owner account is protected' : 'Not available for admins') : 'Block access for a while', lockedAdm || self ? 'locked' : '']);
