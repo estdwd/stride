@@ -1,4 +1,4 @@
-# Stride (React) v17.8.1
+# Stride (React) v17.9
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
