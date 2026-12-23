@@ -91,7 +91,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note">Stride v17.13 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note">Stride v17.13.1 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
 
       {dlg === 'help' && <Modal title="Help & support" onClose={() => setDlg(null)} actions={[{ label: 'Message Admin', style: 'primary', onClick: () => { location.href = 'https://wa.me/2348129341178'; } }]}><p>Reach an admin for account issues.</p><p><strong>Admin Contact:</strong> 08129341178</p></Modal>}
       {dlg === 'ios' && <Modal title="Install on iPhone/iPad" onClose={() => setDlg(null)} actions={[{ label: 'Got it', style: 'primary' }]}><p>Apple requires you to add the app to your Home Screen manually:</p><ol className="steps-plain"><li>Tap the <b>Share</b> button in Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b> in the top right corner.</li></ol></Modal>}
