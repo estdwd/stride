@@ -95,7 +95,7 @@ function Challenges() {
   async function save() {
     const title = f.title.trim(); if (!title) return toast('Title required', true);
     let expires_at; try { expires_at = expiresFrom(f.exp, f.cn, f.cu); } catch (e) { return toast(e.message, true); }
-    const { error } = await supabase.from('challenges').insert([{ name: title, description: f.desc.trim(), target: parseInt(f.target, 10) || 1, reward: parseInt(f.reward,10) || 0, type: f.type, metric: f.metric, active: true, expires_at }]);
+    const { error } = await supabase.from('challenges').insert([{ title, description: f.desc.trim(), target: parseInt(f.target, 10) || 1, reward: f.reward.trim(), type: f.type, metric: f.metric, active: true, expires_at }]);
     if (error) return toast(friendly(error), true);
     setF({ ...f, title: '', desc: '', target: '3', reward: '' }); toast('Challenge saved'); reload();
   }
@@ -129,7 +129,7 @@ function Announcements() {
   async function save() {
     const title = f.title.trim(), body = f.body.trim(); if (!title || !body) return toast('Title and body required', true);
     let expires_at; try { expires_at = expiresFrom(f.exp, f.cn, f.cu); } catch (e) { return toast(e.message, true); }
-    const { error } = await supabase.from('announcements').insert([{ title, message: body, active: true, notify: f.notify, audience: f.aud, expires_at }]);
+    const { error } = await supabase.from('announcements').insert([{ title, body, active: true, notify: f.notify, audience: f.aud, expires_at }]);
     if (error) return toast(friendly(error), true);
     setF({ ...f, title: '', body: '' }); toast('Announcement posted'); reload();
   }
