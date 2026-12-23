@@ -138,7 +138,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
       <Leaderboard uid={uid} profile={profile} cfg={cfg} />
 
       {bell && <Modal title="Announcements" onClose={() => setBell(false)} actions={[{ label: 'Got it', style: 'primary' }]}>
-        {anns.map(a => <div className="panel" key={a.id}><h3>{a.title}</h3><p className="muted">{a.body}</p></div>)}</Modal>}
+        {anns.map(a => <div className="panel" key={a.id}><h3>{a.title}</h3><p className="muted">{a.body || a.message}</p></div>)}</Modal>}
     </>
   );
 }

@@ -13,6 +13,6 @@ export default function News({ items, onSeen }) {
       <div className="stack">{items.length ? items.map(a => (
         <div key={a.id} className={'panel ann' + (seen.includes(a.id) ? '' : ' unseen')}>
           <div className="ann-top"><span className="ann-ico"><MegaphoneIcon size={20} /></span><div className="ann-meta"><h3>{a.title}</h3><small>{when(a.created_at)}</small></div>{!seen.includes(a.id) && <span className="ann-tag">New</span>}</div>
-          <p className="ann-body">{a.body}</p></div>)) : <p className="empty">No announcements yet.</p>}</div></>
+          <p className="ann-body">{a.body || a.message}</p></div>)) : <p className="empty">No announcements yet.</p>}</div></>
   );
 }
