@@ -6,7 +6,7 @@ import { useAppData } from './lib/data';
 import { courseInfo, hasCombo, mySubjects, sanitizeCombo } from './lib/subjects';
 import { getGoal, syncTarget, targetInfo } from './lib/goal';
 import { boundElsewhere } from './lib/device';
-import { loadPush, osLink, scheduleReminder, armPeriodicReminder } from './lib/notify';
+import { loadPush, osLink, scheduleReminder, armPeriodicReminder, showNote, notifOn } from './lib/notify';
 import { UI } from './ui';
 import GlowBg from './components/GlowBg';
 import Dock from './components/Dock';
@@ -127,6 +127,14 @@ function Shell({ user, online, onLogout }) {
   // reminders + push
   useEffect(() => { loadPush(ctx); armPeriodicReminder(); }, []);
   useEffect(() => { osLink(ctx.current); const id = scheduleReminder(profile, cfg); return () => clearTimeout(id); }, [profile.last_login_date, profile.course, cfg]);
+  // announcement marked Push -> local notification once per device when it arrives
+  useEffect(() => {
+    if (!notifOn()) return;
+    (dyn.announcements || []).filter(a => a.notify && a.active !== false).forEach(a => {
+      const k = 'stride_ann_push_' + a.id;
+      if (!lsGet(k)) { lsSet(k, '1'); showNote(a.title || 'Stride', a.body || a.message || '', 'ann-' + a.id); }
+    });
+  }, [dyn.announcements]);
 
   function exitTest(refreshNow, nextCfg) { setTestCfg(null); if (refreshNow) refresh(true); if (nextCfg) setTimeout(() => window.dispatchEvent(new CustomEvent('stride-start-test', { detail: (lsSet('stride_test_config', JSON.stringify(nextCfg)), nextCfg) })), 50); }
 
