@@ -10,7 +10,7 @@ import { parseQInput, AI_PROMPT } from './bulk';
 const DIFF = ['easy', 'medium', 'hard'];
 const blank = { subject: SUBJECTS[0], difficulty: 'medium', year: '', section: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', answer: 'a', image_url: '', explanation: '' };
 
-let CACHE = null;   // kept for the session so switching admin tabs does not download up to 5,000 questions again
+let CACHE = null;   // kept for the session so switching admin tabs does not download the whole bank again
 async function fetchAll(force) {
   if (!force && CACHE) return CACHE;
   let rows = [], from = 0;
@@ -18,7 +18,7 @@ async function fetchAll(force) {
     const { data, error } = await supabase.from('questions').select('*').order('created_at', { ascending: false }).order('id').range(from, from + 999);
     if (error) throw error;
     rows = rows.concat(data || []);
-    if (!data || data.length < 1000 || rows.length >= 5000) break;
+    if (!data || data.length < 1000) break;
     from += 1000;
   }
   CACHE = rows;
@@ -34,7 +34,7 @@ export default function Questions() {
   const load = (force = true) => { setErr(false); fetchAll(force).then(setAll, e => { toast(friendly(e), true); setErr(true); }); };
   useEffect(() => { load(false); }, []);
 
-  const subjects = useMemo(() => [...new Set([...SUBJECTS, ...((all || []).map(x => x.subject).filter(Boolean))])].sort(), [all]);
+  const subjects = SUBJECTS;
   const years = useMemo(() => [...new Set((all || []).map(x => x.year).filter(Boolean))].sort((a, b) => b - a), [all]);
   const list = useMemo(() => (all || []).filter(x =>
     (subj === 'all' || x.subject === subj) && (year === 'all' || String(x.year) === year) && (diff === 'all' || x.difficulty === diff) &&
