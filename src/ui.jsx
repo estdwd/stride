@@ -22,3 +22,17 @@ export function Modal({ title, onClose, actions = [], children }) {
 }
 
 export const Portal = ({ children }) => createPortal(children, document.body);
+
+import { useState } from 'react';
+/* Custom in-app picker menu — never the system dropdown. options: [[value,label],...] */
+export function CSelect({ value, onChange, options, placeholder }) {
+  const [open, setOpen] = useState(false);
+  const cur = options.find(o => String(o[0]) === String(value));
+  return <>
+    <button type="button" className="field sel csel" onClick={() => setOpen(true)}>{cur ? cur[1] : (placeholder || 'Choose')}</button>
+    {open && <Modal title={placeholder || 'Choose'} onClose={() => setOpen(false)} actions={[{ label: 'Cancel', style: 'ghost' }]}>
+      <div className="menu">{options.map(([v, l]) => <button key={String(v)} className="menu-item" onClick={() => { onChange(v); setOpen(false); }}>
+        <span className="menu-body"><h4>{l}</h4></span>{String(v) === String(value) ? <span className="tag">Selected</span> : null}</button>)}</div>
+    </Modal>}
+  </>;
+}

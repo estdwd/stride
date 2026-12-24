@@ -311,3 +311,5 @@ html[data-ui="glass"] .panel,html[data-ui="glass"] .sheet,html[data-ui="glass"] 
 html[data-theme="light"][data-ui="glass"] .panel,html[data-theme="light"][data-ui="glass"] .sheet,html[data-theme="light"][data-ui="glass"] .modal-card{background:rgb(255 255 255/.35)}
 
 html[data-ui="flat"] .dock-track,html[data-ui="flat"] .dock-plus,html[data-ui="flat"] .lens{border:0!important;box-shadow:none!important;filter:none!important}
+
+.csel{text-align:left;width:100%}
