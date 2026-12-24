@@ -1,3 +1,4 @@
+import { CSelect } from '../ui';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { SCHOOLS } from '../lib/schools';
@@ -86,7 +87,7 @@ export default function Login() {
       {tab === 'signup' && step === 1 && <form onSubmit={next} className="panel login-card">
         <label>Full name<input className="field" autoComplete="name" value={f.name} onChange={e => set('name', e.target.value)} /></label>
         <div className="two"><label>Age<input className="field" type="number" min="10" max="60" value={f.age} onChange={e => set('age', e.target.value)} /></label>
-          <label>Course<select className="field sel" value={f.course} onChange={e => set('course', e.target.value)}><option>Sciences</option><option>Arts</option><option>Commerce</option></select></label></div>
+          <label>Course<CSelect value={f.course} onChange={v => set('course', v)} placeholder="Course" options={['Sciences','Arts','Commerce'].map(x=>[x,x])} /></label></div>
         <label>Phone<input className="field" type="tel" autoComplete="tel" value={f.phone} onChange={e => set('phone', e.target.value)} /></label>
         <label>Email<input className="field" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={e => set('email', e.target.value)} /></label>
         <label>Password<input className="field" type="password" autoComplete="new-password" value={f.password} onChange={e => set('password', e.target.value)} /></label>
@@ -94,9 +95,9 @@ export default function Login() {
         <button className="start-btn">Continue</button></form>}
 
       {tab === 'signup' && step === 2 && <div className="panel login-card">
-        <label>School of choice<select className="field sel" value={f.school} onChange={e => set('school', e.target.value)}><option value="">Select your school…</option>{SCHOOLS.map(s => <option key={s}>{s}</option>)}</select></label>
-        <div className="two"><label>Target score<select className="field sel" value={f.target} onChange={e => set('target', e.target.value)}>{['200', '250', '300', '350'].map(v => <option key={v} value={v}>{v}+</option>)}</select></label>
-          <label>Daily study<select className="field sel" value={f.hours} onChange={e => set('hours', e.target.value)}><option value="<1">Less than 1 hr</option><option value="1-2">1 - 2 hrs</option><option value="3-5">3 - 5 hrs</option><option value="5+">5+ hrs</option></select></label></div>
+        <label>School of choice<CSelect value={f.school} onChange={v => set('school', v)} placeholder="Select your school" options={SCHOOLS.map(s=>[s,s])} /></label>
+        <div className="two"><label>Target score<CSelect value={f.target} onChange={v => set('target', v)} placeholder="Target score" options={['200','250','300','350'].map(v=>[v,v+'+'])} /></label>
+          <label>Daily study<CSelect value={f.hours} onChange={v => set('hours', v)} placeholder="Daily study" options={[['<1','Less than 1 hr'],['1-2','1 - 2 hrs'],['3-5','3 - 5 hrs'],['5+','5+ hrs']]} /></label></div>
         <div className="subj-head"><span>{locked.join(' and ')} {locked.length > 1 ? 'are' : 'is'} compulsory</span><small>{picked.size}/4</small></div>
         <div className="sp-chips">{list.map(n => <button key={n} type="button" className={'sp-chip' + (picked.has(n) ? ' on' : '') + (locked.includes(n) ? ' locked' : '')} onClick={() => flip(n)}>{n}</button>)}</div>
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
