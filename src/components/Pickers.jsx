@@ -1,3 +1,4 @@
+import { CSelect } from '../ui';
 import { useState } from 'react';
 import { Modal, useUI } from '../ui';
 import { courseInfo, GROUPS, LOCKED, sanitizeCombo, hasCombo, resolveSubject } from '../lib/subjects';
@@ -33,7 +34,7 @@ export function GoalPicker({ profile, user, onSave, onClose }) {
       actions={[{ label: 'Later', style: 'ghost', onClick: () => lsSet('stride_goal_snooze', String(Date.now() + 864e5)) },
         { label: 'Save', style: 'primary', close: false, onClick: () => { if (!c) return ui.toast('Choose a course first.'); onSave(c); onClose(); } }]}>
       <p className="muted">Pick your target course so we can track your score against the typical JAMB cut-off.</p>
-      <select className="field sel" value={c} onChange={e => setC(e.target.value)}><option value="">Choose a course</option>{Object.keys(COURSES).map(x => <option key={x}>{x}</option>)}</select>
+      <CSelect value={c} onChange={setC} placeholder="Choose a course" options={Object.keys(COURSES).map(x => [x, x])} />
     </Modal>
   );
 }
