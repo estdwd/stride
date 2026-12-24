@@ -309,3 +309,5 @@ html[data-theme="light"][data-ui="glass"] .lens{background:rgb(20 20 24/.28)}
 html[data-ui="glass"] .dock-plus{background:rgb(235 118 80/.55);backdrop-filter:url(#stride-refract) blur(4px) saturate(1.8);-webkit-backdrop-filter:blur(14px) saturate(1.8);border:1px solid rgb(255 255 255/.4);box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 16px 30px -12px rgb(217 84 30/.6)}
 html[data-ui="glass"] .panel,html[data-ui="glass"] .sheet,html[data-ui="glass"] .modal-card{background:rgb(255 255 255/.08);backdrop-filter:url(#stride-refract) blur(8px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgb(255 255 255/.2);box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
 html[data-theme="light"][data-ui="glass"] .panel,html[data-theme="light"][data-ui="glass"] .sheet,html[data-theme="light"][data-ui="glass"] .modal-card{background:rgb(255 255 255/.35)}
+
+html[data-ui="flat"] .dock-track,html[data-ui="flat"] .dock-plus,html[data-ui="flat"] .lens{border:0!important;box-shadow:none!important;filter:none!important}
