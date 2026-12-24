@@ -1,3 +1,4 @@
+import { CSelect } from '../ui';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Trash2, Plus, Eye, EyeOff, Bell, BellOff } from '../icons';
@@ -25,11 +26,11 @@ export default function Content() {
 function Controls({ aud, setAud, exp, setExp, cn, setCn, cu, setCu }) {
   return <>
     <label className="lbl">Who sees it</label>
-    <select className="field sel" value={aud} onChange={e => setAud(e.target.value)}>{AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    <CSelect value={aud} onChange={setAud} placeholder="Who sees it" options={AUDIENCES} />
     <label className="lbl">Stays up for</label>
-    <select className="field sel" value={exp} onChange={e => setExp(e.target.value)}>{EXPIRY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    <CSelect value={exp} onChange={setExp} placeholder="Stays up for" options={EXPIRY} />
     {exp === 'custom' && <div className="two"><input className="field" type="number" min="0" step="0.5" placeholder="How long" value={cn} onChange={e => setCn(e.target.value)} />
-      <select className="field sel" value={cu} onChange={e => setCu(e.target.value)}><option value="h">hours</option><option value="d">days</option></select></div>}
+      <CSelect value={cu} onChange={setCu} placeholder="Unit" options={[['h','hours'],['d','days']]} /></div>}
   </>;
 }
 
@@ -73,7 +74,7 @@ function Notes() {
       <h3>New note</h3>
       <div className="form">
         <label className="lbl">Title</label><input className="field" value={f.title} onChange={e => set('title', e.target.value)} />
-        <label className="lbl">Subject</label><select className="field sel" value={f.subject} onChange={e => set('subject', e.target.value)}><option value="">General</option>{SUBJECTS.map(s => <option key={s}>{s}</option>)}</select>
+        <label className="lbl">Subject</label><CSelect value={f.subject} onChange={v => set('subject', v)} placeholder="Subject" options={[['','General'],...SUBJECTS.map(s=>[s,s])]} />
         <label className="lbl">Content (Markdown)</label><textarea className="field" rows={6} value={f.content} onChange={e => set('content', e.target.value)} />
         <label className="lbl">Short test (up to 10 questions, same format as bulk upload)</label><textarea className="field" rows={4} placeholder="Optional" value={f.json} onChange={e => set('json', e.target.value)} />
         <Controls aud={f.aud} setAud={v => set('aud', v)} exp={f.exp} setExp={v => set('exp', v)} cn={f.cn} setCn={v => set('cn', v)} cu={f.cu} setCu={v => set('cu', v)} />
@@ -110,7 +111,7 @@ function Challenges() {
         <label className="lbl">Type</label><div className="seg">{['daily', 'weekly'].map(t => <button key={t} className={f.type === t ? 'on' : ''} onClick={() => set('type', t)}>{t}</button>)}</div>
         <label className="lbl">Counts</label><div className="seg">{[['tests', 'Tests'], ['notes', 'Notes'], ['both', 'Both']].map(([k, l]) => <button key={k} className={f.metric === k ? 'on' : ''} onClick={() => set('metric', k)}>{l}</button>)}</div>
         <label className="lbl">Stays up for</label>
-        <select className="field sel" value={f.exp} onChange={e => set('exp', e.target.value)}>{EXPIRY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <CSelect value={f.exp} onChange={v => set('exp', v)} placeholder="Stays up for" options={EXPIRY} />
         <button className="start-btn" onClick={save}><Plus size={16} /> Save challenge</button>
       </div>
     </div>
@@ -211,11 +212,11 @@ function Plan() {
       <h3>Daily plan</h3>
       <p className="muted small">{aud === 'all' ? 'Shown to every student with no plan of their own course.' : 'Students on ' + aud + ' see this instead of the Everyone plan.'}</p>
       <div className="form">
-        <label className="lbl">Audience</label><select className="field sel" value={aud} onChange={e => setAud(e.target.value)}>{AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <label className="lbl">Audience</label><CSelect value={aud} onChange={setAud} placeholder="Who sees it" options={AUDIENCES} />
         <label className="lbl">Tasks (one per line, up to 8)</label><textarea className="field" rows={6} value={items} onChange={e => setItems(e.target.value)} />
         <label className="lbl">Plan stays up for</label>
         <div className="seg wrap">{[['keep', 'Keep'], ['never', 'Always'], ['24', '1 day'], ['168', '7 days'], ['custom', 'Custom']].map(([v, l]) => <button key={v} className={exp === v ? 'on' : ''} onClick={() => setExp(v)}>{l}</button>)}</div>
-        {exp === 'custom' && <div className="two"><input className="field" type="number" min="0" value={cn} onChange={e => setCn(e.target.value)} placeholder="How long" /><select className="field sel" value={cu} onChange={e => setCu(e.target.value)}><option value="h">hours</option><option value="d">days</option></select></div>}
+        {exp === 'custom' && <div className="two"><input className="field" type="number" min="0" value={cn} onChange={e => setCn(e.target.value)} placeholder="How long" /><CSelect value={cu} onChange={setCu} placeholder="Unit" options={[['h','hours'],['d','days']]} /></div>}
         <label className="lbl">Channel link (https)</label><input className="field" value={link} onChange={e => setLink(e.target.value)} placeholder="https://…" />
         <button className="start-btn" onClick={savePlan}>Save plan</button>
       </div>

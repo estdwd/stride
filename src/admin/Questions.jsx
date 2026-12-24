@@ -1,3 +1,4 @@
+import { CSelect } from '../ui';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Plus, Pencil, Trash2, Upload, Copy, Search, Eraser } from '../icons';
@@ -50,9 +51,9 @@ export default function Questions() {
       </div>
       <div className="adm-search"><Search size={17} /><input className="field" placeholder="Search question text" value={q} onChange={e => { setQ(e.target.value); setShown(60); }} /></div>
       <div className="filters">
-        <select className="field sel" value={subj} onChange={e => { setSubj(e.target.value); setShown(60); }}><option value="all">All subjects</option>{subjects.map(s => <option key={s}>{s}</option>)}</select>
-        <select className="field sel" value={year} onChange={e => { setYear(e.target.value); setShown(60); }}><option value="all">All years</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
-        <select className="field sel" value={diff} onChange={e => { setDiff(e.target.value); setShown(60); }}><option value="all">Any difficulty</option>{DIFF.map(d => <option key={d}>{d}</option>)}</select>
+        <CSelect value={subj} onChange={v => { setSubj(v); setShown(60); }} placeholder="Subject" options={[['all','All subjects'],...subjects.map(s=>[s,s])]} />
+        <CSelect value={year} onChange={v => { setYear(v); setShown(60); }} placeholder="Year" options={[['all','All years'],...years.map(y=>[y,y])]} />
+        <CSelect value={diff} onChange={v => { setDiff(v); setShown(60); }} placeholder="Difficulty" options={[['all','Any difficulty'],...DIFF.map(d=>[d,d])]} />
       </div>
       <p className="muted small">{all ? fmtN(list.length) + ' of ' + fmtN(all.length) + ' questions' : 'Loading…'}</p>
       {err && <button className="start-btn" onClick={load}>Try again</button>}
@@ -95,8 +96,8 @@ function QEditor({ q: init, subjects, onClose, onSaved }) {
   return (
     <Modal title={f._new ? 'New question' : 'Edit question'} onClose={onClose} actions={[{ label: busy ? 'Saving…' : 'Save question', style: 'primary', close: false, onClick: save }, { label: 'Cancel', style: 'ghost' }]}>
       <div className="form">
-        <label className="lbl">Subject</label><select className="field sel" value={f.subject} onChange={e => set('subject', e.target.value)}>{subjects.map(s => <option key={s}>{s}</option>)}</select>
-        <div className="two"><div><label className="lbl">Difficulty</label><select className="field sel" value={f.difficulty} onChange={e => set('difficulty', e.target.value)}>{DIFF.map(d => <option key={d}>{d}</option>)}</select></div>
+        <label className="lbl">Subject</label><CSelect value={f.subject} onChange={v => set('subject', v)} placeholder="Subject" options={subjects.map(s=>[s,s])} />
+        <div className="two"><div><label className="lbl">Difficulty</label><CSelect value={f.difficulty} onChange={v => set('difficulty', v)} placeholder="Difficulty" options={DIFF.map(d=>[d,d])} /></div>
           <div><label className="lbl">Year</label><input className="field" type="number" value={f.year} onChange={e => set('year', e.target.value)} placeholder="optional" /></div></div>
         <label className="lbl">Section / topic</label><input className="field" value={f.section} onChange={e => set('section', e.target.value)} />
         <label className="lbl">Question</label><textarea className="field" rows={4} value={f.question} onChange={e => set('question', e.target.value)} />
@@ -156,8 +157,8 @@ function DeleteByFilter({ subjects, years, onClose, onDone }) {
   return (
     <Modal title="Delete questions by filter" onClose={onClose} actions={[{ label: busy ? 'Deleting…' : 'Delete matching', style: 'danger', close: false, onClick: go }, { label: 'Cancel', style: 'ghost' }]}>
       <p className="muted small">Removes every question in the subject (and year, if chosen). This cannot be undone.</p>
-      <label className="lbl">Subject</label><select className="field sel" value={s} onChange={e => setS(e.target.value)}>{subjects.map(x => <option key={x}>{x}</option>)}</select>
-      <label className="lbl">Year</label><select className="field sel" value={y} onChange={e => setY(e.target.value)}><option value="all">All years</option>{years.map(x => <option key={x} value={x}>{x}</option>)}</select>
+      <label className="lbl">Subject</label><CSelect value={s} onChange={setS} placeholder="Subject" options={subjects.map(x=>[x,x])} />
+      <label className="lbl">Year</label><CSelect value={y} onChange={setY} placeholder="Year" options={[['all','All years'],...years.map(x=>[x,x])]} />
       <input className="field" placeholder="Type DELETE to confirm" value={confirm} onChange={e => setConfirm(e.target.value)} style={{ marginTop: 12 }} />
     </Modal>
   );
