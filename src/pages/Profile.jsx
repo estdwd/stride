@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid } from '../icons';
+import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid, Settings2 } from '../icons';
 import { Modal, useUI } from '../ui';
 import { nextMode, useTheme, usePrefs, setPref } from '../lib/theme';
 import { accessInfo, getGoal } from '../lib/goal';
@@ -80,19 +80,23 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={MessageCircle} h="Join the channel" p="Updates, tips & new features" href={channelLink || undefined} onClick={e => { if (!channelLink) { e.preventDefault(); ui.toast('Channel link not set yet'); } }} />
         <Item I={LifeBuoy} h="Help & support" p="Reach an admin" onClick={() => setDlg('help')} />
         <Item I={CreditCard} h="Subscription plan" p={ai.sub} tag={ai.tag} onClick={() => ui.openUpgrade()} />
+        <Item I={Settings2} h="Settings" p="Appearance, interface, background, notifications" onClick={() => setDlg('settings')} />
+      </div>
+      <div className="panel menu">
+        <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
+        <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
+      </div>
+      <p className="foot-note">Stride v17.14.1 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+
+      {dlg === 'settings' && <Modal title="Settings" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+        <div className="menu">
         <Item I={ThemeIcon} h="Appearance" p={LABEL[mode]} tag="Change" onClick={nextMode} />
         <Item I={Sparkles} h="Interface style" p={prefs.ui === 'glass' ? 'Liquid glass' : 'Flat'} tag={prefs.ui === 'glass' ? 'Glass' : 'Flat'} onClick={() => setPref('ui', prefs.ui === 'glass' ? 'flat' : 'glass')} />
         <Item I={Image} h="Background" p="Colour glow behind screens" tag={prefs.bg ? 'On' : 'Off'} onClick={() => setPref('bg', !prefs.bg)} />
         <Item I={LayoutGrid} h="Dot grid" p="Black dots over background" tag={prefs.dots ? 'On' : 'Off'} onClick={() => setPref('dots', !prefs.dots)} />
         <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Allow notifications in browser settings' : 'Daily streak reminders'} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
         <Item I={KeyRound} h="Change password" p="Update your sign-in password" onClick={() => setDlg('pw')} />
-      </div>
-      <div className="panel menu">
-        <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
-        <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
-      </div>
-      <p className="foot-note">Stride v17.14 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
-
+        </div></Modal>}
       {dlg === 'help' && <Modal title="Help & support" onClose={() => setDlg(null)} actions={[{ label: 'Message Admin', style: 'primary', onClick: () => { location.href = 'https://wa.me/2348129341178'; } }]}><p>Reach an admin for account issues.</p><p><strong>Admin Contact:</strong> 08129341178</p></Modal>}
       {dlg === 'ios' && <Modal title="Install on iPhone/iPad" onClose={() => setDlg(null)} actions={[{ label: 'Got it', style: 'primary' }]}><p>Apple requires you to add the app to your Home Screen manually:</p><ol className="steps-plain"><li>Tap the <b>Share</b> button in Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b> in the top right corner.</li></ol></Modal>}
       {dlg === 'del' && <Modal title="Delete account?" onClose={() => setDlg(null)} actions={[{ label: 'Yes, delete', style: 'danger', onClick: del }]}><p>This permanently erases your profile and tests.</p></Modal>}
