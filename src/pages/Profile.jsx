@@ -88,7 +88,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note">Stride v17.16.1 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note">Stride v17.16.2 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'appearance' && <Modal title="Appearance" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <div className="menu">
         <Item I={ThemeIcon} h="Theme" p={LABEL[mode]} tag="Change" onClick={nextMode} />
