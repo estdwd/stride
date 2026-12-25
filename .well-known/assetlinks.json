@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cv.stridecbt.app",
+      "sha256_cert_fingerprints": [
+        "72:49:F0:7D:E2:03:A9:68:59:71:2C:1D:5A:54:20:02:D8:0E:8F:FB:26:7B:98:C5:09:BC:4A:0C:B3:82:61:84"
+      ]
+    }
+  }
+]
