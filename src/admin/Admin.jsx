@@ -12,7 +12,7 @@ import { Panel } from './parts';
 import { friendly } from './common';
 export { friendly };
 
-const TABS = [['overview', 'Overview', BarChart3], ['users', 'Users', Users], ['questions', 'Questions', Layers], ['content', 'Content', Megaphone], ['payments', 'Payments', Wallet], ['settings', 'Settings', Settings2]];
+const TABS = [['overview', 'Overview', BarChart3], ['users', 'Users', Users], ['questions', 'Questions', Layers], ['content', 'Content', Megaphone], ['payments', 'Payments', Wallet], ['settings', 'Settings', Settings2], ['dev', 'Dev console', Activity]];
 const PERIODS = [['today', 'Today'], ['week', 'This week'], ['month', 'This month']];
 const PLABEL = { today: 'today', week: 'this week', month: 'this month' };
 
@@ -93,6 +93,7 @@ export default function Admin({ me, onClose, toast }) {
             {tab === 'content' && <AdminContent />}
             {tab === 'payments' && <AdminPayments onChange={refreshPending} />}
             {tab === 'settings' && <AdminSettings me={me} users={data.users} reload={load} />}
+            {tab === 'dev' && <DevConsole toast={toast} />}
           </div>
         </>}
       </div>
@@ -194,4 +195,29 @@ function Subjects({ list }) {
   if (!list.length) return <p className="muted">Nothing here yet.</p>;
   return list.map(x => { const tone = x.avg >= 70 ? 'good' : x.avg >= 50 ? 'mid' : 'weak'; return (
     <div className="area" key={x.k}><div className="area-top"><span>{x.k}</span><span>{fmtN(x.n)} tests · {x.avg == null ? 0 : x.avg}%</span></div><div className={'area-bar ' + tone}><div style={{ width: (x.avg || 0) + '%' }} /></div></div>); });
+}
+
+function DevConsole({ toast }) {
+  const [info, setInfo] = useState('Checking…');
+  const check = async () => {
+    const lines = [];
+    lines.push('Notification permission: ' + ('Notification' in window ? Notification.permission : 'unsupported'));
+    lines.push('Installed app (standalone): ' + (matchMedia('(display-mode: standalone)').matches ? 'yes' : 'no — install Stride to home screen for Android push'));
+    try { const r = await navigator.serviceWorker.getRegistration(); lines.push('Service worker: ' + (r && r.active ? 'active' : 'not active')); } catch { lines.push('Service worker: error'); }
+    lines.push('OneSignal loaded: ' + (window.__os ? 'yes' : 'no'));
+    try { if (window.__os) lines.push('Push subscription: ' + (window.__os.User.PushSubscription.optedIn ? 'opted in' : 'not opted in')); } catch {}
+    setInfo(lines.join('\n'));
+  };
+  useEffect(() => { check(); }, []);
+  const test = async () => {
+    const { toggleNotifications, showNote } = await import('../lib/notify');
+    toast(await toggleNotifications());
+    await showNote('Stride test notification', 'Native Android notifications are working on this device.', 'dev-test');
+    check();
+  };
+  return <div className="panel"><h3>Dev console — notifications</h3>
+    <pre style={{ whiteSpace: 'pre-wrap', fontSize: '.85rem', lineHeight: 1.6 }}>{info}</pre>
+    <button className="start-btn" onClick={test}>Send test notification to this device</button>
+    <button className="start-btn" style={{ marginTop: 10 }} onClick={check}>Re-check</button>
+    <p className="muted small">Android push needs: Stride installed to home screen (or the APK), notifications allowed, and OneSignal opted in. This panel shows which one is missing.</p></div>;
 }
