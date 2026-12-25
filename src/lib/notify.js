@@ -18,6 +18,7 @@ export function loadPush(ctxRef) {
   window.OneSignalDeferred.push(async OS => { try { await OS.init({ appId: APP_ID, serviceWorkerPath: 'sw.js' }); window.__os = OS; osLink(ctxRef.current); } catch {} });
 }
 export async function showNote(title, body, tag) {
+  try { if (window.StrideNative && window.StrideNative.notify) { window.StrideNative.notify(title, body || ''); return; } } catch {}
   try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: tag || 'stride', data: { url: './' } }); }
   catch { try { new Notification(title, { body, icon: 'icons/icon-192.png' }); } catch {} }
 }
