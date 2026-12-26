@@ -324,3 +324,6 @@ html[data-ui="flat"] .lens{box-shadow:0 6px 16px -6px rgb(0 0 0/.35)!important}
 .dock-track{box-shadow:0 24px 44px -12px rgb(0 0 0/.65),0 8px 18px -6px rgb(0 0 0/.45)!important}
 .dock-plus{box-shadow:0 20px 36px -10px rgb(0 0 0/.55),0 8px 18px -6px rgb(217 84 30/.6)!important}
 .lens{box-shadow:0 10px 22px -6px rgb(0 0 0/.5)!important}
+
+.dock-plus{box-shadow:0 0 0 3px var(--bg),0 20px 36px -10px rgb(0 0 0/.6),0 8px 18px -6px rgb(217 84 30/.65)!important}
+.dock-track{box-shadow:0 0 0 1px rgb(255 255 255/.08),0 24px 44px -12px rgb(0 0 0/.7),0 8px 18px -6px rgb(0 0 0/.5)!important}
