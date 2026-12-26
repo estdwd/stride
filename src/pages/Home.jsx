@@ -30,7 +30,7 @@ function Leaderboard({ uid, profile, cfg }) {
   const label = (period === 'month' ? 'Last 30 days' : period === 'all' ? 'All time' : 'Last 7 days') + (subj !== 'all' ? ' · ' + subj : '') + (grp === 'course' ? ' · My course' : '');
   return (
     <div className="panel"><div className="panel-head"><h3>{cfg.cfg_lb_title || 'Leaderboard'}</h3><small>{label}</small></div>
-      {rows.map((r, i) => (
+      {rows.slice(0, 5).map((r, i) => (
         <div key={r.id || i} className={'lb-row' + (r.id === uid ? ' me' : '')} style={{ animationDelay: i * 50 + 'ms' }}>
           <span>{i < 3 ? <Medal size={18} style={{ color: ['#F8CB4A', '#C0C0C0', '#CD7F32'][i], verticalAlign: -4 }} /> : (i + 1) + '.'} {r.name || r.display_name || 'Student'}</span>
           <b>{r.score != null ? r.score : r.points != null ? r.points : r.avg != null ? r.avg + '%' : ''}</b></div>))}
