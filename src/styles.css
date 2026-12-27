@@ -336,3 +336,6 @@ html[data-ui="flat"] .lens{box-shadow:0 6px 16px -6px rgb(0 0 0/.35)!important}
 html[data-theme="light"] .dock-plus{border-color:#17171a!important;box-shadow:0 0 0 2px #fff,0 26px 48px -10px rgb(0 0 0/.65),0 10px 24px -6px rgb(0 0 0/.5)!important}
 
 .dock-plus{box-shadow:0 0 0 2px rgb(0 0 0/.9),0 34px 56px -8px rgb(0 0 0/1),0 16px 32px -6px rgb(0 0 0/.9)!important}
+
+html body .dock .dock-plus{border:4px solid #fff!important;outline:3px solid rgb(0 0 0/.9)!important;outline-offset:0;filter:drop-shadow(0 18px 24px rgb(0 0 0/.95)) drop-shadow(0 6px 10px rgb(0 0 0/.8))!important;box-shadow:0 30px 50px -8px rgb(0 0 0/1)!important}
+html body .dock .dock-track{filter:drop-shadow(0 22px 30px rgb(0 0 0/.9))!important}
