@@ -251,3 +251,6 @@ html.lite[data-ui="glass"] .panel,html.lite[data-ui="glass"] .sheet,html.lite[da
 .task-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tasks li{padding:5px 8px;font-size:.73rem;line-height:1.2;min-height:32px}
 .card.tall .sub{margin-top:2px}
+
+.tasks li{padding:10px 12px!important;border-radius:18px!important;font-size:.82rem!important;line-height:1.25}
+.tasks{gap:8px!important}
