@@ -254,3 +254,15 @@ html.lite[data-ui="glass"] .panel,html.lite[data-ui="glass"] .sheet,html.lite[da
 
 .tasks li{padding:10px 12px!important;border-radius:18px!important;font-size:.82rem!important;line-height:1.25}
 .tasks{gap:8px!important}
+
+/* v17.17.5 original tall cards, slick, lag */
+.grid{align-items:stretch}
+.card.tall{min-height:320px;padding:26px 14px 14px 16px;justify-content:space-between;gap:0;border-radius:36px}
+.card.tall h3{font-size:1.22rem;line-height:1.15}
+.tasks{gap:7px!important;margin-top:auto}
+.tasks li{padding:10px 12px!important;border-radius:999px!important;font-size:.85rem!important;line-height:1.25;min-height:44px}
+.chk{width:22px;height:22px}
+.streak-num{font-size:7rem;line-height:1;margin-bottom:14px}
+.card{contain:layout paint}
+.glow-bg::before{will-change:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
