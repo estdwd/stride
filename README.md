@@ -1,4 +1,4 @@
-# Stride (React) v17.16.8
+# Stride (React) v17.17.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
@@ -186,3 +186,11 @@ the upgrade screen; it is also cached for 5 minutes on their phone. Receipts alr
 - **Small phones ≤ 360px** and **landscape phones** get tighter spacing. Mouse users get hover feedback.
 - Each page has `data-page` on `.page`, so a page's width can be set from CSS.
 - **Dock:** the lens refraction map is desktop Chromium only (Android ignores `backdrop-filter: url()`). Phones get a stronger blur, a rim light and a highlight on the lens instead.
+
+
+## v17.17.0 mega-update
+- 1,000 auto daily plans, 500 weekly challenges, 3,000 simple notes (auto-rotate daily, merged with admin content)
+- Stride Points: earn from plans/challenges/tests/notes, spend in Profile shop; badges open as a menu
+- Liquid glass: real refraction on dock only, frosted panels (lag fix)
+- Streak number cut-off fix, responsive tablet/desktop, revamped login
+- AI corrects wrong answers from results; notes have Take to AI
