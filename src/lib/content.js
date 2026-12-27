@@ -221,27 +221,57 @@ function shuffled(arr, seed) { const a = [...arr], r = rng(seed); for (let i = a
 export const SUBJECTS11 = Object.keys(BANK);
 const TOPICS = SUBJECTS11.flatMap(sub => BANK[sub].map(([topic, simple, q, a]) => ({ subject: sub, topic, simple, q, a })));
 
-/* ---- 3000 notes ---- */
+/* ---- 3000 notes (5 shown per day, each one long) ---- */
 export const NOTES = Array.from({ length: 3000 }, (_, i) => {
   const t = TOPICS[i % TOPICS.length], [angle, tip] = ANGLES[Math.floor(i / TOPICS.length) % ANGLES.length];
-  return {
-    id: 'auto-note-' + i, subject: t.subject, topic: t.topic,
-    title: t.topic + ' — ' + angle,
-    body: '**' + t.topic + ' (' + t.subject + ')**\n\n' + t.simple + '\n\n**How to handle it:** ' + tip + '\n\n**Remember:** ' + t.simple.split('.')[0] + '.',
-    question: t.q, answer: t.a
-  };
+  return { id: 'auto-note-' + i, subject: t.subject, topic: t.topic, title: t.topic + ' — ' + angle, tip, simple: t.simple, question: t.q, answer: t.a };
 });
-export function noteAsDyn(n) {
-  const others = TOPICS.filter(t => t.subject === n.subject && t.a !== n.answer);
-  const r = rng(hash(n.id));
-  const wrong = shuffled(others, hash(n.id)).slice(0, 3).map(t => t.a);
-  const opts = shuffled([n.answer, ...wrong], hash(n.id + 'o'));
-  const keys = ['a', 'b', 'c', 'd'];
-  const q = { question: n.question, explanation: n.answer };
-  opts.forEach((o, i) => { q['option_' + keys[i]] = o; if (o === n.answer) q.answer = keys[i]; });
-  return { id: n.id, title: n.title, subject: n.subject, content: n.body + '\n\n---\n\n**Try this:** ' + n.question + '\n\n**Answer:** ' + n.answer, questions: [q], short_test_count: 1, auto: true, raw: n };
+const METHOD = {
+  English: ['Read the whole sentence first. Do not answer from one word.', 'Find the keyword: subject, verb, tense, or the word being tested.', 'Say the rule in your head in simple words.', 'Test every option inside the sentence. The wrong ones will sound or mean wrong.', 'Pick the one that fits grammar AND meaning. Both must agree.'],
+  Mathematics: ['Write down what is given and what you are looking for.', 'Write the formula or rule first, before any numbers.', 'Put the numbers in slowly, one line at a time. Never do two steps in your head.', 'Work it out step by step. Keep the equals signs lined up.', 'Check: does the answer size make sense? Put it back in and test it.'],
+  Physics: ['List the given values with their units.', 'Write the formula that connects them.', 'Change every unit to standard units (m, s, kg) before you start.', 'Substitute, then calculate one step at a time.', 'Write the unit with your answer. No unit, no full mark.'],
+  Chemistry: ['Identify the substances and what type of reaction or idea this is.', 'Write the equation or rule. Balance it if it is an equation.', 'Use moles when mass is given: moles = mass ÷ molar mass.', 'Follow the ratio in the equation. Ratio is the whole game.', 'Check charges, states and units before you finish.'],
+  Biology: ['Name the structure or process first. Exact names earn marks.', 'Say where it happens in the body or cell.', 'Say what goes in and what comes out.', 'Link structure to function: how does its shape help its job?', 'Use the keywords: enzyme, hormone, membrane, energy. Examiners hunt for them.'],
+  Literature: ['Name the device, theme or technique. Use the correct term.', 'Quote or point to the exact line or moment as evidence.', 'Say what it shows about the character or theme.', 'Explain the effect on the reader. Do not just retell the story.', 'Link back to the question in your last sentence.'],
+  Government: ['Define the key term first, in one clear sentence.', 'Give the features as a list. One feature per line.', 'Add a Nigerian example. Examples separate A from B.', 'State the importance or problem, whichever the question asks.', 'End with a short conclusion that answers the question directly.'],
+  'CRS/IRS': ['Recall the story or teaching: who, where, what happened.', 'Quote or paraphrase the key verse or saying.', 'Say the lesson God or the Prophet is teaching.', 'Connect it to daily life: honesty, kindness, justice, patience.', 'Answer exactly what was asked: story, lesson, or both.'],
+  Economics: ['Define the term first. Definitions are free marks.', 'Draw or picture the curve: which way does it slope, and why?', 'State the law: when this rises, that falls (or rises).', 'Give a real Nigerian example: fuel, food prices, transport.', 'Separate short-run from long-run effects if the question asks.'],
+  Accounting: ['Ask: which two accounts are affected?', 'Decide debit and credit using double entry. Every debit needs a credit.', 'Put figures in the correct account, correct side, correct date order.', 'Balance the account and bring the balance down.', 'Check the accounting equation still balances: Assets = Capital + Liabilities.'],
+  Commerce: ['Define the term in simple words first.', 'List the features or functions, one per line.', 'Give an everyday example: market, bank, insurance, transport.', 'State advantages and disadvantages if asked. Balance both sides.', 'Conclude with why it matters to buyers, sellers or the country.']
+};
+function related(n, count) {
+  const same = TOPICS.filter(t => t.subject === n.subject && t.topic !== n.topic);
+  return shuffled(same, hash(n.id + 'rel')).slice(0, count);
 }
-export function dailyNotes(subjects, count = 12, d = new Date()) {
+export function longNoteBody(n) {
+  const rel = related(n, 5), steps = METHOD[n.subject] || METHOD.English;
+  const first = n.simple.split('.')[0] + '.';
+  const ex = [{ topic: n.topic, simple: n.simple, q: n.question, a: n.answer }, ...rel];
+  let out = '## The big idea, very simply\n\n' + n.simple + '\n\nRead that again slowly. That one paragraph is the whole topic. Everything below is just that same idea, explained with examples until it sticks.\n\n> **One-line version:** ' + first + '\n\n**Today\'s angle — ' + n.title.split(' — ')[1] + ':** ' + n.tip + '\n';
+  out += '\n## Step by step: how to attack any question on this\n\n' + steps.map((x, i) => (i + 1) + '. ' + x).join('\n') + '\n\nDo these steps in order, every time, even when the question looks easy. Easy questions are where careless marks die.\n';
+  out += '\n## Worked examples (read the thinking, not just the answer)\n';
+  ex.forEach((e, i) => {
+    out += '\n### Example ' + (i + 1) + ': ' + e.topic + '\n\n**The idea:** ' + e.simple + '\n\n**Question:** ' + e.q + '\n\n**Think like this:** First, spot the keyword in the question — it tells you this is about ' + e.topic.toLowerCase() + '. Next, say the rule: "' + e.simple.split('.')[0] + '." Now apply that rule to exactly what the question gives you, nothing extra. Cross out any option that breaks the rule.\n\n**Answer:** ' + e.a + '\n\n**Why it works:** ' + e.a.split('—')[0].trim() + ' follows directly from the rule above. If your answer disagrees, you probably used a different rule — go back to the big idea and try again.\n';
+  });
+  out += '\n## Common traps (where students lose this mark)\n\n- **Rushing:** reading only half the question and answering what you expected, not what was asked.\n- **Keyword blindness:** missing the one word that changes everything — "not", "except", "always", "never".\n- **Half-rule:** remembering part of "' + first + '" and guessing the rest. Say the full rule before you answer.\n- **No checking:** never testing your answer back against the question. Ten seconds of checking saves the mark.\n';
+  out += '\n## Quick recap\n\n- **Topic:** ' + n.topic + ' (' + n.subject + ')\n- **Rule:** ' + n.simple + '\n- **Method:** ' + steps[0] + ' ' + steps[2] + '\n- **Watch out for:** rushing and keyword blindness.\n\nClose this note and say the rule out loud from memory. If you can say it and give one example, you own this topic. If not, scroll up and read Example 1 again — that is normal, that is learning.\n';
+  return out;
+}
+export function noteAsDyn(n) {
+  const qs = [{ q: n.question, a: n.answer }, ...related(n, 4).map(t => ({ q: t.q, a: t.a }))];
+  const keys = ['a', 'b', 'c', 'd'];
+  const questions = qs.map((item, qi) => {
+    const others = TOPICS.filter(t => t.subject === n.subject && t.a !== item.a);
+    const wrong = shuffled(others, hash(n.id + 'w' + qi)).slice(0, 3).map(t => t.a);
+    const opts = shuffled([item.a, ...wrong], hash(n.id + 'o' + qi));
+    const q = { question: item.q, explanation: item.a };
+    opts.forEach((o, i) => { q['option_' + keys[i]] = o; if (o === item.a) q.answer = keys[i]; });
+    return q;
+  });
+  const practice = '\n\n---\n\n## Practice questions (try before you peek)\n\n' + qs.map((item, i) => (i + 1) + '. ' + item.q).join('\n') + '\n\n## Answers\n\n' + qs.map((item, i) => (i + 1) + '. **' + item.a + '**').join('\n') + '\n\nGot one wrong? That is the note doing its job. Re-read the worked example for that topic above, then take the short test below.';
+  return { id: n.id, title: n.title, subject: n.subject, content: longNoteBody(n) + practice, questions, short_test_count: questions.length, auto: true, raw: n };
+}
+export function dailyNotes(subjects, count = 5, d = new Date()) {
   const pool = NOTES.filter(n => !subjects || !subjects.length || subjects.includes(n.subject));
   return shuffled(pool.length ? pool : NOTES, daySeed(d) * 7919 + 13).slice(0, count).map(noteAsDyn);
 }

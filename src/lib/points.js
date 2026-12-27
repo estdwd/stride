@@ -30,7 +30,7 @@ export function spend(uid, amount, reason, apply) {
 }
 export const SHOP = [
   { id: 'freeze', name: 'Streak Freeze', cost: 200, desc: 'Protects your streak for one missed day', apply: o => { o.freezes = (o.freezes || 0) + 1; } },
-  { id: 'notes', name: 'Extra Notes Pack', cost: 150, desc: 'Double daily notes (24 instead of 12), forever', apply: o => { o.notePack = true; }, once: true },
+  { id: 'notes', name: 'Double Points Weekend', cost: 150, desc: '2x Stride Points on everything for 48 hours', apply: o => { o.doubleUntil = Date.now() + 1728e5; } },
   { id: 'double', name: 'Double Points Day', cost: 100, desc: '2x Stride Points on everything for 24 hours', apply: o => { o.doubleUntil = Date.now() + 864e5; } },
   { id: 'gold', name: 'Golden Badge', cost: 500, desc: 'A permanent golden badge in your collection', apply: o => { o.gold = true; }, once: true }
 ];
