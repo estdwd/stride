@@ -37,6 +37,10 @@ export default function AIChat({ user, premium, subjects, online, onUpgrade, toa
   useEffect(() => () => { if (abortRef.current) abortRef.current.abort(); }, []);
 
   useEffect(() => {
+    const consume = () => { try { const t = localStorage.getItem('stride_ai_pending'); if (t) { localStorage.removeItem('stride_ai_pending'); if (premium && online) send(t); else setInput(t); } } catch {} };
+    consume(); addEventListener('stride-ai-ask', consume); return () => removeEventListener('stride-ai-ask', consume);
+  }, [premium, online]);
+  useEffect(() => {
     if (!premium || !online) return;
     supabase.rpc('ai_status').then(({ data }) => { if (data && typeof data.used === 'number') setUsed(data.used); }, () => {});
   }, [premium, online]);

@@ -54,7 +54,7 @@ export default function StreakCard({ streak, today, week, celebrate }) {
         </div>
       </div>
       <div>
-        <div className="streak-num"><Odometer value={streak} /></div>
+        <div className="streak-num" aria-label={streak + " day streak"}>{streak}</div>
         <div className="week">
           {week.map((d, i) => (
             <div key={i} className={(d.on ? 'on' : '') + (d.today ? ' today' : '')} style={{ '--d': i * 70 + 'ms' }}><b />{d.label}</div>
