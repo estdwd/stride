@@ -59,7 +59,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
 
   const h = new Date().getHours(), name = (profile.name || user.email.split('@')[0]).split(' ')[0];
   const auto = dailyPlan(subjects).tasks;
-  const tasks = [...(dyn.planItems || []).map(label => ({ label, points: 10 })), ...auto].map((t, i) => ({ ...t, done: done.includes(i) })), left = tasks.filter(t => !t.done).length;
+  const tasks = [...(dyn.planItems || []).map(label => ({ label, points: 10 })), ...auto].slice(0, 5).map((t, i) => ({ ...t, done: done.includes(i) })), left = tasks.filter(t => !t.done).length;
   const toggle = i => { const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i]; setDone(next); lsSet(planKey(), JSON.stringify(next)); if (!done.includes(i)) { const got = earn(uid, tasks[i].points || 10, 'Plan task done', planKey() + ':' + tasks[i].label); if (got) toast('+' + got + ' Stride Points'); } };
   const weekly = (dyn.challenges || []).find(c => c.type === 'weekly') || weeklyChallenge(), prog = challengeProgress(weekly, tests);
   const chDone = prog >= weekly.target, chClaimed = !!loadPoints(uid).claimed['ch:' + weekly.id + ':' + Math.floor(Date.now() / (7 * 864e5))];
@@ -67,7 +67,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   const recList = subjects.filter(s => available.includes(s));
   const recSub = recList.length ? recList[Math.floor(Date.now() / 864e5) % recList.length] : null;
   const ai = accessInfo(access), due = dueMistakes(uid, subjects).length, notes = dyn.notes || [];
-  const unread = notes.filter(n => !noteRead(n.id)).length, autoNotes = dailyNotes(subjects, loadPoints(uid).owned.notePack ? 24 : 12), seen = seenAnn(), anns = dyn.announcements || [];
+  const unread = notes.filter(n => !noteRead(n.id)).length, autoNotes = dailyNotes(subjects, 5), seen = seenAnn(), anns = dyn.announcements || [];
   const ti = targetInfo(profile, uid, cfg), g = getGoal(profile, uid), wk = +cfg.cfg_weekly_goal || 0, exam = cfg.cfg_exam_date;
   let days = null; if (exam) { const d = new Date(exam + 'T00:00:00'); if (!isNaN(d)) days = Math.ceil((d - new Date().setHours(0, 0, 0, 0)) / 864e5); }
   const lvl = myLevel(tests);
@@ -114,8 +114,8 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
 
       <div className="grid">
         <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')}>
-          <div className="card-head"><div><h3>Plan for<br />the Day</h3><p className="sub">{tasks.length ? tasks.length - left + ' of ' + tasks.length + ' done' : 'Nothing planned'}</p></div></div>
-          <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)}><span className="chk" />{t.label}</li>)}</ul>
+          <div className="card-head"><div><h3>Plan for the Day</h3><p className="sub">{tasks.length ? tasks.length - left + ' of ' + tasks.length + ' done' : 'Nothing planned'}</p></div></div>
+          <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)}><span className="chk" /><span className="task-label">{t.label}</span></li>)}</ul>
         </article>
         <StreakCard streak={streak} today={today} week={week} celebrate={celebrate} />
         <article className="card wide c-blue" onClick={() => go('stats')}>
