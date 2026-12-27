@@ -178,3 +178,50 @@ select.field{min-height:52px;line-height:1.35}
 .sim-time{font-size:1.35rem}
 .sim-head-btns button{padding:6px 8px;font-size:.72rem}
 .sim-head-logo{width:40px;height:40px}
+
+/* ===== v17.17 mega: glass lag fix, streak, responsive, login, points ===== */
+/* Refraction ONLY on dock (track/lens/plus) — that is where light bends.
+   Panels/sheets/modals: cheap frosted blur only, smaller radius. */
+html[data-ui="glass"] .panel,html[data-ui="glass"] .sheet,html[data-ui="glass"] .modal-card{
+  background:rgb(255 255 255/.08);backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4)}
+html[data-theme="light"][data-ui="glass"] .panel,html[data-theme="light"][data-ui="glass"] .sheet,html[data-theme="light"][data-ui="glass"] .modal-card{background:rgb(255 255 255/.45)}
+html[data-ui="glass"] .dock-track{backdrop-filter:url(#stride-refract) blur(2px) saturate(1.7);-webkit-backdrop-filter:blur(12px) saturate(1.7);will-change:transform;transform:translateZ(0)}
+html[data-ui="glass"] .lens{backdrop-filter:url(#stride-refract) blur(1px) saturate(1.9);-webkit-backdrop-filter:blur(8px) saturate(1.9);will-change:transform}
+html[data-ui="glass"] .dock-plus{backdrop-filter:url(#stride-refract) blur(2px) saturate(1.8);-webkit-backdrop-filter:blur(10px) saturate(1.8);will-change:transform}
+.dock{contain:layout style}
+html.lite[data-ui="glass"] .panel,html.lite[data-ui="glass"] .sheet,html.lite[data-ui="glass"] .modal-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}
+/* streak number never cut */
+.streak-num{line-height:1.12;padding:.06em 0 .02em;overflow:visible}
+.od{overflow:visible}
+.od-col{height:1em;overflow:hidden;padding:0 .04em}
+.card.streak{overflow:visible}
+/* points */
+.points-hero{display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px;border-radius:20px;background:var(--accent);color:#fff;margin-bottom:12px}
+.points-hero b{font-size:2.6rem;line-height:1}
+.points-hero span{opacity:.9;font-size:.85rem}
+/* login revamp */
+.login-logo{width:64px;height:64px;border-radius:18px;margin-bottom:14px}
+.login-points{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;color:var(--muted);font-size:.92rem}
+.login-points li::before{content:"✓ ";color:var(--accent);font-weight:700}
+.login-main{display:flex;flex-direction:column;min-width:0}
+@media (min-width:900px){
+  .login{max-width:1080px;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;padding:48px 40px}
+  .login-hero h1{font-size:4.2rem}
+  .login-card{margin-top:0}
+  .scroll>.page{max-width:900px}
+  .scroll>.page[data-page="home"],.scroll>.page[data-page="notes"]{max-width:1120px}
+  .grid{grid-template-columns:repeat(4,1fr);gap:16px}
+  .dock{max-width:540px}
+  .note-grid{grid-template-columns:repeat(4,1fr)}
+  .top-header h1,.greet-name{letter-spacing:-.03em}
+}
+@media (min-width:640px) and (max-width:899px){
+  .login{max-width:560px}
+  .grid{grid-template-columns:repeat(4,1fr)}
+}
+/* polish */
+.start-btn{letter-spacing:.01em}
+.panel-head h3{letter-spacing:-.02em}
+.menu-item:disabled{cursor:default}
+
+.tasks li{font-size:.92rem;line-height:1.35}

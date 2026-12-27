@@ -23,6 +23,8 @@ import Upgrade from './pages/Upgrade';
 import Test from './pages/Test';
 import Simulator from './pages/Simulator';
 import Admin from './admin/Admin';
+import { dailyNotes } from './lib/content';
+import { loadPoints } from './lib/points';
 
 const ORDER = ['home', 'practice', 'notes', 'announce', 'stats', 'profile', 'ai'];
 const saveUser = u => lsSet('stride_user', JSON.stringify({ id: u.id, email: u.email, created_at: u.created_at, user_metadata: u.user_metadata }));
@@ -95,6 +97,7 @@ function Shell({ user, online, onLogout }) {
   const subjects = useMemo(() => mySubjects(profile, user, available), [profile, user, available]);
   const go = useCallback(p => { setPage(p); if (scroller.current) scroller.current.scrollTop = 0; }, []);
   useEffect(() => { if (page === 'ai') setAiSeen(true); }, [page]);
+  useEffect(() => { const f = () => go('ai'); addEventListener('stride-ai-ask', f); return () => removeEventListener('stride-ai-ask', f); }, [go]);
 
   const requireAccess = useCallback(() => { if (!access.has_access) { setUpg(true); return false; } return true; }, [access.has_access]);
   useEffect(() => { const f = e => { if (requireAccess()) setTestCfg(e.detail); }; addEventListener('stride-start-test', f); return () => removeEventListener('stride-start-test', f); }, [requireAccess]);
@@ -166,7 +169,7 @@ function Shell({ user, online, onLogout }) {
   if (suspended) body = <><header className="top-header"><h1>Account suspended</h1></header><div className="panel"><p style={{ lineHeight: 1.5 }}>Your access is paused{profile.suspended_until ? ' until ' + new Date(profile.suspended_until).toLocaleDateString() : ' until an admin lifts it'}.{profile.suspend_reason ? ' Reason: ' + profile.suspend_reason : ''}</p><button className="start-btn" onClick={onLogout} style={{ marginTop: 14 }}>Log out</button></div></>;
   else if (page === 'home') body = <Home user={user} profile={profile} tests={tests} dyn={dyn} cfg={cfg} access={access} available={available} subjects={subjects} go={go} toast={toast} vignette={() => setVig(v => v + 1)} readTick={readTick} />;
   else if (page === 'practice') body = <Practice user={user} profile={profile} tests={tests} meta={meta} available={available} subjects={subjects} access={access} />;
-  else if (page === 'notes') body = <Notes notes={dyn.notes || []} subjects={subjects} onRead={() => setReadTick(v => v + 1)} />;
+  else if (page === 'notes') body = <Notes user={user} notes={[...(dyn.notes || []), ...dailyNotes(subjects, loadPoints(user.id).owned.notePack ? 24 : 12)]} subjects={subjects} onRead={() => setReadTick(v => v + 1)} />;
   else if (page === 'announce') body = <News items={dyn.announcements || []} onSeen={() => annTick(v => v + 1)} />;
   else if (page === 'stats') body = <Stats profile={profile} tests={tests} subjects={subjects} cfg={cfg} />;
   else if (page === 'profile') body = <Profile user={user} profile={profile} tests={tests} subjects={subjects} access={access} channelLink={dyn.channelLink} onLogout={onLogout} />;
