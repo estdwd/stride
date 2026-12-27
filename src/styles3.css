@@ -225,3 +225,29 @@ html.lite[data-ui="glass"] .panel,html.lite[data-ui="glass"] .sheet,html.lite[da
 .menu-item:disabled{cursor:default}
 
 .tasks li{font-size:.92rem;line-height:1.35}
+
+/* v17.17.1: compact plan card, balanced home grid, long-note reading */
+.grid{align-items:start}
+.card.tall{min-height:0;padding:18px 14px 14px;justify-content:flex-start;gap:12px}
+.card.tall h3{font-size:1.08rem;line-height:1.2}
+.tasks{gap:5px;margin:0}
+.tasks li{padding:7px 10px;border-radius:14px;font-size:.8rem;line-height:1.25;font-weight:500;gap:8px}
+.chk{width:17px;height:17px;border-width:2px}
+.tasks li.done .chk::after{width:4px;height:7px}
+.streak-num{font-size:5.2rem;line-height:1.05;margin:2px 0 10px}
+.markdown-body{line-height:1.75;font-size:.98rem;overflow-wrap:anywhere}
+.markdown-body h2{font-size:1.25rem;margin:26px 0 10px;line-height:1.25}
+.markdown-body h3{font-size:1.05rem;margin:20px 0 8px;line-height:1.3}
+.markdown-body blockquote{margin:14px 0;padding:12px 14px;border-left:4px solid var(--orange);background:rgb(var(--fg)/.06);border-radius:0 14px 14px 0}
+.markdown-body hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.markdown-body li{margin-bottom:6px}
+.note-container{max-width:720px;margin:0 auto}
+
+.card.tall{padding:14px 12px 12px;gap:9px;border-radius:28px}
+.tasks li{padding:6px 9px;font-size:.76rem;border-radius:12px;min-height:34px}
+.tasks li>span:last-child,.tasks li{display:flex}
+.chk{width:15px;height:15px;flex:none}
+
+.task-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tasks li{padding:5px 8px;font-size:.73rem;line-height:1.2;min-height:32px}
+.card.tall .sub{margin-top:2px}
