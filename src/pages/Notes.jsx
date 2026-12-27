@@ -6,12 +6,14 @@ import { useUI } from '../ui';
 import { startTest } from '../lib/data';
 import { lsGet, lsSet } from '../lib/swr';
 import { math } from '../lib/math';
+import { earn, askAI } from '../lib/points';
+import { Sparkles } from '../icons';
 
 DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer nofollow'); } });
 export const noteRead = id => !!lsGet('stride_read_' + id);
 const TINTS = ['var(--orange)', 'var(--yellow)', 'var(--cream)', 'var(--green)', 'var(--blue)'], ROTS = [-2.2, 1.8, -1.4, 2.2, -1.8, 1.4];
 
-export default function Notes({ notes, subjects, onRead }) {
+export default function Notes({ user, notes, subjects, onRead }) {
   const ui = useUI();
   const [openId, setOpenId] = useState(null), [auto, setAuto] = useState(false), [, tick] = useState(0);
   const timer = useRef(0), box = useRef(null);
@@ -21,7 +23,7 @@ export default function Notes({ notes, subjects, onRead }) {
   useEffect(() => { if (n) math(box.current); return stop; }, [openId]);
   const scroller = () => document.querySelector('.scroll');
   const toggleAuto = () => { if (timer.current) return stop(); timer.current = setInterval(() => { const s = scroller(); if (s) s.scrollTop += 1; }, 30); setAuto(true); };
-  const done = () => { lsSet('stride_read_' + n.id, new Date().toISOString()); stop(); tick(v => v + 1); onRead(); ui.toast('Nice! Questions unlocked.'); };
+  const done = () => { lsSet('stride_read_' + n.id, new Date().toISOString()); stop(); tick(v => v + 1); onRead(); const got = user ? earn(user.id, 5, 'Note read: ' + n.title, 'note:' + n.id) : 0; ui.toast(got ? 'Nice! +' + got + ' Stride Points. Questions unlocked.' : 'Nice! Questions unlocked.'); };
   const open = id => { stop(); setOpenId(id); const s = scroller(); if (s) s.scrollTop = 0; };
   const take = () => {
     const custom = Array.isArray(n.questions) && n.questions.length ? n.questions : null;
@@ -45,7 +47,8 @@ export default function Notes({ notes, subjects, onRead }) {
         <button className="start-btn" onClick={toggleAuto}>{auto ? <><Pause size={18} /> Pause</> : <><Play size={18} /> Auto-scroll</>}</button>
         <div className="markdown-body" ref={box} dangerouslySetInnerHTML={{ __html: html }} />
         {noteRead(n.id) ? (q > 0 ? <button className="start-btn" onClick={take}><Play size={18} /> Take Short Test ({q} Qs)</button> : <p className="muted center">You have read this note.</p>)
-          : <button className="start-btn" onClick={done}><Check size={18} /> Done reading</button>}
+          : <button className="start-btn" onClick={done}><Check size={18} /> Done reading (+5 pts)</button>}
+        <button className="start-btn ghost-btn" onClick={() => askAI('Explain this note very simply and correct my understanding. Note: ' + n.title + ' (' + (n.subject || '') + '). ' + String(n.content || '').replace(/[#*]/g, '').slice(0, 900) + ' Then quiz me on it one question at a time.')}><Sparkles size={18} /> Take to AI</button>
       </div>
     </>
   );

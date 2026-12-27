@@ -10,6 +10,8 @@ import { lsGet, lsSet, lsJson, swr } from '../lib/swr';
 import { targetInfo, getGoal, myLevel, weeklyTests, accessInfo } from '../lib/goal';
 import { noteRead } from './Notes';
 import { seenAnn } from './News';
+import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
+import { earn, loadPoints } from '../lib/points';
 
 const planKey = () => 'stride_plan_' + new Date().toLocaleDateString('en-CA');
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,13 +58,16 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   }, [streak, today, uid]);
 
   const h = new Date().getHours(), name = (profile.name || user.email.split('@')[0]).split(' ')[0];
-  const tasks = (dyn.planItems || []).map((label, i) => ({ label, done: done.includes(i) })), left = tasks.filter(t => !t.done).length;
-  const toggle = i => { const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i]; setDone(next); lsSet(planKey(), JSON.stringify(next)); };
-  const weekly = (dyn.challenges || []).find(c => c.type === 'weekly'), prog = weekly ? challengeProgress(weekly, tests) : 0;
+  const auto = dailyPlan(subjects).tasks;
+  const tasks = [...(dyn.planItems || []).map(label => ({ label, points: 10 })), ...auto].map((t, i) => ({ ...t, done: done.includes(i) })), left = tasks.filter(t => !t.done).length;
+  const toggle = i => { const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i]; setDone(next); lsSet(planKey(), JSON.stringify(next)); if (!done.includes(i)) { const got = earn(uid, tasks[i].points || 10, 'Plan task done', planKey() + ':' + tasks[i].label); if (got) toast('+' + got + ' Stride Points'); } };
+  const weekly = (dyn.challenges || []).find(c => c.type === 'weekly') || weeklyChallenge(), prog = challengeProgress(weekly, tests);
+  const chDone = prog >= weekly.target, chClaimed = !!loadPoints(uid).claimed['ch:' + weekly.id + ':' + Math.floor(Date.now() / (7 * 864e5))];
+  const claimCh = () => { const got = earn(uid, weekly.points || 100, 'Weekly challenge complete', 'ch:' + weekly.id + ':' + Math.floor(Date.now() / (7 * 864e5))); toast(got ? '+' + got + ' Stride Points — challenge complete!' : 'Already claimed'); };
   const recList = subjects.filter(s => available.includes(s));
   const recSub = recList.length ? recList[Math.floor(Date.now() / 864e5) % recList.length] : null;
   const ai = accessInfo(access), due = dueMistakes(uid, subjects).length, notes = dyn.notes || [];
-  const unread = notes.filter(n => !noteRead(n.id)).length, seen = seenAnn(), anns = dyn.announcements || [];
+  const unread = notes.filter(n => !noteRead(n.id)).length, autoNotes = dailyNotes(subjects, loadPoints(uid).owned.notePack ? 24 : 12), seen = seenAnn(), anns = dyn.announcements || [];
   const ti = targetInfo(profile, uid, cfg), g = getGoal(profile, uid), wk = +cfg.cfg_weekly_goal || 0, exam = cfg.cfg_exam_date;
   let days = null; if (exam) { const d = new Date(exam + 'T00:00:00'); if (!isNaN(d)) days = Math.ceil((d - new Date().setHours(0, 0, 0, 0)) / 864e5); }
   const lvl = myLevel(tests);
@@ -115,7 +120,9 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
         <StreakCard streak={streak} today={today} week={week} celebrate={celebrate} />
         <article className="card wide c-blue" onClick={() => go('stats')}>
           <div className="badge"><Trophy size={22} /></div>
-          <div className="text"><p className="eyebrow-dark">{weekly ? prog + ' of ' + weekly.target + ' done' : 'No active challenges'}</p><h3>Weekly Challenge</h3><div className="mini-bar"><div style={{ width: weekly ? Math.min(100, Math.round(prog / weekly.target * 100)) + '%' : 0 }} /></div></div>
+          <div className="text"><p className="eyebrow-dark">{prog + ' of ' + weekly.target + ' done · ' + (weekly.points || 100) + ' pts'}</p><h3>Weekly Challenge</h3><p className="sub" style={{color:'inherit',opacity:.75}}>{weekly.title}</p><div className="mini-bar"><div style={{ width: Math.min(100, Math.round(prog / weekly.target * 100)) + '%' }} /></div>
+          {chDone && !chClaimed && <button className="rc-go" style={{marginTop:10}} onClick={e => { e.stopPropagation(); claimCh(); }}>Claim {weekly.points || 100} points</button>}
+          {chDone && chClaimed && <p className="sub" style={{color:'inherit'}}>Claimed ✓</p>}</div>
         </article>
         <article className="card wide c-cream" onClick={study}><div className="badge"><Atom size={22} /></div><div className="text"><p className="eyebrow-dark">Recommended for you</p><h3>{recSub ? 'Study: ' + recSub : 'Loading…'}</h3></div></article>
         <article className="card wide c-green" onClick={mock}><div className="badge"><Target size={22} /></div><div className="text"><p className="eyebrow-dark">120 Qs &bull; 60 Mins</p><h3>Take a Full Mock</h3></div></article>
@@ -132,8 +139,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
       ) : <button className="trial-banner" style={{ marginTop: 16 }} onClick={() => ui.openGoal()}><span className="tb-ic"><Target size={18} /></span><span className="tb-text">Set your JAMB target</span><span className="tb-cta">Set</span></button>}
 
       <div className="panel" style={{ marginTop: 16 }}>
-        {!notes.length ? <div className="center"><p className="muted">No notes here yet.</p><button className="start-btn" style={{ marginTop: 12 }} onClick={() => go('practice')}>Practice now</button></div>
-          : <><p className="eyebrow">Read for today</p><h3>{notes[0].title}</h3><p className="muted small">{notes.length > 1 ? 'and ' + (notes.length - 1) + ' more' : ''}{notes.length > 1 && !unread ? ' · ' : ''}{!unread ? 'All read' : ''}</p><button className="start-btn" onClick={() => go('notes')}>{unread ? 'Read now' : 'Open notes'}</button></>}
+        <><p className="eyebrow">Read for today · new notes daily</p><h3>{(notes[0] || autoNotes[0]).title}</h3><p className="muted small">{autoNotes.length + notes.length} notes today{unread ? ' · ' + unread + ' unread' : ''}</p><button className="start-btn" onClick={() => go('notes')}>Open notes</button></>
       </div>
       <Leaderboard uid={uid} profile={profile} cfg={cfg} />
 

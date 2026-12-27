@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { lsGet, lsSet, lsJson } from '../lib/swr';
 import { ownMistakes, getMistakes } from '../lib/data';
 import { pickLocal, explanationsLocal } from '../lib/qbank';
+import { earn, askAI } from '../lib/points';
 import { ymd } from '../lib/streak';
 import { math } from '../lib/math';
 import { Modal } from '../ui';
@@ -287,6 +288,7 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
 function Result({ res, cfg, target, user, onReview, onHome, onRetry, mistakes, toast }) {
   const { correct, total, bySubject, timeTaken, streak, pct, jamb } = res;
   const jn = useCountUp(jamb), [rank, setRank] = useState(null);
+  useEffect(() => { earn(user.id, 10 + correct * 2, 'Test finished (' + correct + '/' + total + ' correct)', 'test:' + (cfg.sid || (total + ':' + correct))); }, []);
   useEffect(() => {
     if (cfg.retry) return;
     supabase.rpc('leaderboard_v2', { p_days: 0, p_subject: null, p_course: null }).then(({ data }) => { const i = (data || []).findIndex(r => r.id === user.id); if (i >= 0) setRank(i + 1); }, () => {});
@@ -315,6 +317,11 @@ function Result({ res, cfg, target, user, onReview, onHome, onRetry, mistakes, t
         </div>)}
       <div className="result-actions">
         <button className="nav-btn next" onClick={onReview}><ListChecks size={18} /> Review answers</button>
+        {res.review && res.review.some(r => !r.isCorrect) && <button className="nav-btn next" onClick={() => {
+          const wrong = res.review.filter(r => !r.isCorrect).slice(0, 8);
+          askAI('Correct my wrong answers very simply, one by one. For each: why my answer is wrong, why the correct one is right, and a memory trick.\n\n' + wrong.map((r, i) => (i + 1) + '. ' + r.q.question + '\nMy answer: ' + (r.chosen ? r.chosen.toUpperCase() + ' — ' + (r.q['option_' + r.chosen] || '') : 'Not answered') + '\nCorrect: ' + (r.correct ? r.correct.toUpperCase() + ' — ' + (r.q['option_' + r.correct] || '') : '?')).join('\n\n'));
+          onHome();
+        }}>Correct my wrongs with AI</button>}
         <button className="nav-btn next" onClick={share}>Share <Share2 size={18} /></button>
         {mistakes > 0 && !cfg.retry && <button className="nav-btn prev" onClick={onRetry}><RotateCcw size={18} /> Retry missed ({mistakes})</button>}
         <button className="nav-btn prev" onClick={onHome}><Home size={18} /> Back to app</button>

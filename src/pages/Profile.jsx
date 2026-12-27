@@ -11,16 +11,24 @@ import { pct, fmtDate } from '../lib/data';
 import { buildAnalytics } from './Stats';
 import { swr } from '../lib/swr';
 import { wipeChats } from '../lib/chats';
+import { usePoints, spend, SHOP } from '../lib/points';
 
 const LABEL = { dark: 'Dark', light: 'Light', auto: 'Match my phone' };
-function badges(p, tests) {
+function badges(p, tests, pts) {
   const streak = (p && p.streak_count) || 0;
   const avg = sub => { const r = tests.filter(t => t.subject === sub && t.total); return r.length >= 5 ? r.reduce((a, t) => a + t.score / t.total * 100, 0) / r.length : 0; };
   return [
     { I: Flame, t: 'Streak starter', s: '3-day streak', on: streak >= 3 }, { I: Zap, t: 'Fire keeper', s: '7-day streak', on: streak >= 7 },
     { I: CalendarCheck, t: 'Month strong', s: '30-day streak', on: streak >= 30 }, { I: Calculator, t: 'Math master', s: '75%+ avg in 5+ tests', on: avg('Mathematics') >= 75 },
     { I: BookOpen, t: 'English ace', s: '75%+ avg in 5+ tests', on: avg('English') >= 75 }, { I: Timer, t: 'Mock ready', s: 'Finish a mock', on: tests.some(t => t.mode === 'mock') },
-    { I: Trophy, t: 'Perfect score', s: 'Score 100% once', on: tests.some(t => t.total && t.score === t.total) }];
+    { I: Trophy, t: 'Perfect score', s: 'Score 100% once', on: tests.some(t => t.total && t.score === t.total) },
+    { I: Zap, t: 'Points starter', s: 'Earn 100 Stride Points', on: pts.balance >= 100 || pts.history.some(h => h.amt > 0) },
+    { I: Sparkles, t: 'Points pro', s: 'Hold 500 Stride Points', on: pts.balance >= 500 },
+    { I: Trophy, t: 'Points legend', s: 'Hold 2000 Stride Points', on: pts.balance >= 2000 },
+    { I: CalendarCheck, t: 'Challenge crusher', s: 'Claim a weekly challenge', on: Object.keys(pts.claimed).some(k => k.startsWith('ch:')) },
+    { I: BookOpen, t: 'Note reader', s: 'Read 10 notes', on: Object.keys(pts.claimed).filter(k => k.startsWith('note:')).length >= 10 },
+    { I: Timer, t: 'Test regular', s: 'Finish 25 tests', on: tests.length >= 25 },
+    { I: Flame, t: 'Golden badge', s: 'Buy it with 500 points', on: !!pts.owned.gold }];
 }
 
 export default function Profile({ user, profile, tests, subjects, access, channelLink, onLogout }) {
@@ -30,7 +38,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
   useEffect(() => { const f = () => setCanInstall(true); window.addEventListener('stride-bip', f); return () => window.removeEventListener('stride-bip', f); }, []);
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const name = profile.name || user.email.split('@')[0], a = buildAnalytics(tests, subjects), ai = accessInfo(access), g = getGoal(profile, user.id);
-  const st = notifState(), on = notifOn();
+  const st = notifState(), on = notifOn(), pts = usePoints(user.id), badgeList = badges(profile, tests, pts), earned = badgeList.filter(b => b.on).length;
 
   async function install() {
     if (window.__bip) { window.__bip.prompt(); const { outcome } = await window.__bip.userChoice; if (outcome === 'accepted') setCanInstall(false); window.__bip = null; }
@@ -69,8 +77,10 @@ export default function Profile({ user, profile, tests, subjects, access, channe
           <div className="line"><span>Member since</span><span>{user.created_at ? fmtDate(user.created_at) : '—'}</span></div>
         </div>
       </div>
-      <div className="panel"><div className="panel-head"><h3>Badges</h3><small>earned</small></div>
-        <div className="badge-grid">{badges(profile, tests).map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></div>
+      <div className="panel menu">
+        <Item I={Sparkles} h="Stride Points" p={pts.balance + ' points · earn from plans, challenges, tests'} tag={String(pts.balance)} onClick={() => setDlg('points')} />
+        <Item I={Trophy} h="Badges" p={earned + ' of ' + badgeList.length + ' earned'} tag={earned + '/' + badgeList.length} onClick={() => setDlg('badges')} />
+      </div>
       {profile.role === 'admin' && <button className="admin-entry" onClick={() => ui.openAdmin()}>
         <span className="menu-ic"><Shield size={20} /></span>
         <span className="menu-body"><h4>Admin panel</h4><p>Manage the platform</p></span>
@@ -88,7 +98,21 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note">Stride v17.16.8 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note">Stride v17.17.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+        <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
+        <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}
+      {dlg === 'points' && <Modal title="Stride Points" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+        <div className="points-hero"><b>{pts.balance}</b><span>Stride Points{pts.owned.freezes ? ' · ' + pts.owned.freezes + ' streak freeze' + (pts.owned.freezes > 1 ? 's' : '') : ''}{pts.owned.doubleUntil > Date.now() ? ' · 2x active' : ''}</span></div>
+        <p className="muted small">Earn: plan task +10 · note read +5 · test +10 and +2 per correct · weekly challenge up to +375.</p>
+        <h4 style={{margin:'14px 0 8px'}}>Spend points</h4>
+        <div className="menu">{SHOP.map(item => { const ownedOnce = item.once && pts.owned[item.id === 'notes' ? 'notePack' : 'gold'];
+          return <button key={item.id} className="menu-item" disabled={ownedOnce || pts.balance < item.cost} style={{opacity: ownedOnce || pts.balance < item.cost ? .45 : 1}}
+            onClick={() => { if (spend(user.id, item.cost, 'Bought ' + item.name, item.apply)) ui.toast(item.name + ' unlocked'); }}>
+            <span className="menu-body"><h4>{item.name}</h4><p>{item.desc}</p></span><span className="tag">{ownedOnce ? 'Owned' : item.cost + ' pts'}</span></button>; })}</div>
+        <h4 style={{margin:'14px 0 8px'}}>History</h4>
+        {pts.history.length ? pts.history.slice(0, 15).map((h, i) => <div className="line" key={i} style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}><span>{h.reason}</span><b style={{color: h.amt > 0 ? 'var(--green,#4caf50)' : 'inherit'}}>{h.amt > 0 ? '+' : ''}{h.amt}</b></div>) : <p className="muted">No points yet. Finish a plan task today.</p>}
+      </Modal>}
       {dlg === 'appearance' && <Modal title="Appearance" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <div className="menu">
         <Item I={ThemeIcon} h="Theme" p={LABEL[mode]} tag="Change" onClick={nextMode} />

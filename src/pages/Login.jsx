@@ -74,8 +74,14 @@ export default function Login() {
   return (
     <main className="login">
       <button className="round-btn glass-btn theme-fab" onClick={nextMode} aria-label="Change theme"><SunMoon size={20} /></button>
-      <h1>{tab === 'signup' ? 'Welcome.' : 'Welcome back.'}</h1>
-      <p className="greet-sub">Let's get you prepped for JAMB.</p>
+      <section className="login-hero">
+        <img src="icons/icon-512.png" alt="Stride" className="login-logo" />
+        <p className="eyebrow">Stride · JAMB Prep</p>
+        <h1>{tab === 'signup' ? 'Welcome.' : 'Welcome back.'}</h1>
+        <p className="greet-sub">Let's get you prepped for JAMB — 8,800 questions, daily plans, notes, challenges and Stride Points, on any screen.</p>
+        <ul className="login-points"><li>Daily plan + weekly challenge, auto</li><li>3,000 simple notes, new shuffle daily</li><li>AI tutor corrects your wrong answers</li></ul>
+      </section>
+      <section className="login-main">
       <div className="tabs" role="tablist"><button className={tab === 'signup' ? 'on' : ''} onClick={() => { setTab('signup'); setMsg(null); }}>Sign up</button><button className={tab === 'signin' ? 'on' : ''} onClick={() => { setTab('signin'); setMsg(null); }}>Sign in</button></div>
 
       {tab === 'signin' && <form onSubmit={signIn} className="panel login-card">
@@ -104,6 +110,7 @@ export default function Login() {
         <button className="start-btn" disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Complete Setup'}</button>
         <button type="button" className="link" onClick={() => { setStep(1); setMsg(null); }}>Back</button></div>}
 
+      </section>
       {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">Each student gets one device. Ask an admin, or switch accounts to clear the lock.</p>
         <div className="modal-actions"><button className="m-btn primary" onClick={() => { clearBinding(); setLock(false); }}>Switch account (clear binding)</button></div></div></div>}
     </main>
