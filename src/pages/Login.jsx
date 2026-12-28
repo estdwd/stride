@@ -1,5 +1,5 @@
 import { CSelect } from '../ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { SCHOOLS } from '../lib/schools';
 import { GROUPS, LOCKED, DEFAULT_COMBO } from '../lib/subjects';
@@ -8,6 +8,7 @@ import { lsSet, lsGet } from '../lib/swr';
 import { nextMode } from '../lib/theme';
 import { SunMoon, Eye, EyeOff, ArrowLeft } from '../icons';
 import Mascot from '../components/Mascot';
+import LoginBuddy from '../components/LoginBuddy';
 
 export default function Login() {
   const [tab, setTab] = useState('signin'), [step, setStep] = useState(1), [busy, setBusy] = useState(false), [lock, setLock] = useState(false);
@@ -15,6 +16,7 @@ export default function Login() {
   const [f, setF] = useState({ name: '', age: '', course: 'Sciences', phone: '', email: '', password: '', school: '', target: '250', hours: '1-2' });
   const [si, setSi] = useState({ email: '', pass: '' }); const [recovery,setRecovery]=useState(()=>/type=recovery/.test(location.hash)); const [newPass,setNewPass]=useState('');
   const [showPass,setShowPass]=useState(false); const [view,setView]=useState('landing'); const [names,setNames]=useState({first:'',last:''});
+  const mainRef=useRef(null); const [kb,setKb]=useState(false);
   const setName=(k,v)=>{const n={...names,[k]:v};setNames(n);set('name',(n.first+' '+n.last).trim());};
   const [picked, setPicked] = useState(() => new Set(DEFAULT_COMBO.sciences));
   const set = (k, v) => setF(o => ({ ...o, [k]: v }));
@@ -83,8 +85,8 @@ export default function Login() {
     if(error)return err(error.message);setRecovery(false);history.replaceState(null,'',location.pathname);ok('Password updated. You are signed in.');}
   const passField = (value, onChange, auto) => (
     <div className="login2-pass">
-      <input type={showPass ? 'text' : 'password'} placeholder="Password" autoComplete={auto} value={value} onChange={onChange} />
-      <button type="button" aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+      <input type={showPass ? 'text' : 'password'} data-secret="1" placeholder="Password" aria-label="Password" autoComplete={auto} value={value} onChange={onChange} />
+      <button type="button" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
     </div>);
 
   const head = recovery ? 'New password' : tab === 'signup' ? (step === 2 ? 'Almost there' : 'Create an account') : 'Welcome back';
@@ -92,7 +94,7 @@ export default function Login() {
     <main className="login-shot">
       <section className="login-shot-stage">
         <img className="login-shot-logo" src="icons/icon-512.png" alt="Stride" />
-        <Mascot colour="blue" size={170} mood="calm" delay={500} className="login-shot-blue" />
+        <Mascot colour="blue" size={170} mood="calm" interactive enter delay={350} className="login-shot-blue" />
         <Mascot colour="orange" size={350} mood="plain" follow interactive enter className="login-shot-orange" />
       </section>
       <section className="login-shot-bottom">
@@ -105,7 +107,8 @@ export default function Login() {
     </main>
   );
   return (
-    <main className="login3 compact login-email">
+    <main ref={mainRef} className={'login3 compact login-email' + (kb ? ' kb' : '')}>
+      <LoginBuddy root={mainRef} msg={msg} busy={busy} showPass={showPass} screen={tab + step + recovery} onKeyboard={setKb} />
       <button className="round-btn glass-btn theme-fab" onClick={nextMode} aria-label="Change theme"><SunMoon size={20} /></button>
       {!recovery && <button type="button" className="login-back-btn" onClick={() => { if (tab === 'signup' && step === 2) setStep(1); else setView('landing'); setMsg(null); }} aria-label="Back"><ArrowLeft size={18} strokeWidth={2.4} /><span>Back</span></button>}
       <div className="login3-wrap">
@@ -120,19 +123,19 @@ export default function Login() {
         {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn" disabled={busy}>{busy?'Saving…':'Save password'}</button></form>}
       {!recovery && view==='email' && tab === 'signin' && <form onSubmit={signIn} className="login2-form">
-        <input className="login2-input" type="email" placeholder="Email" autoComplete="email" inputMode="email" value={si.email} onChange={e => setSi({ ...si, email: e.target.value })} />
+        <input className="login2-input" type="email" placeholder="Email" aria-label="Email" autoComplete="email" inputMode="email" value={si.email} onChange={e => setSi({ ...si, email: e.target.value })} />
         {passField(si.pass, e => setSi({ ...si, pass: e.target.value }), 'current-password')}
+        <div className="login2-links"><button type="button" onClick={forgot}>Forgot password?</button></div>
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <div className="login2-links"><button type="button" onClick={forgot}>Forgot password?</button></div>
         <p className="login2-switch">New here? <button type="button" onClick={()=>{setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p></form>}
 
       {view==='email' && tab === 'signup' && step === 1 && <form onSubmit={next} className="login2-form">
         <div className="login2-names">
-          <input placeholder="First Name" autoComplete="given-name" value={names.first} onChange={e => setName('first', e.target.value)} />
-          <input placeholder="Last Name" autoComplete="family-name" value={names.last} onChange={e => setName('last', e.target.value)} />
+          <input placeholder="First Name" aria-label="First name" autoComplete="given-name" value={names.first} onChange={e => setName('first', e.target.value)} />
+          <input placeholder="Last Name" aria-label="Last name" autoComplete="family-name" value={names.last} onChange={e => setName('last', e.target.value)} />
         </div>
-        <input className="login2-input" type="email" placeholder="Email" autoComplete="email" inputMode="email" value={f.email} onChange={e => set('email', e.target.value)} />
+        <input className="login2-input" type="email" placeholder="Email" aria-label="Email" autoComplete="email" inputMode="email" value={f.email} onChange={e => set('email', e.target.value)} />
         {passField(f.password, e => set('password', e.target.value), 'new-password')}
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn">Create account</button>

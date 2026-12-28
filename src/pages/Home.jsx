@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal } from '../icons';
 import StreakCard from '../components/StreakCard';
@@ -14,7 +14,7 @@ import { getGoal, accessInfo } from '../lib/goal';
 import { seenAnn } from './News';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
 import { earn, loadPoints } from '../lib/points';
-import { useBuddy } from '../lib/buddy';
+import { useBuddy, buddyNews } from '../lib/buddy';
 import { confetti, eggTap, EGGS } from '../lib/fx';
 
 const shortTask = label => String(label || '')
@@ -53,7 +53,7 @@ function Leaderboard({ uid, profile, cfg }) {
   );
 }
 
-export default function Home({ user, profile, tests, dyn, cfg, access, available, subjects, go, toast, vignette, readTick }) {
+export default function Home({ user, profile, tests, dyn, cfg, access, available, subjects, go, toast, vignette, readTick, buddyState }) {
   const ui = useUI(), uid = user.id;
   const [done, setDone] = useState(() => lsJson(planKey(), [])), [bell, setBell] = useState(false), [resume, setResume] = useState(() => lsJson('stride_test_resume', null)), [armed, setArmed] = useState(false);
   const day = useLagosDay(), streak = effStreak(profile, day), today = doneToday(profile, day), week = useMemo(() => weekDots(profile, day), [profile, day]);
@@ -96,12 +96,15 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   }
   const [info, setInfo] = useState(null);
   const buddy = useBuddy(uid);
-  const [entered, setEntered] = useState(true);
-  useEffect(() => { const t = setTimeout(() => setEntered(false), 3600); return () => clearTimeout(t); }, []);
+  // Buddy: mood follows the streak and overall score; the hello shows once a day, news shows once each
+  const buddyApi = useRef(null), sayQ = useRef([]), sayT = useRef(0), [say, setSay] = useState(null);
+  const nextSay = () => { const n = sayQ.current.shift(); setSay(n ? { ...n, id: Date.now() } : null); if (!n) { sayT.current = 0; return; } if (n.act && buddyApi.current) buddyApi.current.play(n.act); sayT.current = setTimeout(nextSay, 3200); };
+  useEffect(() => {
+    const news = buddyNews(uid, buddyState, day, name); if (!news.length) return;
+    sayQ.current.push(...news); if (!sayT.current) sayT.current = setTimeout(nextSay, 450);
+  }, [buddyState.key, buddyState.streak, buddyState.count, buddyState.overall, day]);
+  useEffect(() => () => { clearTimeout(sayT.current); sayT.current = 0; }, []);
   const ti = targetInfo(profile, uid, cfg), lvl = myLevel(tests), wk = weeklyTests(tests);
-  const avgPct = tests.length ? tests.reduce((a,t)=>a+(t.total?t.score/t.total*100:0),0)/tests.length : null;
-  const buddyMood = entered ? 'proud' : today ? 'proud' : (streak > 0 && h >= 17) ? 'worried' : (avgPct !== null && avgPct < 50) ? 'wink' : 'happy';
-  const buddySay = entered ? 'Happy to see you!' : today ? 'Streak locked in' : (streak > 0 && h >= 17) ? 'Streak at risk!' : null;
   const lpTaskIdx = { current: 0 };
   const lpPlan = useLongPress(() => setInfo({ title: 'Plan for the Day', body: 'Three tasks, shuffled fresh every day. Tap one to tick it off.', rows: [['Done', (tasks.length - left) + ' of ' + tasks.length], ['Points', '+' + tasks.reduce((a, t) => a + (t.points || 10), 0) + ' Stride Points if you finish all three']] }));
   const lpTask = useLongPress(() => { const t = tasks[lpTaskIdx.current]; if (t) setInfo({ title: t.label, rows: [['Points', '+' + (t.points || 10) + ' Stride Points'], ['Status', t.done ? 'Done ✓' : 'Not done yet'], ...(t.subject ? [['Subject', t.subject]] : []), ...(t.topic ? [['Topic', t.topic]] : [])], body: 'Small daily reps beat one big cram. Tick it off when you finish.' }); });
@@ -119,7 +122,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <>
       <header className="top-header">
-        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} size={68} mood={buddyMood} follow interactive enter />{buddySay && <span className="buddy-say">{buddySay}</span>}</span><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
+        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} size={68} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} />{say && <span className="buddy-say" key={say.id} role="status">{say.text}</span>}</span><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
         <h1 className="greet-name" onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>{name}</h1></div></div>
         <div style={{display:'flex',gap:10}}>
           <button className="round-btn glass-btn" onClick={() => go('ai')} aria-label="AI tutor"><Sparkles size={20} /></button>

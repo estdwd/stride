@@ -1,5 +1,5 @@
 import { confetti, eggTap, EGGS } from '../lib/fx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid, Settings2 } from '../icons';
 import { Modal, useUI } from '../ui';
@@ -16,6 +16,7 @@ import { usePoints, spend, SHOP } from '../lib/points';
 import Mascot, { COLOURS } from '../components/Mascot';
 import { SKINS, useBuddy, saveBuddy } from '../lib/buddy';
 
+const FEEL = { proud: 'proud', hype: 'hyped', worried: 'worried', panic: 'panicky', sad: 'sad', sleepy: 'sleepy', focus: 'determined', plain: 'patient' };
 const LABEL = { dark: 'Dark', light: 'Light', auto: 'Match my phone' };
 function badges(p, tests, pts) {
   const streak = (p && p.streak_count) || 0;
@@ -34,7 +35,7 @@ function badges(p, tests, pts) {
     { I: Flame, t: 'Golden badge', s: 'Buy it with 500 points', on: !!pts.owned.gold }];
 }
 
-export default function Profile({ user, profile, tests, subjects, access, channelLink, onLogout }) {
+export default function Profile({ user, profile, tests, subjects, access, channelLink, buddyState, onLogout }) {
   const ui = useUI(), mode = useTheme(), prefs = usePrefs(), ThemeIcon = mode === 'light' ? Sun : mode === 'dark' ? Moon : SunMoon;
   const [dlg, setDlg] = useState(null), [, tick] = useState(0), [pw, setPw] = useState({ cur: '', nw: '', cf: '' }), [busy, setBusy] = useState(false);
   const [canInstall, setCanInstall] = useState(!!window.__bip);
@@ -43,6 +44,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
   const name = profile.name || user.email.split('@')[0], a = buildAnalytics(tests, subjects), ai = accessInfo(access), g = getGoal(profile, user.id);
   const st = notifState(), on = notifOn(), pts = usePoints(user.id), badgeList = badges(profile, tests, pts), earned = badgeList.filter(b => b.on).length;
   const buddy = useBuddy(user.id);
+  const stage = useRef(null);
   const pickBuddy = colour => saveBuddy(user.id, { colour });
 
   async function install() {
@@ -82,15 +84,6 @@ export default function Profile({ user, profile, tests, subjects, access, channe
           <div className="line"><span>Member since</span><span>{user.created_at ? fmtDate(user.created_at) : '—'}</span></div>
         </div>
       </div>
-      <div className="panel buddy-panel">
-        <div className="buddy-head"><Mascot colour={buddy.colour} size={92} mood="proud" follow interactive enter />
-          <div><h3>Buddy Customisations</h3><p className="muted small">Pick his colour. Tap him — he reacts.</p></div></div>
-        <h4 className="buddy-label">Colour</h4>
-        <div className="buddy-swatches">{SKINS.map(sk => (
-          <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => pickBuddy(sk.id)} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
-            <span style={{ background: 'linear-gradient(135deg, ' + COLOURS[sk.id][2] + ', ' + COLOURS[sk.id][1] + ' 55%, ' + COLOURS[sk.id][0] + ')' }} />
-            <small>{sk.name}</small></button>))}</div>
-      </div>
       <div className="panel menu">
         <Item I={Sparkles} h="Stride Points" p={pts.balance + ' points · earn from plans, challenges, tests'} tag={String(pts.balance)} onClick={() => setDlg('points')} />
         <Item I={Trophy} h="Badges" p={earned + ' of ' + badgeList.length + ' earned'} tag={earned + '/' + badgeList.length} onClick={() => setDlg('badges')} />
@@ -104,6 +97,8 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={MessageCircle} h="Join the channel" p="Updates, tips & new features" href={channelLink || undefined} onClick={e => { if (!channelLink) { e.preventDefault(); ui.toast('Channel link not set yet'); } }} />
         <Item I={LifeBuoy} h="Help & support" p="Reach an admin" onClick={() => setDlg('help')} />
         <Item I={CreditCard} h="Subscription plan" p={ai.sub} tag={ai.tag} onClick={() => ui.openUpgrade()} />
+        <button className="menu-item" onClick={() => setDlg('buddy')}><span className="menu-ic menu-ic-buddy"><Mascot colour={buddy.colour} size={36} mood={buddyState.mood} /></span>
+          <span className="menu-body"><h4>Buddy</h4><p>{SKINS.find(k => k.id === buddy.colour).name} · feeling {FEEL[buddyState.mood] || 'happy'}</p></span><ChevronRight size={18} /></button>
         <Item I={ThemeIcon} h="Appearance" p={LABEL[mode] + ' · ' + (prefs.ui === 'glass' ? 'Liquid glass' : 'Flat')} onClick={() => setDlg('appearance')} />
         <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Allow notifications in browser settings' : 'Daily streak reminders'} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
         <Item I={KeyRound} h="Change password" p="Update your sign-in password" onClick={() => setDlg('pw')} />
@@ -112,7 +107,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.25.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.26.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
         <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}
@@ -126,6 +121,15 @@ export default function Profile({ user, profile, tests, subjects, access, channe
             <span className="menu-body"><h4>{item.name}</h4><p>{item.desc}</p></span><span className="tag">{ownedOnce ? 'Owned' : item.cost + ' pts'}</span></button>; })}</div>
         <h4 style={{margin:'14px 0 8px'}}>History</h4>
         {pts.history.length ? pts.history.slice(0, 15).map((h, i) => <div className="line" key={i} style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}><span>{h.reason}</span><b style={{color: h.amt > 0 ? 'var(--green,#4caf50)' : 'inherit'}}>{h.amt > 0 ? '+' : ''}{h.amt}</b></div>) : <p className="muted">No points yet. Finish a plan task today.</p>}
+      </Modal>}
+      {dlg === 'buddy' && <Modal title="Buddy" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+        <div className="buddy-stage"><Mascot colour={buddy.colour} size={148} mood={buddyState.mood} follow interactive enter api={stage} /></div>
+        <p className="buddy-line">{buddyState.line}</p>
+        <div className="buddy-swatches" role="group" aria-label="Colour">{SKINS.map(sk => (
+          <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => { pickBuddy(sk.id); stage.current && stage.current.play('flip'); }} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
+            <span style={{ background: 'radial-gradient(circle at 32% 82%, ' + COLOURS[sk.id][0] + ', ' + COLOURS[sk.id][1] + ' 45%, ' + COLOURS[sk.id][2] + ')' }} />
+            <small>{sk.name}</small></button>))}</div>
+        <p className="buddy-hint">Tap, double tap, hold, rub or flick him.</p>
       </Modal>}
       {dlg === 'appearance' && <Modal title="Appearance" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <div className="menu">
