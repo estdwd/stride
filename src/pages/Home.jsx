@@ -6,7 +6,9 @@ import { Modal, useUI } from '../ui';
 import { effStreak, doneToday, weekDots, ymd, useLagosDay } from '../lib/streak';
 import { challengeProgress, startTest, dueMistakes } from '../lib/data';
 import { courseKey } from '../lib/subjects';
-import { lsGet, lsSet, lsJson, swr } from '../lib/swr';
+import { lsGet, lsSet, lsJson, swr, once } from '../lib/swr';
+import { useLongPress } from '../lib/longpress';
+import { myLevel, weeklyTests, targetInfo } from '../lib/goal';
 import { getGoal, accessInfo } from '../lib/goal';
 import { seenAnn } from './News';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
@@ -26,13 +28,13 @@ function Leaderboard({ uid, profile, cfg }) {
   const period = cfg.cfg_lb_period || 'week', subj = cfg.cfg_lb_subject || 'all', grp = cfg.cfg_lb_group || 'everyone', sig = [period, subj, grp].join('|');
   const [rows, setRows] = useState(() => swr.get(uid, 'lb_' + sig, Infinity) || []);
   useEffect(() => {
-    if (swr.get(uid, 'lb_' + sig, 300000) || !navigator.onLine) return;
-    (async () => {
+    if (swr.get(uid, 'lb_' + sig, 600000) || !navigator.onLine) return;
+    once('lb:' + uid + sig, async () => {
       const days = period === 'month' ? 30 : period === 'all' ? 0 : 7;
       let r = await supabase.rpc('leaderboard_v2', { p_days: days, p_subject: subj === 'all' ? null : subj, p_course: grp === 'course' ? courseKey(profile.course) : null });
       if (r.error) r = await supabase.rpc('leaderboard');
       if (r.data) { setRows(r.data); swr.set(uid, 'lb_' + sig, r.data); }
-    })().catch(() => {});
+    }).catch(() => {});
   }, [sig]);
   const scoreOf = r => +(r.points ?? r.score ?? r.avg_pct ?? r.avg ?? 0) || 0;
   const scored = rows.filter(r => scoreOf(r) > 0).slice(0, 5);
@@ -89,6 +91,18 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
     if (!ui.requireAccess()) return;
     startTest({ subjects: core, year: 'all', count: 120, difficulty: 'medium', mode: 'mock', time: 60 });
   }
+  const [info, setInfo] = useState(null);
+  const ti = targetInfo(profile, uid, cfg), lvl = myLevel(tests), wk = weeklyTests(tests);
+  const lpTaskIdx = { current: 0 };
+  const lpPlan = useLongPress(() => setInfo({ title: 'Plan for the Day', body: 'Three tasks, shuffled fresh every day. Tap one to tick it off.', rows: [['Done', (tasks.length - left) + ' of ' + tasks.length], ['Points', '+' + tasks.reduce((a, t) => a + (t.points || 10), 0) + ' Stride Points if you finish all three']] }));
+  const lpTask = useLongPress(() => { const t = tasks[lpTaskIdx.current]; if (t) setInfo({ title: t.label, rows: [['Points', '+' + (t.points || 10) + ' Stride Points'], ['Status', t.done ? 'Done ✓' : 'Not done yet'], ...(t.subject ? [['Subject', t.subject]] : []), ...(t.topic ? [['Topic', t.topic]] : [])], body: 'Small daily reps beat one big cram. Tick it off when you finish.' }); });
+  const lpStreak = useLongPress(() => setInfo({ title: 'Day Streak', body: today ? 'Locked in today. Come back tomorrow to keep it alive.' : 'Take a test today to keep your streak alive.', rows: [['Current streak', streak + (streak === 1 ? ' day' : ' days')], ['Today', today ? 'Done ✓' : 'Not yet']] }));
+  const lpCh = useLongPress(() => setInfo({ title: 'Weekly challenge', body: weekly.title || 'Finish the target before Sunday.', rows: [['Progress', prog + ' of ' + weekly.target], ['Reward', (weekly.points || 100) + ' Stride Points'], ['Status', chClaimed ? 'Claimed ✓' : chDone ? 'Complete — tap Claim' : 'In progress']] }));
+  const lpStudy = useLongPress(() => setInfo({ title: recSub ? 'Study ' + recSub : 'Study', body: 'Recommended for you today. Opens Practice with your subjects.', rows: recSub ? [['Subject', recSub]] : [] }));
+  const lpMock = useLongPress(() => setInfo({ title: 'Full mock', body: 'A full timed mock across your first four subjects.', rows: [['Questions', '120'], ['Time', '60 minutes']] }));
+  const lpSim = useLongPress(() => setInfo({ title: 'JAMB Simulator', body: 'Simulator by Stride, not affiliated with JAMB. The real UTME shape: 60 Use of English + 40 each for three subjects.', rows: [['Questions', '180'], ['Time', '2 hours'], ['Score', '/400'], ['Access', access.premium ? 'Premium ✓' : 'Premium only']] }));
+  const lpCount = useLongPress(() => setInfo({ title: cfg.cfg_exam_name || 'JAMB 2027', rows: [['Days left', days === null ? '—' : String(days)], ['Your level', '≈ ' + lvl + ' / 400'], ...(ti ? [[ti.label, String(ti.score)]] : []), ['Weekly goal', wk + ' of 7 tests']], body: ti ? (lvl >= ti.score ? 'You are at or above the typical cut-off. Keep the reps coming.' : (ti.score - lvl) + ' points to the typical cut-off. Steady daily practice closes that gap.') : 'Set a target course so we can show your cut-off gap.' }));
+  const lpNotes = useLongPress(() => setInfo({ title: "Today's notes", body: 'Five fresh notes every day, shuffled for your subjects, with questions under each.', rows: [['Today', String(autoNotes.length + notes.length) + ' notes'], ['First up', (notes[0] || autoNotes[0]).title]] }));
   const study = () => { if (!recSub) return toast('None of your subjects have questions yet.'); go('practice'); toast('Study: ' + recSub); };
 
   return (
@@ -119,24 +133,24 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
       {due > 0 && <button className="trial-banner due" onClick={() => { if (!ui.requireAccess()) return; startTest({ retry: true, dueOnly: true, mode: 'practice', subjects: ['Mistakes'], year: 'all', count: 20 }); }}><span className="tb-ic"><AlarmClock size={18} /></span><span className="tb-text">{due} question{due === 1 ? '' : 's'} due for review</span><span className="tb-cta">Review</span></button>}
 
       <div className="grid">
-        <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')}>
+        <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')} {...lpPlan}>
           <div className="card-head"><div><h3>Today</h3><p className="sub">{tasks.length ? (tasks.length - left) + '/' + tasks.length : ''}</p></div></div>
-          <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)}><span className="chk" /><span className="task-label">{shortTask(t.label)}</span></li>)}</ul>
+          <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)} {...lpTask} onPointerDown={e => { lpTaskIdx.current = i; lpTask.onPointerDown(e); }}><span className="chk" /><span className="task-label">{shortTask(t.label)}</span></li>)}</ul>
         </article>
-        <StreakCard streak={streak} today={today} week={week} celebrate={celebrate} />
-        <article className="card wide c-blue" onClick={() => go('stats')}>
+        <div {...lpStreak} style={{display:'contents'}}><StreakCard streak={streak} today={today} week={week} celebrate={celebrate} /></div>
+        <article className="card wide c-blue" onClick={() => go('stats')} {...lpCh}>
           <div className="badge"><Trophy size={22} /></div>
           <div className="text"><h3>Weekly challenge</h3><div className="mini-bar"><div style={{ width: Math.min(100, Math.round(prog / weekly.target * 100)) + '%' }} /></div>
           <p className="sub" style={{color:'inherit',opacity:.75}}>{prog}/{weekly.target}{chDone && chClaimed ? ' · Claimed ✓' : ''}</p>
           {chDone && !chClaimed && <button className="rc-go" style={{marginTop:10}} onClick={e => { e.stopPropagation(); claimCh(); }}>Claim {weekly.points || 100} points</button>}</div>
         </article>
-        <article className="card wide c-cream" onClick={study}><div className="badge"><Atom size={22} /></div><div className="text"><h3>{recSub ? 'Study ' + recSub : 'Study'}</h3></div></article>
-        <article className="card wide c-green" onClick={mock}><div className="badge"><Target size={22} /></div><div className="text"><h3>Full mock</h3></div></article>
-        <article className="card wide c-orange" onClick={() => ui.openSimulator()}><div className="badge"><AlarmClock size={22} /></div><div className="text"><h3>JAMB Simulator{access.premium ? '' : ' · Premium'}</h3></div></article>
+        <article className="card wide c-cream" onClick={study} {...lpStudy}><div className="badge"><Atom size={22} /></div><div className="text"><h3>{recSub ? 'Study ' + recSub : 'Study'}</h3></div></article>
+        <article className="card wide c-green" onClick={mock} {...lpMock}><div className="badge"><Target size={22} /></div><div className="text"><h3>Full mock</h3></div></article>
+        <article className="card wide c-orange" onClick={() => ui.openSimulator()} {...lpSim}><div className="badge"><AlarmClock size={22} /></div><div className="text"><h3>JAMB Simulator{access.premium ? '' : ' · Premium'}</h3></div></article>
       </div>
 
       {days !== null ? (
-        <div className="panel goal home-count" style={{ marginTop: 18 }}>
+        <div className="panel goal home-count" style={{ marginTop: 18 }} {...lpCount}>
           <div className="goal-top" style={{ marginBottom: 0 }}>
             {days > 0 ? <div className="goal-days">{days}<small>days to {cfg.cfg_exam_name || 'your exam'}</small></div>
               : <div className="goal-days">{days === 0 ? 'Exam day' : 'Exam passed'}</div>}
@@ -145,12 +159,16 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
         </div>
       ) : <button className="trial-banner" style={{ marginTop: 18 }} onClick={() => ui.openGoal()}><span className="tb-ic"><Target size={18} /></span><span className="tb-text">Set your JAMB target</span><span className="tb-cta">Set</span></button>}
 
-      <button className="panel home-notes" style={{ marginTop: 18 }} onClick={() => go('notes')}>
+      <button className="panel home-notes" style={{ marginTop: 18 }} onClick={() => go('notes')} {...lpNotes}>
         <span className="hn-text"><b>Today's notes</b><small>{(notes[0] || autoNotes[0]).title}</small></span>
         <span className="hn-count">{autoNotes.length + notes.length}</span>
       </button>
       <Leaderboard uid={uid} profile={profile} cfg={cfg} />
 
+      {info && <Modal title={info.title} onClose={() => setInfo(null)} actions={[{ label: 'Got it', style: 'primary' }]}>
+        {info.body && <p className="muted" style={{lineHeight:1.55}}>{info.body}</p>}
+        {(info.rows || []).map(([k, v]) => <div className="info-row" key={k}><span>{k}</span><b>{v}</b></div>)}
+      </Modal>}
       {bell && <Modal title="Announcements" onClose={() => setBell(false)} actions={[{ label: 'Got it', style: 'primary' }]}>
         {anns.map(a => <div className="panel" key={a.id}><h3>{a.title}</h3><p className="muted">{a.body || a.message}</p></div>)}</Modal>}
     </>
