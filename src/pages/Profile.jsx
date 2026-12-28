@@ -84,8 +84,8 @@ export default function Profile({ user, profile, tests, subjects, access, channe
       </div>
       <div className="panel buddy-panel">
         <div className="buddy-head"><Mascot colour={buddy.colour} size={92} mood="proud" follow interactive enter />
-          <div><h3>My Stride Buddy</h3><p className="muted small">Pick his colour. Tap him — he reacts.</p></div></div>
-        <h4 className="buddy-label">Buddy colour</h4>
+          <div><h3>Buddy Customisations</h3><p className="muted small">Pick his colour. Tap him — he reacts.</p></div></div>
+        <h4 className="buddy-label">Colour</h4>
         <div className="buddy-swatches">{SKINS.map(sk => (
           <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => pickBuddy(sk.id)} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
             <span style={{ background: 'linear-gradient(135deg, ' + COLOURS[sk.id][2] + ', ' + COLOURS[sk.id][1] + ' 55%, ' + COLOURS[sk.id][0] + ')' }} />
@@ -112,7 +112,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.24.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.25.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
         <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { supabase } from '../lib/supabase';
 import { lsGet, lsSet, lsJson } from '../lib/swr';
 import { ownMistakes, getMistakes } from '../lib/data';
-import { pickLocal, explanationsLocal } from '../lib/qbank';
-import { earn, askAI } from '../lib/points';
+import { pickLocal, explanationsLocal, helpLocal } from '../lib/qbank';
+import { earn, askAI, spend, loadPoints } from '../lib/points';
+import Mascot from '../components/Mascot';
+import { useBuddy } from '../lib/buddy';
 import { ymd } from '../lib/streak';
 import { math } from '../lib/math';
 import { Modal } from '../ui';
@@ -33,7 +35,7 @@ async function loadExplanations(ids, toast) {
 async function loadQuestions(cfg, S, user, subjects, toast) {
   if (cfg.retry) return ownMistakes(user.id, subjects).filter(x => !cfg.dueOnly || !x.due || x.due <= Date.now()).slice(0, cfg.count || 20).map(x => ({ ...x }));
   if (Array.isArray(cfg.custom) && cfg.custom.length) {
-    cfg.custom.forEach((c, i) => { if (c.explanation) S.customExp['n' + i] = c.explanation; });
+    cfg.custom.forEach((c, i) => { if (c.explanation) S.customExp['n' + i] = c.explanation; if (c.answer) (S.customAns = S.customAns || {})['n' + i] = c.answer; });
     return cfg.custom.map(({ answer, explanation, ...q }, i) => ({ id: 'n' + i, subject: cfg.subjects[0], year: null, difficulty: 'medium', section: null, image_url: null, ...q }));
   }
   const key = 'qs_' + btoa(JSON.stringify({ s: cfg.subjects, y: cfg.year || 'all', c: cfg.count, d: cfg.difficulty || 'medium' }));
@@ -72,6 +74,7 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
   const [qs, setQs] = useState([]), [answers, setAnswers] = useState({}), [flags, setFlags] = useState({}), [idx, setIdx] = useState(0);
   const [left, setLeft] = useState(null), [grid, setGrid] = useState(false), [dlg, setDlg] = useState(null);
   const [res, setRes] = useState(null), [rvOnly, setRvOnly] = useState(false);
+  const [help, setHelp] = useState(null); const tapCount = useRef({}); const buddy = useBuddy(user.id);
   const S = useRef({ startedAt: 0, endsAt: 0, submitting: false, qStart: 0, qTimes: {}, customExp: {}, timer: 0 }).current;
   const live = useRef({}); live.current = { qs, answers, flags, idx };
   const submitRef = useRef(null), body = useRef(null);
@@ -123,6 +126,22 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
   const choose = k => {
     if (!answers[q.id]) S.qTimes[q.id] = Math.max(0, Date.now() - (S.qStart || Date.now())) / 1000;
     setAnswers(a => ({ ...a, [q.id]: k }));
+  };
+  const isPractice = cfg.mode === 'practice' || cfg.retry;
+  const tapQuestion = () => {
+    if (!isPractice || !q || help) return;
+    const n = (tapCount.current[q.id] || 0) + 1; tapCount.current[q.id] = n;
+    if (n >= 5) { tapCount.current[q.id] = 0; setHelp({ qid: q.id, stage: 'ask' }); try { navigator.vibrate && navigator.vibrate(20); } catch {} }
+  };
+  const payHelp = async () => {
+    if (!help) return;
+    if (loadPoints(user.id).balance < 500) { toast('Not enough Stride Points — Buddy help costs 500.'); return; }
+    let got = null;
+    try { got = q.correct ? { answer: q.correct, explanation: q.exp || '' } : (S.customAns && S.customAns[q.id]) ? { answer: S.customAns[q.id], explanation: S.customExp[q.id] || '' } : await helpLocal(q.id); } catch {}
+    if (!got || !got.answer) { toast('Buddy could not find that answer. No points taken.'); return; }
+    if (!spend(user.id, 500, 'Buddy help — answer revealed')) { toast('Not enough Stride Points — Buddy help costs 500.'); return; }
+    setAnswers(a => ({ ...a, [q.id]: got.answer }));
+    setHelp({ qid: q.id, stage: 'revealed', answer: got.answer, explanation: got.explanation || '' });
   };
   const toggleFlag = () => setFlags(f => { const n = { ...f }; if (n[q.id]) delete n[q.id]; else n[q.id] = 1; return n; });
 
@@ -220,14 +239,14 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
         {phase === 'empty' && <div className="empty-state"><div className="em-ic"><BookX size={34} /></div><h2>{empty.title}</h2><p>{empty.msg}</p><button className="start-btn" onClick={() => { setPhase('loading'); setAttempt(a => a + 1); }}><RotateCcw size={18} /> Try again</button><button className="start-btn ghost-btn" onClick={() => onExit(false)}><ArrowLeft size={18} /> Back to practice</button></div>}
 
         {phase === 'quiz' && q && <>
-          <div className="q-card">
+          <div className="q-card" onClick={tapQuestion}>
             <div className="q-meta">
               <span className="q-chip num">Q{idx + 1}</span><span className="q-chip sub">{q.subject}</span>
               {q.year ? <span className="q-chip">{q.year}</span> : null}
               {q.difficulty ? <span className={'q-chip diff ' + q.difficulty}>{q.difficulty}</span> : null}
               <button className={'q-chip flagbtn' + (flags[q.id] ? ' on' : '')} onClick={toggleFlag}><Flag size={12} /> {flags[q.id] ? 'Flagged' : 'Flag'}</button>
             </div>
-            <p className="q-text">{q.question}</p>
+            <p className="q-text">{q.question}</p>{help && help.stage === 'revealed' && help.qid === q.id && <p className="helped-tag">Buddy helped ✓</p>}
             {safeImg(q.image_url) && <img className="q-img" src={safeImg(q.image_url)} alt="Question" loading="lazy" />}
           </div>
           <div className="options">
@@ -278,6 +297,24 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
                 <div key={s}><h4 className="cells-h">{s}</h4><div className="cells">{ids.map(i => <button key={i} className={'cell' + (answers[qs[i].id] ? ' ans' : '') + (flags[qs[i].id] ? ' flag' : '') + (i === idx ? ' cur' : '')} onClick={() => { setIdx(i); setGrid(false); }}>{i + 1}</button>)}</div></div>))}
               <div className="legend"><span>{nAns} answered</span><span>{qs.length - nAns} left</span><span>{fl} flagged</span></div>
             </div>
+          </div>
+        </div>)}
+      {help && phase === 'quiz' && (
+        <div className="sheet-wrap" onClick={() => setHelp(null)}>
+          <div className="sheet help-sheet" role="dialog" aria-label="Buddy help" onClick={e => e.stopPropagation()}>
+            <div className="sheet-grab" />
+            <div className="help-buddy"><Mascot colour={buddy.colour} size={92} mood={help.stage === 'revealed' ? 'proud' : 'surprised'} follow interactive enter /></div>
+            {help.stage === 'ask' ? <>
+              <h3 className="help-title">Need help?</h3>
+              <p className="muted center">Your Buddy can reveal the answer and explanation for this question.</p>
+              <p className="help-cost">500 Stride Points · you have {loadPoints(user.id).balance}</p>
+              <button className="start-btn help-pay" onClick={payHelp}>Pay 500 points</button>
+              <button className="start-btn ghost-btn" onClick={() => setHelp(null)}>No thanks</button>
+            </> : <>
+              <h3 className="help-title">Answer: {String(help.answer).toUpperCase()} — {q['option_' + help.answer] || ''}</h3>
+              {help.explanation ? <p className="muted" style={{lineHeight:1.55}}>{help.explanation}</p> : <p className="muted center">That option is now selected for you.</p>}
+              <button className="start-btn help-pay" onClick={() => setHelp(null)}>Got it</button>
+            </>}
           </div>
         </div>)}
       {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} actions={dlg.actions}><p>{dlg.body}</p></Modal>}

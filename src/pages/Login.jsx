@@ -6,7 +6,7 @@ import { GROUPS, LOCKED, DEFAULT_COMBO } from '../lib/subjects';
 import { bindDevice, clearBinding } from '../lib/device';
 import { lsSet, lsGet } from '../lib/swr';
 import { nextMode } from '../lib/theme';
-import { SunMoon, Eye, EyeOff } from '../icons';
+import { SunMoon, Eye, EyeOff, ArrowLeft } from '../icons';
 import Mascot from '../components/Mascot';
 
 export default function Login() {
@@ -107,10 +107,10 @@ export default function Login() {
   return (
     <main className="login3 compact login-email">
       <button className="round-btn glass-btn theme-fab" onClick={nextMode} aria-label="Change theme"><SunMoon size={20} /></button>
+      {!recovery && <button type="button" className="login-back-btn" onClick={() => { if (tab === 'signup' && step === 2) setStep(1); else setView('landing'); setMsg(null); }} aria-label="Back"><ArrowLeft size={18} strokeWidth={2.4} /><span>Back</span></button>}
       <div className="login3-wrap">
         <header className="login-email-head">
           <img className="login-email-logo" src="icons/icon-512.png" alt="Stride" />
-          <Mascot colour="orange" size={76} mood="proud" follow interactive enter />
           <h1>stride</h1>
         </header>
         <section className="login3-panel login-email-panel">
@@ -125,7 +125,6 @@ export default function Login() {
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <div className="login2-links"><button type="button" onClick={forgot}>Forgot password?</button></div>
-        <button type="button" className="link" onClick={()=>{setView('landing');setMsg(null)}}>← Back</button>
         <p className="login2-switch">New here? <button type="button" onClick={()=>{setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p></form>}
 
       {view==='email' && tab === 'signup' && step === 1 && <form onSubmit={next} className="login2-form">
@@ -137,7 +136,6 @@ export default function Login() {
         {passField(f.password, e => set('password', e.target.value), 'new-password')}
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn">Create account</button>
-        <button type="button" className="link" onClick={()=>{setView('landing');setMsg(null)}}>← Back</button>
         <p className="login2-switch">Have an account? <button type="button" onClick={()=>{setTab('signin');setMsg(null)}}>Sign in</button></p></form>}
 
       {view==='email' && tab === 'signup' && step === 2 && <div className="login2-form">
@@ -150,8 +148,7 @@ export default function Login() {
         <div className="subj-head"><span>{locked.join(' and ')} {locked.length > 1 ? 'are' : 'is'} compulsory</span><small>{picked.size}/4</small></div>
         <div className="sp-chips">{list.map(n => <button key={n} type="button" className={'sp-chip' + (picked.has(n) ? ' on' : '') + (locked.includes(n) ? ' locked' : '')} onClick={() => flip(n)}>{n}</button>)}</div>
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
-        <button className="login2-btn" disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Complete Setup'}</button>
-        <button type="button" className="link" onClick={() => { setStep(1); setMsg(null); }}>Back</button></div>}
+        <button className="login2-btn" disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Complete Setup'}</button></div>}
         </section>
       </div>
       {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">Each student gets one device. Ask an admin, or switch accounts to clear the lock.</p>
