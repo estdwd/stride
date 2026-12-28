@@ -8,6 +8,7 @@ import { lsGet, lsSet } from '../lib/swr';
 import { math } from '../lib/math';
 import { earn, askAI } from '../lib/points';
 import { Sparkles } from '../icons';
+import Mascot from '../components/Mascot';
 
 DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer nofollow'); } });
 export const noteRead = id => !!lsGet('stride_read_' + id);
@@ -30,7 +31,7 @@ export default function Notes({ user, notes, subjects, onRead }) {
     startTest({ custom, noteId: custom ? n.id : null, subjects: n.subject ? [n.subject] : (custom ? ['Daily note'] : subjects.slice(0, 1)), year: 'all', count: n.short_test_count, difficulty: 'medium', mode: 'practice', time: 0 });
   };
 
-  if (!notes.length) return (<><header className="top-header"><h1>Notes</h1></header><div className="empty"><Book size={48} /><p>No notes here.<br />Practice now.</p></div></>);
+  if (!notes.length) return (<><header className="top-header"><h1>Notes</h1></header><div className="empty"><Mascot colour="yellow" size={92} mood="sleepy" /><p>No notes here.<br />Practice now.</p></div></>);
   if (!n) return (
     <><header className="top-header"><h1>Notes</h1></header>
       <div className="note-grid">{notes.map((x, i) => (

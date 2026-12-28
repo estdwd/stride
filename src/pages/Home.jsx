@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal } from '../icons';
 import StreakCard from '../components/StreakCard';
+import Mascot from '../components/Mascot';
 import { Modal, useUI } from '../ui';
 import { effStreak, doneToday, weekDots, ymd, useLagosDay } from '../lib/streak';
 import { challengeProgress, startTest, dueMistakes } from '../lib/data';
@@ -46,7 +47,7 @@ function Leaderboard({ uid, profile, cfg }) {
         <div key={r.id || i} className={'lb-row' + (r.id === uid ? ' me' : '')} style={{ animationDelay: i * 50 + 'ms' }}>
           <span>{i < 3 ? <Medal size={18} style={{ color: ['#F8CB4A', '#C0C0C0', '#CD7F32'][i], verticalAlign: -4 }} /> : (i + 1) + '.'} {r.name || r.display_name || 'Student'}</span>
           <b>{scoreOf(r)}</b></div>))
-      : <div className="lb-empty"><b>No scores yet</b><span>Finish a test to appear here</span></div>}
+      : <div className="lb-empty"><Mascot colour="blue" size={52} mood="sleepy" /><span className="lb-txt"><b>No scores yet</b><span>Finish a test to appear here</span></span></div>}
     </div>
   );
 }
@@ -111,8 +112,8 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <>
       <header className="top-header">
-        <div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
-        <h1 className="greet-name" onClick={() => eggTap('floyd', 7, () => { confetti(90); toast(EGGS.floyd.title); })}>{name}</h1></div>
+        <div className="greet-wrap"><Mascot colour="orange" size={68} follow /><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
+        <h1 className="greet-name" onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>{name}</h1></div></div>
         <div style={{display:'flex',gap:10}}>
           <button className="round-btn glass-btn" onClick={() => go('ai')} aria-label="AI tutor"><Sparkles size={20} /></button>
           <button className="round-btn glass-btn" onClick={() => anns.length ? setBell(true) : go('news')} aria-label="Notifications"><Bell size={20} />{anns.some(a => !seen.includes(a.id)) && <span className="badge-dot" />}</button>
@@ -134,12 +135,12 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
 
       {floats.map(f=><span key={f.id} className="pts-float">+{f.n}</span>)}
       <div className="grid stagger">
-        <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')} {...lpPlan}>
+        <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')} {...lpPlan}><Mascot colour="cream" size={54} mood="wink" delay={400} className="mascot-peek" />
           <div className="card-head"><div><h3>Today</h3><p className="sub">{tasks.length ? (tasks.length - left) + '/' + tasks.length : 'Nothing planned'}</p></div></div>
           <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)} {...lpTask} onPointerDown={e => { lpTaskIdx.current = i; lpTask.onPointerDown(e); }}><span className="chk" /><span className="task-label">{shortTask(t.label)}</span></li>)}</ul>
         </article>
         <div {...lpStreak} onClick={() => go('stats')} style={{cursor:'pointer'}}><StreakCard streak={streak} today={today} week={week} celebrate={celebrate} /></div>
-        <article className="card wide c-blue" onClick={() => go('stats')} {...lpCh}><div className="badge"><Trophy size={22} /></div>
+        <article className="card wide c-blue" onClick={() => go('stats')} {...lpCh}><Mascot colour="green" size={46} delay={900} className="mascot-peek" /><div className="badge"><Trophy size={22} /></div>
           <div className="text" style={{flex:1,minWidth:0}}><h3>Weekly challenge</h3>
           <div className="mini-bar" style={{width:'min(220px,100%)'}}><div style={{width: Math.min(100, weekly.target ? prog / weekly.target * 100 : 0) + '%'}} /></div>
           <p className="sub">{prog}/{weekly.target}{chDone && chClaimed ? ' · claimed ✓' : ''}</p></div>
@@ -162,12 +163,12 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
 
       <button className="panel home-notes" style={{ marginTop: 18 }} onClick={() => go('notes')} {...lpNotes}>
         <span className="hn-text"><b>Today's notes</b><small>{(notes[0] || autoNotes[0]).title}</small></span>
-        <span className="hn-count">{autoNotes.length + notes.length}</span>
+        <Mascot colour="pink" size={44} delay={1400} className="mascot-peek" /><span className="hn-count">{autoNotes.length + notes.length}</span>
       </button>
       <Leaderboard uid={uid} profile={profile} cfg={cfg} />
 
       {info && <Modal title={info.title} onClose={() => setInfo(null)} actions={[{ label: 'Got it', style: 'primary' }]}>
-        {info.body && <p className="muted" style={{lineHeight:1.55}}>{info.body}</p>}
+        {info.mascot && <div className="egg-mascot"><Mascot colour="orange" size={96} mood="wink" follow /></div>}{info.body && <p className="muted" style={{lineHeight:1.55}}>{info.body}</p>}
         {(info.rows || []).map(([k, v]) => <div className="info-row" key={k}><span>{k}</span><b>{v}</b></div>)}
       </Modal>}
       {bell && <Modal title="Announcements" onClose={() => setBell(false)} actions={[{ label: 'Got it', style: 'primary' }]}>

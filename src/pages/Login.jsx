@@ -7,6 +7,7 @@ import { bindDevice, clearBinding } from '../lib/device';
 import { lsSet, lsGet } from '../lib/swr';
 import { nextMode } from '../lib/theme';
 import { SunMoon, Eye, EyeOff } from '../icons';
+import Mascot from '../components/Mascot';
 
 export default function Login() {
   const [tab, setTab] = useState('signin'), [step, setStep] = useState(1), [busy, setBusy] = useState(false), [lock, setLock] = useState(false);
@@ -92,12 +93,9 @@ export default function Login() {
       <button type="button" aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
     </div>);
 
-  const blobs=[['π','b1','var(--green)'],['√','b2','#F2A7B8'],['∑','b3','var(--blue)'],['∞','b4','var(--yellow)'],['Δ','b5','var(--cream)']];
+  const guys=[['green','m1',86,'happy',0],['orange','m2',118,'happy',350],['blue','m3',80,'wink',700],['yellow','m4',68,'happy',1050],['pink','m5',72,'sleepy',1400]];
   const scene=<div className="login3-scene" aria-hidden="true">
-    {blobs.map(([sym,cls,col])=><div key={cls} className={'login3-blob '+cls} style={{background:`radial-gradient(circle at 32% 28%, #ffffff88, transparent 42%), ${col}`}}>
-      <span className="login3-sym">{sym}</span>
-      <svg className="login3-face" viewBox="0 0 60 34"><circle cx="20" cy="12" r="3.4"/><circle cx="40" cy="12" r="3.4"/><path d="M20 24 Q30 32 40 24"/></svg>
-    </div>)}
+    {guys.map(([col,cls,sz,mood,d])=><Mascot key={cls} colour={col} size={sz} mood={mood} delay={d} follow={cls==='m2'} className={cls} />)}
   </div>;
   const head = recovery ? 'New password' : tab === 'signup' ? (step === 2 ? 'Almost there' : 'Create an account') : 'Welcome back';
   return (
