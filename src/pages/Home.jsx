@@ -119,7 +119,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <>
       <header className="top-header">
-        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} item={buddy.item} size={68} mood={buddyMood} follow interactive enter />{buddySay && <span className="buddy-say">{buddySay}</span>}</span><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
+        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} size={68} mood={buddyMood} follow interactive enter />{buddySay && <span className="buddy-say">{buddySay}</span>}</span><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
         <h1 className="greet-name" onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>{name}</h1></div></div>
         <div style={{display:'flex',gap:10}}>
           <button className="round-btn glass-btn" onClick={() => go('ai')} aria-label="AI tutor"><Sparkles size={20} /></button>

@@ -14,7 +14,7 @@ import { swr } from '../lib/swr';
 import { wipeChats } from '../lib/chats';
 import { usePoints, spend, SHOP } from '../lib/points';
 import Mascot, { COLOURS } from '../components/Mascot';
-import { SKINS, ITEMS, useBuddy, saveBuddy, unlockState } from '../lib/buddy';
+import { SKINS, useBuddy, saveBuddy } from '../lib/buddy';
 
 const LABEL = { dark: 'Dark', light: 'Light', auto: 'Match my phone' };
 function badges(p, tests, pts) {
@@ -43,18 +43,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
   const name = profile.name || user.email.split('@')[0], a = buildAnalytics(tests, subjects), ai = accessInfo(access), g = getGoal(profile, user.id);
   const st = notifState(), on = notifOn(), pts = usePoints(user.id), badgeList = badges(profile, tests, pts), earned = badgeList.filter(b => b.on).length;
   const buddy = useBuddy(user.id);
-  const buddyCtx = { streak: effStreak(profile), badges: earned, owned: pts.owned };
-  const pickBuddy = (kind, def) => {
-    const u = unlockState(def, buddyCtx);
-    if (!u.open) {
-      if (u.cost) {
-        if (pts.balance < u.cost) return ui.toast(def.name + ' needs ' + u.cost + ' Stride Points — you have ' + pts.balance);
-        if (!spend(user.id, u.cost, 'Buddy ' + def.name, o => { o.buddyItems = { ...(o.buddyItems || {}), [def.id]: true }; })) return ui.toast('Not enough points');
-        ui.toast(def.name + ' unlocked for your Buddy');
-      } else return ui.toast(def.name + ' unlocks with: ' + u.why);
-    }
-    saveBuddy(user.id, { ...buddy, [kind]: def.id });
-  };
+  const pickBuddy = colour => saveBuddy(user.id, { colour });
 
   async function install() {
     if (window.__bip) { window.__bip.prompt(); const { outcome } = await window.__bip.userChoice; if (outcome === 'accepted') setCanInstall(false); window.__bip = null; }
@@ -94,19 +83,13 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         </div>
       </div>
       <div className="panel buddy-panel">
-        <div className="buddy-head"><Mascot colour={buddy.colour} item={buddy.item} size={92} mood="proud" follow interactive enter />
-          <div><h3>My Stride Buddy</h3><p className="muted small">Tap him. Dress him. He cheers your streak on Home.</p>
-          <p className="muted small">{pts.balance} pts · {effStreak(profile)}-day streak · {earned} badges</p></div></div>
-        <h4 className="buddy-label">Skin colour</h4>
-        <div className="buddy-swatches">{SKINS.map(sk => { const u = unlockState(sk, buddyCtx); return (
-          <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '') + (u.open ? '' : ' locked')} onClick={() => pickBuddy('colour', sk)} aria-label={sk.name + (u.open ? '' : ' locked, ' + sk.why)}>
-            <span style={{ background: 'radial-gradient(circle at 32% 82%, ' + COLOURS[sk.id][0] + ', ' + COLOURS[sk.id][1] + ' 55%, ' + COLOURS[sk.id][2] + ')' }} />
-            <small>{u.open ? sk.name : '🔒 ' + sk.why}</small></button>); })}</div>
-        <h4 className="buddy-label">Accessory</h4>
-        <div className="buddy-items">{ITEMS.map(it => { const u = unlockState(it, buddyCtx); return (
-          <button key={it.id} type="button" className={'buddy-item' + (buddy.item === it.id ? ' on' : '') + (u.open ? '' : ' locked')} onClick={() => pickBuddy('item', it)}>
-            <Mascot colour={buddy.colour} item={it.id} size={44} />
-            <small>{it.name}{u.open ? '' : ' · 🔒 ' + it.why}</small></button>); })}</div>
+        <div className="buddy-head"><Mascot colour={buddy.colour} size={92} mood="proud" follow interactive enter />
+          <div><h3>My Stride Buddy</h3><p className="muted small">Pick his colour. Tap him — he reacts.</p></div></div>
+        <h4 className="buddy-label">Buddy colour</h4>
+        <div className="buddy-swatches">{SKINS.map(sk => (
+          <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => pickBuddy(sk.id)} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
+            <span style={{ background: 'linear-gradient(135deg, ' + COLOURS[sk.id][2] + ', ' + COLOURS[sk.id][1] + ' 55%, ' + COLOURS[sk.id][0] + ')' }} />
+            <small>{sk.name}</small></button>))}</div>
       </div>
       <div className="panel menu">
         <Item I={Sparkles} h="Stride Points" p={pts.balance + ' points · earn from plans, challenges, tests'} tag={String(pts.balance)} onClick={() => setDlg('points')} />
@@ -129,7 +112,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.23.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.24.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
         <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}

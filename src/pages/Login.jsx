@@ -78,42 +78,43 @@ export default function Login() {
   async function forgot(){const email=(si.email||f.email).trim();if(!/^\S+@\S+\.\S+$/.test(email))return err('Enter your email above first, then tap Forgot password.');
     setBusy(true);const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/'});
     setBusy(false);error?err(error.message):ok('Password reset email sent. Check your inbox (and spam).');}
-  async function resend(){const email=(si.email||f.email).trim();if(!email)return err('Enter your email above first.');
-    setBusy(true);const{error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin+'/'}});
-    setBusy(false);error?err(error.message):ok('Verification email resent. Check your inbox.');}
-  async function google(){setBusy(true);const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/'}});
-    if(error){setBusy(false);err(/provider|not enabled|unsupported|validation_failed/i.test(error.message)?'Google sign-in not switched on yet — use email for now':error.message);}}
   async function saveNewPass(e){e.preventDefault();if(newPass.length<6)return err('Password must be at least 6 characters.');
     setBusy(true);const{error}=await supabase.auth.updateUser({password:newPass});setBusy(false);
     if(error)return err(error.message);setRecovery(false);history.replaceState(null,'',location.pathname);ok('Password updated. You are signed in.');}
-  const G = <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>;
   const passField = (value, onChange, auto) => (
     <div className="login2-pass">
       <input type={showPass ? 'text' : 'password'} placeholder="Password" autoComplete={auto} value={value} onChange={onChange} />
       <button type="button" aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
     </div>);
 
-  const guys=[['green','m1',86,'happy',0,'cap'],['orange','m2',118,'proud',350,'none'],['blue','m3',80,'wink',700,'glasses'],['yellow','m4',68,'happy',1050,'star'],['pink','m5',72,'sleepy',1400,'bow']];
-  const scene=<div className="login3-scene" aria-hidden="true">
-    {guys.map(([col,cls,sz,mood,d,item])=><Mascot key={cls} colour={col} size={sz} mood={mood} delay={d} item={item} follow={cls==='m2'} interactive={cls==='m2'} enter={cls==='m2'} className={cls} />)}
-  </div>;
   const head = recovery ? 'New password' : tab === 'signup' ? (step === 2 ? 'Almost there' : 'Create an account') : 'Welcome back';
+  if (view === 'landing' && !recovery) return (
+    <main className="login-shot">
+      <section className="login-shot-stage">
+        <img className="login-shot-logo" src="icons/icon-512.png" alt="Stride" />
+        <Mascot colour="blue" size={170} mood="calm" delay={500} className="login-shot-blue" />
+        <Mascot colour="orange" size={350} mood="plain" follow interactive enter className="login-shot-orange" />
+      </section>
+      <section className="login-shot-bottom">
+        {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
+        <button type="button" className="login-shot-btn" onClick={() => { setView('email'); setTab('signin'); setMsg(null); }}>Continue with email</button>
+        <p className="login-shot-switch">New here? <button type="button" onClick={() => { setView('email'); setTab('signup'); setStep(1); setMsg(null); }}>Create account</button></p>
+      </section>
+      {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">Each student gets one device. Ask an admin, or switch accounts to clear the lock.</p>
+        <div className="modal-actions"><button className="m-btn primary" onClick={() => { clearBinding(); setLock(false); }}>Switch account (clear binding)</button></div></div></div>}
+    </main>
+  );
   return (
-    <main className={'login3'+(view==='email'||recovery||tab==='signup'?' compact':'')}>
+    <main className="login3 compact login-email">
       <button className="round-btn glass-btn theme-fab" onClick={nextMode} aria-label="Change theme"><SunMoon size={20} /></button>
       <div className="login3-wrap">
-        <header className="login3-hero">
-          <img className="login4-logo" src="icons/icon-512.png" alt="Stride" /><h1 className="login3-word">stride</h1>
-          {scene}
+        <header className="login-email-head">
+          <img className="login-email-logo" src="icons/icon-512.png" alt="Stride" />
+          <Mascot colour="orange" size={76} mood="proud" follow interactive enter />
+          <h1>stride</h1>
         </header>
-        <section className="login3-panel">
-        {view==='landing' && !recovery && <div className="login2-form login3-landing">
-          <p className="login3-start">Sign in to get started</p>
-          {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
-          <button type="button" className="login2-btn login3-email-btn" onClick={()=>{setView('email');setTab('signin');setMsg(null)}}>Continue with email</button>
-        <p className="login2-switch">New here? <button type="button" onClick={()=>{setView('email');setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p>
-        </div>}
-        {recovery && <p className="login3-formhead">{head}</p>}
+        <section className="login3-panel login-email-panel">
+        <p className="login3-formhead">{head}</p>
       {recovery && <form onSubmit={saveNewPass} className="login2-form">
         {passField(newPass, e => setNewPass(e.target.value), 'new-password')}
         {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
@@ -136,6 +137,7 @@ export default function Login() {
         {passField(f.password, e => set('password', e.target.value), 'new-password')}
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn">Create account</button>
+        <button type="button" className="link" onClick={()=>{setView('landing');setMsg(null)}}>← Back</button>
         <p className="login2-switch">Have an account? <button type="button" onClick={()=>{setTab('signin');setMsg(null)}}>Sign in</button></p></form>}
 
       {view==='email' && tab === 'signup' && step === 2 && <div className="login2-form">
