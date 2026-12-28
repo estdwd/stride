@@ -1,11 +1,11 @@
-# Stride (React) v17.21.1
+# Stride (React) v17.21.2
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
 
-## v17.21.1 login + home redesign
+## v17.21.2 login + home redesign
 Home: greeting avatar/name/level% + bell, orange Plan hero (exactly 3 plans), streak/points/challenge mini cards, progress performance monthly bars (real tests, empty state), My subjects chips + study/mock/simulator course cards, notes one-line, leaderboard empty state. Long-press info preserved, no fake data.
 
 ## v17.20.2 login: floating maths symbols
