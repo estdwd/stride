@@ -1,9 +1,23 @@
-# Stride (React) v17.18.0
+# Stride (React) v17.19.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## v17.19.0 long-press info, fewer DB requests, preview liquid glass
+- Hold any Home card/plan task (450ms, haptic) for an info sheet with the
+  detail removed in the declutter (level/cut-off/weekly goal, full task
+  label + points, challenge/mock/simulator/notes detail). Tap unchanged.
+- DB requests: TTL cache + in-flight dedupe + stale-while-revalidate.
+  dyn/leaderboard/tests 10min, profile/access/pricing 5min (invalidated on
+  admin/payment save), cfg/avail 30min, meta 6h. Focus/visibility/tab
+  switch = 0 requests while fresh. Dropped unused user_challenges fetch
+  and subjects_with_questions when question_meta is cached.
+- Glass mode = Nadia's approved preview shader ported exactly
+  (strength 30, frost 3, bezel 26, bend pow 2.2, chromatic 1.07/0.93,
+  specular rim) on dock/lens/plus only; v17.18 shader removed.
+  Scene texture is Stride colours (canvas cannot sample the DOM).
 
 ## v17.18.0 shader glass + decluttered Home
 - Interface=Glass: dock is a real WebGL2 shader lens (SDF rounded box,
