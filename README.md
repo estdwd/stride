@@ -1,9 +1,18 @@
-# Stride (React) v17.17.5
+# Stride (React) v17.18.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## v17.18.0 shader glass + decluttered Home
+- Interface=Glass: dock is a real WebGL2 shader lens (SDF rounded box,
+  refract 1/1.5 in/out, rim highlight, blur less at rim, draw-on-demand,
+  DPR cap 1.5, auto lower res if slow). Canvas cannot sample the DOM, so
+  the backdrop it bends is Stride's gradient/card colours, not page pixels.
+  No WebGL2 = previous frosted dock. Flat mode unchanged solid.
+- Leaderboard: zero-score rows hidden; empty state instead.
+- Home decluttered: countdown one line, notes one line, short plan labels.
 
 ## Question bank restart + tailored courses (v17.8)
 - Three courses only, tailored: Sciences = English, Mathematics, Physics,
