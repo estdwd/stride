@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Home, LayoutGrid, BookOpen, Plus, Megaphone, BarChart2, User } from '../icons';
-import GlassDock from './GlassDock';
+import LiquidGlass from './LiquidGlass';
 
 /* Finance-app style dock (reference screenshot), Stride's own icons:
    a solid pill holding every destination, the active one expanding into a white
@@ -125,7 +125,7 @@ export default function Dock({ page, onNav, onAction }) {
 
   return (
     <nav className="dock" aria-label="Main">
-      <GlassDock stateRef={glassState} wakeRef={glassWake} />
+      <LiquidGlass stateRef={glassState} wakeRef={glassWake} />
       <div className="dock-pill">
         <div className="dock-track" />
         <div className="dock-lane" ref={laneRef}>
