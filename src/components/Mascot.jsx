@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { Buddy, reduced } from '../lib/buddyEngine';
 
 /* Stride Buddy — Nadia's blob guy: gradient circle, dot eyes, tiny smile.
-   Colour skins, expressions (mood), tap reactions,
-   entrance bounce, eyes look around / blink / follow pointer.
-   CSS carries bob/squash; reduced-motion turns everything still. */
+   This file is only the drawing and the wiring. Expressions, movement, tap reactions and pausing live in lib/buddyEngine.js.
+   mood: resting expression · interactive: can be tapped, held, rubbed, flicked · follow: eyes follow the pointer
+   lookAt: function returning {x,y} on screen, null (nothing special) or false (busy, ignore the pointer) · frozen: a plain picture, no timers · api: ref with play(), face(), look(), gaze() */
 
 export const COLOURS = {
   orange: ['#ffc08a', '#ff7a12', '#f24e00'],
@@ -17,94 +18,69 @@ export const COLOURS = {
   gold:   ['#fff0b3', '#f8cb4a', '#c98a00'],
   red:    ['#ffb199', '#f43f1e', '#b91c1c'],
 };
-const GAZES = [[0, 0], [-4.6, 0], [4.6, 0], [0, -3.2], [-3.6, 2.4], [3.6, 2.4], [-4.2, -2], [4.2, -2], [0, 0]];
-const REACTIONS = ['wink', 'surprised', 'proud', 'happy'];
-const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PARTS = ['float', 'act', 'fx', 'eyes', 'eL', 'eR', 'aL', 'aR', 'gl', 'gr', 'brows', 'cheeks', 'mouth', 'tear', 'zz'];
 
-export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', follow = false, delay = 0, className = '', style, interactive = false, enter = false, label }) {
-  const id = useId().replace(/[:]/g, '');
-  const [gaze, setGaze] = useState([0, 0]);
-  const [blink, setBlink] = useState(false);
-  const [react, setReact] = useState(null);
-  const [squash, setSquash] = useState(0);
-  const ref = useRef(null), reactIdx = useRef(0), reactTimer = useRef(0);
-  const still = reduced();
-  const face = react || mood;
+export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', follow = false, delay = 0, className = '', style, interactive = false, enter = false, label, lookAt = null, frozen = false, api }) {
+  const id = useId().replace(/[:]/g, ''), ref = useRef(null), eng = useRef(null), first = useRef(mood);
+  const parts = useRef({}), set = useRef(null);
+  if (!set.current) set.current = Object.fromEntries(PARTS.map(k => [k, el => { if (el) parts.current[k] = el; }]));
+  const s = set.current, looks = useRef(lookAt); looks.current = lookAt;
 
-  useEffect(() => {
-    if (still) return;
-    let alive = true, t1, t2;
-    const look = () => { if (!alive) return; setGaze(GAZES[Math.floor(Math.random() * GAZES.length)]); t1 = setTimeout(look, 1800 + Math.random() * 2200); };
-    const bl = () => { if (!alive) return; setBlink(true); setTimeout(() => alive && setBlink(false), 150); t2 = setTimeout(bl, 2600 + Math.random() * 2800); };
-    t1 = setTimeout(look, 600 + delay); t2 = setTimeout(bl, 1400 + delay);
-    return () => { alive = false; clearTimeout(t1); clearTimeout(t2); };
-  }, [still, delay]);
+  useLayoutEffect(() => {
+    const b = eng.current = new Buddy(ref.current, parts.current, { mood, size, interactive, enter, delay, still: frozen, lookAt: lookAt ? () => looks.current && looks.current() : null });
+    return () => { b.destroy(); eng.current = null; };
+  }, [frozen]);
+  useEffect(() => { if (first.current !== mood) { first.current = mood; eng.current && eng.current.setMood(mood); } }, [mood]);
+  useImperativeHandle(api, () => ({
+    play: (n, o) => eng.current && eng.current.play(n, o), face: (n, ms) => eng.current && eng.current.face(n, ms),
+    look: () => eng.current && eng.current.look(), gaze: (x, y, ms) => eng.current && eng.current.gaze(x, y, ms)
+  }), []);
 
   useEffect(() => {
-    if (!follow || still) return;
+    if (!follow || frozen || reduced()) return;
     let raf = 0;
     const onMove = e => {
       if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const el = ref.current; if (!el) return;
-        const r = el.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-        const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 220);
-        setGaze([+(dx / d * 4.8 * k).toFixed(2), +(dy / d * 3.4 * k).toFixed(2)]);
-      });
+      raf = requestAnimationFrame(() => { raf = 0; const b = eng.current; if (looks.current && looks.current() !== null) return; if (b && b.on && !b.press) b.gazeAt(e.clientX, e.clientY, 2200); });
     };
-    addEventListener('pointermove', onMove, { passive: true });
-    return () => { removeEventListener('pointermove', onMove); if (raf) cancelAnimationFrame(raf); };
-  }, [follow, still]);
-
-  const tap = () => {
-    try { navigator.vibrate && navigator.vibrate(14); } catch {}
-    setBlink(true); setTimeout(() => setBlink(false), 160);
-    const next = REACTIONS[reactIdx.current++ % REACTIONS.length];
-    setReact(next); setSquash(s => s + 1);
-    clearTimeout(reactTimer.current);
-    reactTimer.current = setTimeout(() => setReact(null), 1400);
-  };
+    addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerdown', onMove, { passive: true });
+    return () => { removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onMove); if (raf) cancelAnimationFrame(raf); };
+  }, [follow, frozen]);
 
   const [hi, mid, deep] = COLOURS[colour] || COLOURS.orange;
-  const closed = blink || face === 'sleepy' || face === 'calm';
-  const eyeY = closed ? 0.12 : face === 'surprised' ? 1.45 : 1;
-  const eyeR = face === 'surprised' ? 5.4 : face === 'angry' ? 3.6 : 4.6;
+  const line = { stroke: '#141414', strokeWidth: 3.4, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' };
   const inner = (
-    <svg viewBox="0 0 100 100" width={size} height={size}>
-      <defs>
-        <radialGradient id={'mg' + id} cx="32%" cy="82%" r="95%">
-          <stop offset="0%" stopColor={hi} />
-          <stop offset="45%" stopColor={mid} />
-          <stop offset="100%" stopColor={deep} />
-        </radialGradient>
-      </defs>
-      <circle cx="50" cy="52" r="46" fill={`url(#mg${id})`} />
-      {(face === 'proud' || face === 'happy') && <g fill="#ff8a5c" opacity=".45"><ellipse cx="24" cy="57" rx="7" ry="4.4" /><ellipse cx="76" cy="57" rx="7" ry="4.4" /></g>}
-      {(face === 'worried' || face === 'angry') && <g stroke="#141414" strokeWidth="3.2" strokeLinecap="round" fill="none"><path d="M28 33 l13 5" /><path d="M72 33 l-13 5" /></g>}
-      <g className="mascot-eyes" style={{ transform: `translate(${gaze[0]}px, ${gaze[1]}px)` }}>
-        {face === 'wink' || face === 'proud'
-          ? <path d="M29 45 q6 -6 12 0" stroke="#141414" strokeWidth="3.4" strokeLinecap="round" fill="none" />
-          : <ellipse cx="35" cy="44" rx={eyeR} ry={eyeR * eyeY} fill="#141414" />}
-        {face === 'proud'
-          ? <path d="M59 45 q6 -6 12 0" stroke="#141414" strokeWidth="3.4" strokeLinecap="round" fill="none" />
-          : <ellipse cx="65" cy="44" rx={eyeR} ry={eyeR * eyeY} fill="#141414" />}
-      </g>
-      {face === 'sleepy' && <circle cx="50" cy="63" r="3" fill="none" stroke="#141414" strokeWidth="2.6" />}
-      {face === 'surprised' && <ellipse cx="50" cy="64" rx="4.6" ry="6" fill="#141414" />}
-      {face === 'worried' && <path d="M42 65 q4 -4 8 0 q4 4 8 0" stroke="#141414" strokeWidth="3.2" strokeLinecap="round" fill="none" />}
-      {face === 'proud' && <path d="M41 60 q9 9 18 0" stroke="#141414" strokeWidth="3.6" strokeLinecap="round" fill="none" />}
-      {(face === 'happy' || face === 'wink') && <path d="M43 61 q7 6 14 0" stroke="#141414" strokeWidth="3.4" strokeLinecap="round" fill="none" />}
-      {(face === 'plain' || face === 'calm') && <path d="M45.5 62 q4.5 4 9 0" stroke="#141414" strokeWidth="3.2" strokeLinecap="round" fill="none" />}
-      {face === 'angry' && <path d="M41 66 q9 -7 18 0" stroke="#141414" strokeWidth="4" strokeLinecap="round" fill="none" />}
-      {face === 'sleepy' && <text x="76" y="26" fontSize="13" fontWeight="700" fill="#141414" opacity=".55">z</text>}
-    </svg>
+    <span className="m-layer" ref={s.float}>
+      <span className="m-layer" ref={s.act}>
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <defs>
+            <radialGradient id={'mg' + id} cx="32%" cy="82%" r="95%">
+              <stop offset="0%" stopColor={hi} /><stop offset="45%" stopColor={mid} /><stop offset="100%" stopColor={deep} />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="52" r="46" fill={`url(#mg${id})`} />
+          <g ref={s.cheeks} fill={colour === 'red' || colour === 'orange' ? '#ff5a36' : '#ff8a5c'}><ellipse cx="24" cy="57" rx="7" ry="4.4" /><ellipse cx="76" cy="57" rx="7" ry="4.4" /></g>
+          <path ref={s.brows} {...line} strokeWidth="3.2" />
+          <g ref={s.eyes}>
+            <ellipse ref={s.eL} cx="35" cy="44" fill="#141414" /><ellipse ref={s.eR} cx="65" cy="44" fill="#141414" />
+            <path ref={s.aL} {...line} /><path ref={s.aR} {...line} />
+            <path ref={s.gl} stroke="#141414" strokeLinecap="round" strokeLinejoin="round" /><path ref={s.gr} stroke="#141414" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+          <path ref={s.tear} d="M8 1 C11 6 13 8.4 13 11 A5 4.8 0 0 1 3 11 C3 8.4 5 6 8 1Z" fill="#8fd3ff" />
+          <path ref={s.mouth} {...line} />
+          <g ref={s.zz} className="m-zz" fill="currentColor"><path d="M80 12 h9 v2.4 l-5.6 6.4 h5.6 v2.6 h-9.4 v-2.4 l5.6 -6.4 h-5.2z" /><path d="M92 0 h6 v1.8 l-3.6 4 h3.6 v1.9 h-6.4 v-1.8 l3.6 -4 h-3.2z" /></g>
+        </svg>
+      </span>
+      <span className="m-fx" ref={s.fx} aria-hidden="true" />
+    </span>
   );
-  const cls = 'mascot' + (enter && !still ? ' mascot-enter' : '') + (squash ? ' mascot-tapped' : '') + ' ' + className;
-  const st = { width: size, height: size, animationDelay: delay + 'ms', ...style };
-  if (interactive) return (
-    <button type="button" ref={ref} key={squash} className={cls + ' mascot-btn'} style={st} onClick={tap} aria-label={label || 'Tap your Stride Buddy'}>{inner}</button>
+  const cls = 'mascot ' + className, st = { width: size, height: size, ...style };
+  if (!interactive) return <span ref={ref} className={cls} style={st} aria-hidden="true">{inner}</span>;
+  const on = fn => e => eng.current && fn(eng.current, e);
+  return (
+    <button type="button" ref={ref} className={cls + ' mascot-btn'} style={st} aria-label={label || 'Your Stride Buddy. Tap, double tap, hold, rub or flick him'}
+      onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} eng.current && eng.current.down(e); }}
+      onPointerMove={on((b, e) => b.drag(e))} onPointerUp={on((b, e) => b.up(e))} onPointerCancel={on((b, e) => b.up(e, true))}
+      onContextMenu={e => e.preventDefault()} onClick={on((b, e) => { if (e.detail === 0) b.play('hop'); })}>{inner}</button>
   );
-  return <span ref={ref} className={cls} style={st} aria-hidden="true">{inner}</span>;
 }
