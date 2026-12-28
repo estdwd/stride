@@ -81,7 +81,7 @@ export default function Login() {
     setBusy(true);const{error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin+'/'}});
     setBusy(false);error?err(error.message):ok('Verification email resent. Check your inbox.');}
   async function google(){setBusy(true);const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/'}});
-    if(error){setBusy(false);err(/provider|not enabled/i.test(error.message)?'Google sign-in is not switched on yet in Supabase. Use email for now.':error.message);}}
+    if(error){setBusy(false);err(/provider|not enabled|unsupported|validation_failed/i.test(error.message)?'Google sign-in not switched on yet — use email for now':error.message);}}
   async function saveNewPass(e){e.preventDefault();if(newPass.length<6)return err('Password must be at least 6 characters.');
     setBusy(true);const{error}=await supabase.auth.updateUser({password:newPass});setBusy(false);
     if(error)return err(error.message);setRecovery(false);history.replaceState(null,'',location.pathname);ok('Password updated. You are signed in.');}
@@ -92,14 +92,12 @@ export default function Login() {
       <button type="button" aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
     </div>);
 
-  const blobs=[['π','b1','var(--green)'],['√','b2','#F2A7B8'],['∑','b3','var(--orange)'],['∞','b4','var(--blue)'],['Δ','b5','var(--yellow)'],['x²','b6','var(--cream)'],['θ','b7','var(--green)'],['%','b8','var(--blue)']];
+  const blobs=[['π','b1','var(--green)'],['√','b2','#F2A7B8'],['∑','b3','var(--blue)'],['∞','b4','var(--yellow)'],['Δ','b5','var(--cream)']];
   const scene=<div className="login3-scene" aria-hidden="true">
-    <svg className="login3-lines" viewBox="0 0 390 340" preserveAspectRatio="none"><path d="M40 90 C120 30 250 40 330 95"/><path d="M55 235 C140 285 260 280 335 220"/><path d="M120 160 C180 120 230 190 285 150"/></svg>
     {blobs.map(([sym,cls,col])=><div key={cls} className={'login3-blob '+cls} style={{background:`radial-gradient(circle at 32% 28%, #ffffff88, transparent 42%), ${col}`}}>
       <span className="login3-sym">{sym}</span>
       <svg className="login3-face" viewBox="0 0 60 34"><circle cx="20" cy="12" r="3.4"/><circle cx="40" cy="12" r="3.4"/><path d="M20 24 Q30 32 40 24"/></svg>
     </div>)}
-    <div className="login3-bubble">Hello~</div>
   </div>;
   const head = recovery ? 'New password' : tab === 'signup' ? (step === 2 ? 'Almost there' : 'Create an account') : 'Welcome back';
   return (
@@ -107,7 +105,7 @@ export default function Login() {
       <button className="round-btn glass-btn theme-fab" onClick={nextMode} aria-label="Change theme"><SunMoon size={20} /></button>
       <div className="login3-wrap">
         <header className="login3-hero">
-          <h1 className="login3-word">stride</h1>
+          <img className="login4-logo" src="icons/icon-512.png" alt="Stride" /><h1 className="login3-word">stride</h1>
           {scene}
         </header>
         <section className="login3-panel">
@@ -118,7 +116,7 @@ export default function Login() {
           <button type="button" className="login2-btn login3-email-btn" onClick={()=>{setView('email');setTab('signin');setMsg(null)}}>Continue with email</button>
         <p className="login2-switch">New here? <button type="button" onClick={()=>{setView('email');setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p>
         </div>}
-        {(view==='email'||recovery) && <p className="login3-formhead">{head}</p>}
+        {recovery && <p className="login3-formhead">{head}</p>}
       {recovery && <form onSubmit={saveNewPass} className="login2-form">
         {passField(newPass, e => setNewPass(e.target.value), 'new-password')}
         {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
@@ -128,8 +126,7 @@ export default function Login() {
         {passField(si.pass, e => setSi({ ...si, pass: e.target.value }), 'current-password')}
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <div className="login2-links"><button type="button" onClick={forgot}>Forgot password?</button>
-        <button type="button" onClick={resend}>Resend verification email</button></div>
+        <div className="login2-links"><button type="button" onClick={forgot}>Forgot password?</button></div>
         <button type="button" className="link" onClick={()=>{setView('landing');setMsg(null)}}>← Back</button>
         <p className="login2-switch">New here? <button type="button" onClick={()=>{setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p></form>}
 
@@ -142,8 +139,7 @@ export default function Login() {
         {passField(f.password, e => set('password', e.target.value), 'new-password')}
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn">Create account</button>
-        <p className="login2-terms">Signing up for Stride means you agree to the <u>Privacy Policy</u> and <u>Terms of Service</u>.</p>
-        <p className="login2-switch">Have an account? <button type="button" onClick={()=>{setTab('signin');setMsg(null)}}>Log in here</button></p></form>}
+        <p className="login2-switch">Have an account? <button type="button" onClick={()=>{setTab('signin');setMsg(null)}}>Sign in</button></p></form>}
 
       {view==='email' && tab === 'signup' && step === 2 && <div className="login2-form">
         <div className="two"><label>Age<input className="field" type="number" min="10" max="60" value={f.age} onChange={e => set('age', e.target.value)} /></label>
