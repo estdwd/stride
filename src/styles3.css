@@ -272,11 +272,11 @@ html.lite[data-ui="glass"] .panel,html.lite[data-ui="glass"] .sheet,html.lite[da
 .dock-pill,.dock-plus{position:relative;z-index:1}
 /* Shader live: DOM surfaces transparent (no glass-on-glass), canvas is the glass.
    Dark dock shadow + plus white border/outline stay. */
-.dock.dock-gl .dock-track,.dock.dock-gl .lens{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:transparent!important}
-.dock.dock-gl .dock-plus{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.dock.dock-gl .dock-track{filter:drop-shadow(0 22px 30px rgb(0 0 0/.9))!important}
-html body .dock.dock-gl .dock-plus{border:4px solid #fff!important;outline:3px solid rgb(0 0 0/.9)!important;filter:drop-shadow(0 18px 24px rgb(0 0 0/.95)) drop-shadow(0 6px 10px rgb(0 0 0/.8))!important}
-html[data-theme="light"] body .dock.dock-gl .dock-plus{border-color:#fff!important;outline-color:rgb(0 0 0/.85)!important}
+.dock.dock-lg .dock-track,.dock.dock-lg .lens{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:transparent!important}
+.dock.dock-lg .dock-plus{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.dock.dock-lg .dock-track{filter:drop-shadow(0 22px 30px rgb(0 0 0/.9))!important}
+html body .dock.dock-lg .dock-plus{border:4px solid #fff!important;outline:3px solid rgb(0 0 0/.9)!important;filter:drop-shadow(0 18px 24px rgb(0 0 0/.95)) drop-shadow(0 6px 10px rgb(0 0 0/.8))!important}
+html[data-theme="light"] body .dock.dock-lg .dock-plus{border-color:#fff!important;outline-color:rgb(0 0 0/.85)!important}
 /* Home: airier, fewer words */
 .grid{gap:14px}
 .panel{padding:22px}
@@ -292,3 +292,10 @@ html[data-theme="light"] body .dock.dock-gl .dock-plus{border-color:#fff!importa
 .lb-empty span{color:var(--muted);font-size:.88rem}
 
 .task-label{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* v17.19 long-press info + restored preview liquid glass */
+.card,.home-count,.home-notes{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.info-row{display:flex;justify-content:space-between;gap:16px;padding:11px 2px;border-top:1px solid var(--line)}
+.info-row span{color:var(--muted)} .info-row b{text-align:right}
+.dock .dock-glass{z-index:0!important}
+.dock .dock-pill,.dock .dock-plus{z-index:2!important}

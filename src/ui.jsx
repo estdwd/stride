@@ -1,14 +1,15 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 export const UI = createContext(null);
 export const useUI = () => useContext(UI);
 
 /* Bottom-sheet dialog. actions: [{ label, style: 'primary'|'danger'|'ghost', onClick, close:false }] */
 export function Modal({ title, onClose, actions = [], children }) {
+  const born = useRef(Date.now());
   useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [onClose]);
   return createPortal(
     <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="modal-back" onClick={onClose} />
+      <div className="modal-back" onClick={() => { if (Date.now() - born.current > 450) onClose(); }} />
       <div className="modal-card">
         {title ? <h3>{title}</h3> : null}
         <div className="modal-body">{children}</div>
