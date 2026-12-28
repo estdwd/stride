@@ -1,0 +1,55 @@
+/* Stride Buddy. Movement is in lib/buddyEngine.js; this file only places him. */
+.mascot{display:inline-block;flex:none;line-height:0;pointer-events:none;position:relative}
+.mascot svg{display:block;overflow:visible}
+.mascot .m-layer{display:block;position:relative;width:100%;height:100%;transform-origin:50% 92%}
+.m-fx{position:absolute;inset:0;pointer-events:none}
+.m-fx svg{position:absolute}
+.m-zz{opacity:0;transition:opacity .5s}
+/* sideways strokes are his, up and down still scrolls the page */
+.mascot-btn{background:none;border:0;padding:0;color:inherit;cursor:pointer;pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.mascot-btn:focus-visible{border-radius:50%}
+
+/* Home */
+.buddy-home{position:relative;display:inline-block;flex:none}
+.buddy-say{position:absolute;left:40px;top:66px;white-space:nowrap;background:var(--text);color:var(--on-text);font-size:.74rem;font-weight:600;line-height:1;padding:7px 12px;border-radius:4px 999px 999px 999px;box-shadow:0 10px 22px -10px rgb(0 0 0/.5);animation:buddySay 3.1s ease both;pointer-events:none;z-index:5}
+@keyframes buddySay{0%{opacity:0;transform:translateY(-6px) scale(.8)}10%,88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.buddy-say{animation:none}}
+
+/* Profile > Buddy */
+.menu-ic-buddy{background:none;overflow:visible;color:var(--text)}
+.buddy-stage{display:grid;place-items:center;padding:34px 0 22px;margin:2px 0 14px;border-radius:32px;background:rgb(var(--fg)/.05);overflow:hidden;overflow:clip visible}
+.modal-body .buddy-line{text-align:center;margin:0 auto 18px;max-width:32ch;line-height:1.45}
+.buddy-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 6px}
+.buddy-swatch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0}
+.buddy-swatch>span{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 0 var(--accent);transition:transform .25s var(--spring),box-shadow .2s}
+.buddy-swatches .buddy-swatch.on>span{outline:3px solid var(--accent);outline-offset:3px}
+.buddy-swatch:active>span{transform:scale(.9)}
+.buddy-swatch small{font-size:.74rem;color:var(--muted)}
+.buddy-swatch.on small{color:var(--text);font-weight:600}
+.modal-body .buddy-hint{text-align:center;color:var(--muted);font-size:.84rem;margin:18px 0 0}
+
+/* Sign in: the big one, bottom right */
+.login-buddy{position:fixed;right:-46px;z-index:1;pointer-events:none;transition:width .45s var(--ease),height .45s var(--ease),bottom .45s var(--ease),opacity .25s,right .45s var(--ease)}
+.login-buddy .mascot{width:100%!important;height:100%!important}
+.login-buddy.away{opacity:0;visibility:hidden;width:120px;height:120px;bottom:-120px}
+.login-email{background:linear-gradient(180deg,#fff 0%,#fff 46%,#f8dcbb 100%)}
+html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0%,#101216 46%,#3a2413 100%)}
+.login-email .login-email-panel,html[data-theme="dark"] .login-email .login-email-panel{background:none;box-shadow:none;position:relative;z-index:2}
+.login-email .login3-wrap{position:relative;z-index:2;pointer-events:none}
+.login-email .login3-wrap :is(input,button,a,label,.field,.login2-form){pointer-events:auto}
+.login-email .login-email-logo{width:64px;height:64px;border-radius:21px}
+.login-email .login-email-head{transition:opacity .2s,margin .35s var(--ease);margin-top:0}
+.login-email.kb .login-email-head{opacity:0;margin-top:-112px}
+.login-email .login3-panel .login2-input,.login-email .login3-panel .login2-names,.login-email .login3-panel .login2-pass{background:#f1f1f2;border:2px solid transparent;transition:border-color .2s,background .2s,box-shadow .2s}
+html[data-theme="dark"] .login-email .login3-panel :is(.login2-input,.login2-names,.login2-pass){background:#22252b}
+.login-email .login3-panel :is(.login2-input:focus,.login2-names:focus-within,.login2-pass:focus-within){border-color:var(--orange);background:#fff;box-shadow:0 0 0 5px rgb(242 107 58/.14)}
+html[data-theme="dark"] .login-email .login3-panel :is(.login2-input:focus,.login2-names:focus-within,.login2-pass:focus-within){background:#191b20}
+.login-email .login2-pass button{border-left:0}
+.login-email .login2-form{gap:14px}
+.login-email .login2-links{justify-content:flex-end;margin:-6px 8px 0}
+.login-email .login2-links button{text-decoration:none;font-size:.88rem;padding:4px 6px}
+.login-email .login2-btn{margin-top:2px;padding:18px;font-weight:600}
+.login-email .status{border-radius:20px;padding:12px 18px;text-align:center}
+.login-email .login3-formhead{font-size:1.7rem;font-weight:600}
+@media (max-height:700px){.login-email .login-email-head{padding-top:18px;padding-bottom:0}.login-email .login-email-logo{width:50px;height:50px;border-radius:17px}.login-email .login-email-head h1{font-size:1.8rem}.login-email .login-email-panel{margin-top:4px!important;padding-top:18px}.login-email.kb .login-email-head{margin-top:-78px}}
+@media (prefers-reduced-motion:reduce){.login-buddy,.login-email .login-email-head{transition:none}}

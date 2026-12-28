@@ -25,6 +25,7 @@ import Simulator from './pages/Simulator';
 import Admin from './admin/Admin';
 import { dailyNotes } from './lib/content';
 import { loadPoints } from './lib/points';
+import { useBuddyState } from './lib/buddy';
 
 const ORDER = ['home', 'practice', 'notes', 'announce', 'stats', 'profile', 'ai'];
 const saveUser = u => lsSet('stride_user', JSON.stringify({ id: u.id, email: u.email, created_at: u.created_at, user_metadata: u.user_metadata }));
@@ -102,6 +103,7 @@ function Shell({ user, online, onLogout }) {
   ctx.current = { user, profile };
   const toast = useCallback(m => { setMsg(m); clearTimeout(tt.current); tt.current = setTimeout(() => setMsg(''), 2300); }, []);
   const subjects = useMemo(() => mySubjects(profile, user, available), [profile, user, available]);
+  const mood = useBuddyState(profile, tests);
   const go = useCallback(p => { setPage(p); if (scroller.current) scroller.current.scrollTop = 0; }, []);
   useEffect(() => { if (page === 'ai') setAiSeen(true); }, [page]);
   useEffect(()=>{const seq=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];let i=0;
@@ -177,12 +179,12 @@ function Shell({ user, online, onLogout }) {
 
   let body;
   if (suspended) body = <><header className="top-header"><h1>Account suspended</h1></header><div className="panel"><p style={{ lineHeight: 1.5 }}>Your access is paused{profile.suspended_until ? ' until ' + new Date(profile.suspended_until).toLocaleDateString() : ' until an admin lifts it'}.{profile.suspend_reason ? ' Reason: ' + profile.suspend_reason : ''}</p><button className="start-btn" onClick={onLogout} style={{ marginTop: 14 }}>Log out</button></div></>;
-  else if (page === 'home') body = <Home user={user} profile={profile} tests={tests} dyn={dyn} cfg={cfg} access={access} available={available} subjects={subjects} go={go} toast={toast} vignette={() => setVig(v => v + 1)} readTick={readTick} />;
+  else if (page === 'home') body = <Home user={user} profile={profile} tests={tests} dyn={dyn} cfg={cfg} access={access} available={available} subjects={subjects} go={go} toast={toast} vignette={() => setVig(v => v + 1)} readTick={readTick} buddyState={mood} />;
   else if (page === 'practice') body = <Practice user={user} profile={profile} tests={tests} meta={meta} available={available} subjects={subjects} access={access} />;
   else if (page === 'notes') body = <Notes user={user} notes={[...(dyn.notes || []), ...dailyNotes(subjects, 5)]} subjects={subjects} onRead={() => setReadTick(v => v + 1)} />;
   else if (page === 'announce') body = <News items={dyn.announcements || []} onSeen={() => annTick(v => v + 1)} />;
   else if (page === 'stats') body = <Stats profile={profile} tests={tests} subjects={subjects} cfg={cfg} />;
-  else if (page === 'profile') body = <Profile user={user} profile={profile} tests={tests} subjects={subjects} access={access} channelLink={dyn.channelLink} onLogout={onLogout} />;
+  else if (page === 'profile') body = <Profile user={user} profile={profile} tests={tests} subjects={subjects} access={access} buddyState={mood} channelLink={dyn.channelLink} onLogout={onLogout} />;
 
   return (
     <UI.Provider value={ui}>
@@ -191,7 +193,7 @@ function Shell({ user, online, onLogout }) {
         {!online && <div className="offline-pill" role="status">Offline · showing saved data</div>}
         <main ref={scroller} className={'scroll' + (page === 'ai' ? ' ai-mode' : '')}>
           {page !== 'ai' && <div className="page page-enter" key={page} data-page={page}>{body}</div>}
-          {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} /></div>}
+          {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat mood={mood.mood} user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} /></div>}
         </main>
         {!testCfg && !admin && !sim && <><InstallPrompt /><Dock page={page} onNav={go} onAction={() => go('practice')} /></>}
         {admin && <Admin me={user} onClose={() => setAdmin(false)} toast={toast} />}

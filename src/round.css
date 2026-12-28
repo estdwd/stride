@@ -1,0 +1,25 @@
+/* v17.26 softer corners. Shape only: colours, layout and spacing stay as they were.
+   The JAMB Simulator is left square on purpose, it mirrors the real exam screen. */
+.panel,.pay-card,.upg-hero,.admin-entry{border-radius:34px}
+.card.tall{border-radius:40px}
+.card.wide{border-radius:999px}
+.trial-banner,.resume-card{border-radius:999px}
+.q-card,.jamb,.result-breakdown,.streak-banner,.callout,.review-item,.note-slant{border-radius:32px}
+.stat{border-radius:30px}
+.opt,.menu-item,.drill-btn,.urow,.qrow,.pay{border-radius:26px}
+.menu-ic,.test-icon,.ann-ico{border-radius:50%}
+.start-btn,.m-btn,.more-btn,.sheet-new{border-radius:999px}
+.m-btn{padding:15px}
+.field{border-radius:22px;padding-left:18px;padding-right:18px}
+.badge-card,.sim-score-row,.year-list button,.notice,.chat-item,.summary-box{border-radius:22px}
+.chat-del{border-radius:0 22px 22px 0}
+.review-exp,.markdown-body pre,.markdown-body img,.ai-b pre{border-radius:20px}
+.cell{border-radius:50%}
+.ai-b{border-radius:24px}
+.composer{border-radius:30px}
+.points-hero{border-radius:30px}
+.modal-card,.sheet{border-radius:38px 38px 0 0}
+.install-bar{border-radius:28px}
+.login-shot-stage{border-radius:0 0 58px 58px}
+.login-shot-logo{border-radius:23px}
+@media (min-width:700px){.modal-card,.sheet{border-radius:38px}}
