@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Home, LayoutGrid, BookOpen, Plus, Megaphone, BarChart2, User } from '../icons';
+import GlassDock from './GlassDock';
 
 /* Finance-app style dock (reference screenshot), Stride's own icons:
    a solid pill holding every destination, the active one expanding into a white
@@ -17,6 +18,7 @@ const ITEMS = [
 const N = ITEMS.length;
 export default function Dock({ page, onNav, onAction }) {
   const laneRef = useRef(null), lensRef = useRef(null), btnRefs = useRef([]), icoRefs = useRef([]);
+  const glassState = useRef({ x: 0, w: 96, press: 0 }), glassWake = useRef(null);
   const S = useRef({ x: 0, w: 96, vx: 0, vw: 0, press: 0, pv: 0, drag: false, raf: 0, last: 0, near: -1, id: null, until: 0, eff: -1 }).current;
   const [preview, setPreview] = useState(-1);              // item under the finger while dragging
 
@@ -56,6 +58,7 @@ export default function Dock({ page, onNav, onAction }) {
         ? `translateY(${(-2 * S.press).toFixed(2)}px) scale(${(1 + 0.14 * Math.max(0, S.press)).toFixed(3)})`
         : '';
     }
+    glassState.current = { x: S.x, w: S.w, press: S.press }; if (glassWake.current) glassWake.current();
     const settled = tg && !S.drag && t > S.until
       && Math.abs(S.x - tg.x) < 0.1 && Math.abs(S.w - tg.w) < 0.1
       && Math.abs(S.vx) < 0.6 && Math.abs(S.vw) < 0.6
@@ -122,6 +125,7 @@ export default function Dock({ page, onNav, onAction }) {
 
   return (
     <nav className="dock" aria-label="Main">
+      <GlassDock stateRef={glassState} wakeRef={glassWake} />
       <div className="dock-pill">
         <div className="dock-track" />
         <div className="dock-lane" ref={laneRef}>
