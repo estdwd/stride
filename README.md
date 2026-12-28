@@ -1,9 +1,13 @@
-# Stride (React) v17.26.0
+# Stride (React) v17.27.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## v17.27.0 Smooth motion + forgot password fixed
+- Buddy: shake/jump/flip removed or halved; critically-damped face/gaze springs, gentle bob, smooth cubic-bezier(.22,1,.36,1) everywhere, angry buddy slides without shaking.
+- Forgot password: reset-link tokens in the URL hash are now parsed (setSession / code exchange) and the New password screen shows even with a session; confirm password, resend with 30s cooldown, expired-link message. No database changes.
 
 ## v17.26.0 Living buddy + softer UI
 - `src/lib/buddyEngine.js`: all buddy movement (expressions, idle fidgets, tap/hold/rub/flick reactions). Stops fully when off screen, covered, tab hidden, or idle 30s.
