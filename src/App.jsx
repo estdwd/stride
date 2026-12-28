@@ -85,10 +85,17 @@ export default function App() {
   return <><Shell key={user.id} user={user} online={online} onLogout={logout} /><Intro /></>;
 }
 
+function InstallPrompt(){const[ev,setEv]=useState(null);
+  useEffect(()=>{if(lsGet('stride_install_dismissed')||matchMedia('(display-mode: standalone)').matches)return;
+    const f=e=>{e.preventDefault();setEv(e)};addEventListener('beforeinstallprompt',f);return()=>removeEventListener('beforeinstallprompt',f)},[]);
+  if(!ev)return null;
+  return <div className="install-bar"><span><b>Install Stride</b><small>Offline, faster, home-screen app</small></span>
+    <button className="rc-go" onClick={async()=>{ev.prompt();await ev.userChoice.catch(()=>{});setEv(null)}}>Install</button>
+    <button className="rc-x" aria-label="Dismiss" onClick={()=>{lsSet('stride_install_dismissed','1');setEv(null)}}>✕</button></div>}
 function Shell({ user, online, onLogout }) {
   const D = useAppData(user);
   const { profile, patchProfile, tests, access, setAccess, reloadAccess, dyn, cfg, available, meta, synced, refresh } = D;
-  const [page, setPage] = useState('home'), [msg, setMsg] = useState(''), [vig, setVig] = useState(0), [readTick, setReadTick] = useState(0), [, annTick] = useState(0);
+  const [page, setPage] = useState(()=>{const q=new URLSearchParams(location.search).get('page');return ORDER.includes(q)?q:'home'}), [msg, setMsg] = useState(''), [vig, setVig] = useState(0), [readTick, setReadTick] = useState(0), [, annTick] = useState(0);
   const [admin, setAdmin] = useState(false);
   const [upg, setUpg] = useState(false), [sim, setSim] = useState(false), [picker, setPicker] = useState(false), [goal, setGoal] = useState(false), [testCfg, setTestCfg] = useState(null), [aiSeen, setAiSeen] = useState(false);
   const tt = useRef(0), scroller = useRef(null), ctx = useRef({ user, profile });
@@ -97,6 +104,9 @@ function Shell({ user, online, onLogout }) {
   const subjects = useMemo(() => mySubjects(profile, user, available), [profile, user, available]);
   const go = useCallback(p => { setPage(p); if (scroller.current) scroller.current.scrollTop = 0; }, []);
   useEffect(() => { if (page === 'ai') setAiSeen(true); }, [page]);
+  useEffect(()=>{const seq=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];let i=0;
+    const f=e=>{i=e.key===seq[i]?i+1:(e.key===seq[0]?1:0);if(i===seq.length){i=0;import('./lib/fx').then(m=>{m.confetti(120);toast(m.EGGS.konami.title)})}};
+    addEventListener('keydown',f);return()=>removeEventListener('keydown',f)},[]);
   useEffect(() => { const f = () => go('ai'); addEventListener('stride-ai-ask', f); return () => removeEventListener('stride-ai-ask', f); }, [go]);
 
   const requireAccess = useCallback(() => { if (!access.has_access) { setUpg(true); return false; } return true; }, [access.has_access]);
@@ -180,10 +190,10 @@ function Shell({ user, online, onLogout }) {
         <GlowBg pageIndex={Math.max(0, ORDER.indexOf(page))} />
         {!online && <div className="offline-pill" role="status">Offline · showing saved data</div>}
         <main ref={scroller} className={'scroll' + (page === 'ai' ? ' ai-mode' : '')}>
-          {page !== 'ai' && <div className="page" key={page} data-page={page}>{body}</div>}
+          {page !== 'ai' && <div className="page page-enter" key={page} data-page={page}>{body}</div>}
           {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} /></div>}
         </main>
-        {!testCfg && !admin && !sim && <Dock page={page} onNav={go} onAction={() => go('practice')} />}
+        {!testCfg && !admin && !sim && <><InstallPrompt /><Dock page={page} onNav={go} onAction={() => go('practice')} /></>}
         {admin && <Admin me={user} onClose={() => setAdmin(false)} toast={toast} />}
         {vig > 0 && <div className="streak-vignette" key={vig} aria-hidden="true" />}
         {testCfg && <Test key={testCfg.sid} cfg={testCfg} user={user} subjects={subjects} target={(targetInfo(profile, user.id, cfg) || {}).score || +lsGet('stride_target', '0') || 0}
