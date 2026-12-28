@@ -266,3 +266,29 @@ html.lite[data-ui="glass"] .panel,html.lite[data-ui="glass"] .sheet,html.lite[da
 .card{contain:layout paint}
 .glow-bg::before{will-change:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v17.18: shader liquid-glass dock + decluttered Home ===== */
+.dock-glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.dock-pill,.dock-plus{position:relative;z-index:1}
+/* Shader live: DOM surfaces transparent (no glass-on-glass), canvas is the glass.
+   Dark dock shadow + plus white border/outline stay. */
+.dock.dock-gl .dock-track,.dock.dock-gl .lens{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:transparent!important}
+.dock.dock-gl .dock-plus{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.dock.dock-gl .dock-track{filter:drop-shadow(0 22px 30px rgb(0 0 0/.9))!important}
+html body .dock.dock-gl .dock-plus{border:4px solid #fff!important;outline:3px solid rgb(0 0 0/.9)!important;filter:drop-shadow(0 18px 24px rgb(0 0 0/.95)) drop-shadow(0 6px 10px rgb(0 0 0/.8))!important}
+html[data-theme="light"] body .dock.dock-gl .dock-plus{border-color:#fff!important;outline-color:rgb(0 0 0/.85)!important}
+/* Home: airier, fewer words */
+.grid{gap:14px}
+.panel{padding:22px}
+.home-count .goal-days{font-size:3rem;line-height:1}
+.home-count .goal-days small{margin-top:6px}
+.home-notes{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--text);cursor:pointer}
+.hn-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hn-text b{font-size:1.05rem;font-weight:550}
+.hn-text small{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hn-count{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:650;flex-shrink:0}
+.lb-empty{display:flex;flex-direction:column;gap:3px;padding:14px 0 6px;border-top:1px solid var(--line)}
+.lb-empty b{font-weight:550}
+.lb-empty span{color:var(--muted);font-size:.88rem}
+
+.task-label{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
