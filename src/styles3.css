@@ -497,3 +497,40 @@ html[data-theme="dark"] .login3-email-btn{background:#f4f4f5!important;color:#12
 .egg-mascot{display:flex;justify-content:center;margin:4px 0 10px}
 .offline-pill .mascot{vertical-align:-6px;margin-right:6px}
 @media (prefers-reduced-motion:reduce){.mascot{animation:none}.mascot-eyes{transition:none}}
+
+/* v17.23 Stride Buddy + professional login background */
+.mascot-btn{background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.mascot-btn:active{transform:scale(.94)}
+@keyframes mascotEnter{0%{transform:translateY(26px) scale(.7,1.15) rotate(-6deg);opacity:0}45%{transform:translateY(-14px) scale(1.06,.92) rotate(4deg);opacity:1}65%{transform:translateY(3px) scale(.96,1.05) rotate(-3deg)}82%{transform:translateY(-5px) scale(1.02,.98) rotate(2deg)}100%{transform:translateY(0) scale(1,1) rotate(0)}}
+.mascot-enter{animation:mascotEnter .9s cubic-bezier(.34,1.4,.64,1) both,mascotBob 3.6s ease-in-out .95s infinite}
+@keyframes mascotSquash{0%{transform:scale(1.18,.78)}40%{transform:scale(.9,1.14) rotate(-3deg)}70%{transform:scale(1.05,.95) rotate(2deg)}100%{transform:scale(1,1)}}
+.mascot-tapped{animation:mascotSquash .55s cubic-bezier(.34,1.4,.64,1),mascotBob 3.6s ease-in-out .6s infinite}
+.buddy-home{position:relative;display:inline-block;flex:none}
+.buddy-say{position:absolute;left:52px;top:-14px;white-space:nowrap;background:#141414;color:#fff;font-size:.68rem;font-weight:700;padding:5px 10px;border-radius:999px 999px 999px 4px;box-shadow:0 8px 18px -8px rgb(0 0 0/.5);animation:buddySay 3.6s ease both;pointer-events:none;z-index:3}
+@keyframes buddySay{0%{opacity:0;transform:translateY(6px) scale(.8)}12%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+.buddy-panel{padding:20px}
+.buddy-head{display:flex;gap:16px;align-items:center}
+.buddy-head h3{margin:0 0 4px;font-size:1.15rem}
+.buddy-label{margin:18px 0 10px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;opacity:.65}
+.buddy-swatches{display:flex;flex-wrap:wrap;gap:10px}
+.buddy-swatch{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
+.buddy-swatch>span{width:44px;height:44px;border-radius:50%;display:block;border:3px solid transparent;transition:transform .18s,border-color .18s}
+.buddy-swatch small{font-size:.66rem;opacity:.75;max-width:58px;text-align:center;line-height:1.2}
+.buddy-swatch.on>span{border-color:var(--accent,#f26b3a);transform:scale(1.12)}
+.buddy-swatch.locked>span{filter:grayscale(.55);opacity:.55}
+.buddy-items{display:flex;flex-wrap:wrap;gap:10px}
+.buddy-item{background:rgb(var(--fg)/.06);border:2px solid transparent;border-radius:18px;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:inherit;font:inherit;min-width:74px;-webkit-tap-highlight-color:transparent}
+.buddy-item small{font-size:.68rem;opacity:.8;text-align:center;line-height:1.2}
+.buddy-item.on{border-color:var(--accent,#f26b3a)}
+.buddy-item.locked{opacity:.55}
+.buddy-item .mascot{animation:none}
+/* professional login: clean gradient + dot grid, neutral panel (no peach back) */
+.login3{background:radial-gradient(circle,rgb(20 20 20/.14) 1.3px,transparent 1.4px) 0 0/22px 22px,linear-gradient(180deg,#f4f7fb 0%,#eef2f7 55%,#e8edf3 100%)}
+html[data-theme="dark"] .login3{background:radial-gradient(circle,rgb(255 255 255/.13) 1.3px,transparent 1.4px) 0 0/22px 22px,linear-gradient(180deg,#14181f 0%,#0c0e12 60%,#101318 100%)}
+.login3-panel{background:#ffffff;box-shadow:0 -18px 44px -28px rgb(20 30 50/.35)}
+html[data-theme="dark"] .login3-panel{background:#171a20}
+.login4-logo{width:84px;height:84px;border-radius:24px}
+@media (prefers-reduced-motion:reduce){.mascot-enter,.mascot-tapped,.buddy-say{animation:none}}
+.buddy-say{left:44px;top:60px;border-radius:999px 999px 999px 4px}
+.login3-scene{height:min(38vh,340px);min-height:250px}
+.login3.compact .login3-scene{height:92px;min-height:92px}
