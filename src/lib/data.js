@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
-import { swr, lsGet, lsSet } from './swr';
+import { swr, lsGet, lsSet, once } from './swr';
 import { courseKey } from './subjects';
 
 const SAVED = Infinity;
@@ -23,8 +23,9 @@ export function useAppData(user) {
   const patchProfile = useCallback(p => setProfile(old => { const n = { ...old, ...p }; swr.set(uid, 'profile', n); return n; }), [uid]);
   /* my_access says who has access; pricing() says what it costs right now. Admin edits show up here without a redeploy.
      Pricing is cached for 5 minutes (the upgrade screen asks for a fresh copy), so this stays one cheap call. */
-  const reloadAccess = useCallback(async fresh => {
+  const reloadAccess = useCallback(fresh => once('access:' + uid + (fresh ? ':f' : ''), async () => {
     try {
+      if (!fresh && swr.age(uid, 'access') < 300000) return swr.get(uid, 'access', Infinity);
       const needPrice = fresh || !swr.get(uid, 'pricing', 300000);
       const [r, pr] = await Promise.all([supabase.rpc('my_access'), needPrice ? supabase.rpc('pricing') : null]);
       if (pr && !pr.error && pr.data && typeof pr.data === 'object') swr.set(uid, 'pricing', pr.data);
@@ -35,7 +36,7 @@ export function useAppData(user) {
       }
     } catch {}
     return null;
-  }, [uid]);
+  }), [uid]);
 
   const refresh = useCallback(async force => {
     if (!navigator.onLine) return;
@@ -45,30 +46,29 @@ export function useAppData(user) {
     try {
       const dirty = lsGet('stride_tests_dirty');
       const jobs = [
-        supabase.from('profiles').select('*').eq('id', uid).single().then(r => { if (r.data) { setProfile(r.data); swr.set(uid, 'profile', r.data); } }),
+        swr.age(uid, 'profile') < 300000 ? null : supabase.from('profiles').select('*').eq('id', uid).single().then(r => { if (r.data) { setProfile(r.data); swr.set(uid, 'profile', r.data); } }),
         reloadAccess(),
         (!dirty && swr.get(uid, 'tests', 600000)) ? null : supabase.from('tests').select('*').eq('user_id', uid).order('date', { ascending: false })
           .then(r => { if (r.data) { setTests(r.data); swr.set(uid, 'tests', r.data); try { localStorage.removeItem('stride_tests_dirty'); } catch {} } }),
-        swr.get(uid, 'avail', 600000) ? null : supabase.rpc('subjects_with_questions').then(r => { if (!r.error && Array.isArray(r.data)) { const list = r.data.map(x => x.subject).filter(Boolean); setAvail(list); swr.set(uid, 'avail', list); } }),
-        swr.get(uid, 'meta', 6 * 3600e3) ? null : supabase.rpc('question_meta').then(r => { if (r.data) { setMeta(r.data); swr.set(uid, 'meta', r.data); } }),
-        swr.get(uid, 'dyn', 60000) ? null : fetchDyn(uid, courseKey(prof.current.course)).then(d => { if (d) { setDyn(d); swr.set(uid, 'dyn', d); } }),
-        swr.get(uid, 'cfg', 600000) ? null : supabase.rpc('stride_config').then(r => { if (!r.error && r.data && typeof r.data === 'object') { setCfg(r.data); swr.set(uid, 'cfg', r.data); } })
+        swr.get(uid, 'meta', 6 * 3600e3) ? null : supabase.rpc('question_meta').then(async r => { if (r.data && r.data.length) { setMeta(r.data); swr.set(uid, 'meta', r.data); } else if (!swr.get(uid, 'avail', 1800000)) { const a = await supabase.rpc('subjects_with_questions'); if (!a.error && Array.isArray(a.data)) { const list = a.data.map(x => x.subject).filter(Boolean); setAvail(list); swr.set(uid, 'avail', list); } } }),
+        swr.get(uid, 'dyn', 600000) ? null : fetchDyn(uid, courseKey(prof.current.course)).then(d => { if (d) { setDyn(d); swr.set(uid, 'dyn', d); } }),
+        swr.get(uid, 'cfg', 1800000) ? null : supabase.rpc('stride_config').then(r => { if (!r.error && r.data && typeof r.data === 'object') { setCfg(r.data); swr.set(uid, 'cfg', r.data); } })
       ].filter(Boolean).map(p => Promise.resolve(p).catch(() => {}));
       await Promise.all(jobs);
       setSynced(true);
       const seen = +lsGet('stride_seen', '0');
-      if (Date.now() - seen > 6e5) { lsSet('stride_seen', String(Date.now())); supabase.rpc('touch_seen').then(() => {}, () => {}); }
+      if (Date.now() - seen > 36e5) { lsSet('stride_seen', String(Date.now())); supabase.rpc('touch_seen').then(() => {}, () => {}); }
     } finally { busy.current = false; if (again.current) { again.current = false; refresh(true); } }
   }, [uid, reloadAccess]);
 
   useEffect(() => {
-    refresh(true);
-    const on = () => refresh(true), vis = () => { if (!document.hidden) { refresh(false); reloadAccess(true); } };
-    const priced = () => reloadAccess(true);
+    refresh(false);
+    const on = () => refresh(false), vis = () => { if (!document.hidden) refresh(false); };
+    const priced = () => { swr.invalidate('pricing'); swr.invalidate('access'); reloadAccess(true); };
     window.addEventListener('online', on); document.addEventListener('visibilitychange', vis);
     window.addEventListener('stride-pricing-saved', priced);
-    window.addEventListener('focus', priced);
-    return () => { window.removeEventListener('online', on); document.removeEventListener('visibilitychange', vis); window.removeEventListener('stride-pricing-saved', priced); window.removeEventListener('focus', priced); };
+    window.addEventListener('focus', vis);
+    return () => { window.removeEventListener('online', on); document.removeEventListener('visibilitychange', vis); window.removeEventListener('stride-pricing-saved', priced); window.removeEventListener('focus', vis); };
   }, [refresh]);
 
   const fromMeta = [...new Set((meta || []).map(q => q.subject).filter(Boolean))];
@@ -100,9 +100,8 @@ async function fetchDyn(uid, aud) {
       return { plan: Array.isArray(plan) ? plan : [], link: lk.data || '', ok };
     } catch { return { plan: [], link: '', ok: false }; }
   })();
-  const [notesR, chR, annR, uchR, plan] = await Promise.all([
-    live('daily_notes', true, false, 20, true), live('challenges', false, true, 0, false), live('announcements', true, false, 0, true),
-    supabase.from('user_challenges').select('*').eq('user_id', uid), planP
+  const [notesR, chR, annR, plan] = await Promise.all([
+    live('daily_notes', true, false, 20, true), live('challenges', false, true, 0, false), live('announcements', true, false, 0, true), planP
   ]);
   let challenges = chR.data || [];
   const dailies = challenges.filter(c => c.type === 'daily');
@@ -111,7 +110,7 @@ async function fetchDyn(uid, aud) {
   return {
     notes: (notesR.data || []).map(n => (Array.isArray(n.questions) && n.questions.length) ? { ...n, short_test_count: n.questions.length } : n),
     planItems: plan.plan, channelLink: plan.link, challenges,
-    myChallenges: challenges.length ? (uchR.data || []) : [], announcements: annR.data || []
+    announcements: annR.data || []
   };
 }
 
