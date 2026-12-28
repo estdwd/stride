@@ -13,6 +13,7 @@ import { getGoal, accessInfo } from '../lib/goal';
 import { seenAnn } from './News';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
 import { earn, loadPoints } from '../lib/points';
+import { confetti, eggTap, EGGS } from '../lib/fx';
 
 const shortTask = label => String(label || '')
   .replace(/^Past Qs: (\d+) (\S+) \((.+)\)$/, '$1 $2 Qs · $3')
@@ -70,10 +71,10 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   const h = new Date().getHours(), name = (profile.name || user.email.split('@')[0]).split(' ')[0];
   const auto = dailyPlan(subjects).tasks;
   const tasks = [...(dyn.planItems || []).map(label => ({ label, points: 10 })), ...auto].slice(0, 3).map((t, i) => ({ ...t, done: done.includes(i) })), left = tasks.filter(t => !t.done).length;
-  const toggle = i => { const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i]; setDone(next); lsSet(planKey(), JSON.stringify(next)); if (!done.includes(i)) { const got = earn(uid, tasks[i].points || 10, 'Plan task done', planKey() + ':' + tasks[i].label); if (got) toast('+' + got + ' Stride Points'); } };
+  const toggle = i => { const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i]; setDone(next); lsSet(planKey(), JSON.stringify(next)); if (!done.includes(i)) { const got = earn(uid, tasks[i].points || 10, 'Plan task done', planKey() + ':' + tasks[i].label); if (got) { toast('+' + got + ' Stride Points'); floatPts(got); if (next.length===tasks.length) confetti(90); } } };
   const weekly = (dyn.challenges || []).find(c => c.type === 'weekly') || weeklyChallenge(), prog = challengeProgress(weekly, tests);
   const chDone = prog >= weekly.target, chClaimed = !!loadPoints(uid).claimed['ch:' + weekly.id + ':' + Math.floor(Date.now() / (7 * 864e5))];
-  const claimCh = () => { const got = earn(uid, weekly.points || 100, 'Weekly challenge complete', 'ch:' + weekly.id + ':' + Math.floor(Date.now() / (7 * 864e5))); toast(got ? '+' + got + ' Stride Points — challenge complete!' : 'Already claimed'); };
+  const claimCh = () => { const got = earn(uid, weekly.points || 100, 'Weekly challenge complete', 'ch:' + weekly.id + ':' + Math.floor(Date.now() / (7 * 864e5))); if(got){confetti(110);floatPts(got);} toast(got ? '+' + got + ' Stride Points — challenge complete!' : 'Already claimed'); };
   const recList = subjects.filter(s => available.includes(s));
   const recSub = recList.length ? recList[Math.floor(Date.now() / 864e5) % recList.length] : null;
   const ai = accessInfo(access), due = dueMistakes(uid, subjects).length, notes = dyn.notes || [];
@@ -103,6 +104,8 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   const lpSim = useLongPress(() => setInfo({ title: 'JAMB Simulator', body: 'Simulator by Stride, not affiliated with JAMB. The real UTME shape: 60 Use of English + 40 each for three subjects.', rows: [['Questions', '180'], ['Time', '2 hours'], ['Score', '/400'], ['Access', access.premium ? 'Premium ✓' : 'Premium only']] }));
   const lpCount = useLongPress(() => setInfo({ title: cfg.cfg_exam_name || 'JAMB 2027', rows: [['Days left', days === null ? '—' : String(days)], ['Your level', '≈ ' + lvl + ' / 400'], ...(ti ? [[ti.label, String(ti.score)]] : []), ['Weekly goal', wk + ' of 7 tests']], body: ti ? (lvl >= ti.score ? 'You are at or above the typical cut-off. Keep the reps coming.' : (ti.score - lvl) + ' points to the typical cut-off. Steady daily practice closes that gap.') : 'Set a target course so we can show your cut-off gap.' }));
   const lpNotes = useLongPress(() => setInfo({ title: "Today's notes", body: 'Five fresh notes every day, shuffled for your subjects, with questions under each.', rows: [['Today', String(autoNotes.length + notes.length) + ' notes'], ['First up', (notes[0] || autoNotes[0]).title]] }));
+  const [floats,setFloats]=useState([]);
+  const floatPts=n=>{const id=Date.now()+Math.random();setFloats(f=>[...f,{id,n}]);setTimeout(()=>setFloats(f=>f.filter(x=>x.id!==id)),1400);};
   const study = () => { if (!recSub) return toast('None of your subjects have questions yet.'); go('practice'); toast('Study: ' + recSub); };
 
   return (
@@ -110,7 +113,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
       <header className="top-header">
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
-          <h1 className="greet-name">{name}</h1>
+          <h1 className="greet-name" onClick={()=>eggTap('floyd',7,()=>{confetti(80);setInfo(EGGS.floyd)})}>{name}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="round-btn glass-btn" onClick={() => go('ai')} aria-label="AI tutor"><Sparkles size={20} /></button>
@@ -132,7 +135,8 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
 
       {due > 0 && <button className="trial-banner due" onClick={() => { if (!ui.requireAccess()) return; startTest({ retry: true, dueOnly: true, mode: 'practice', subjects: ['Mistakes'], year: 'all', count: 20 }); }}><span className="tb-ic"><AlarmClock size={18} /></span><span className="tb-text">{due} question{due === 1 ? '' : 's'} due for review</span><span className="tb-cta">Review</span></button>}
 
-      <div className="grid">
+      {floats.map(f=><span key={f.id} className="pts-float">+{f.n}</span>)}
+      <div className="grid stagger">
         <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')} {...lpPlan}>
           <div className="card-head"><div><h3>Today</h3><p className="sub">{tasks.length ? (tasks.length - left) + '/' + tasks.length : ''}</p></div></div>
           <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)} {...lpTask} onPointerDown={e => { lpTaskIdx.current = i; lpTask.onPointerDown(e); }}><span className="chk" /><span className="task-label">{shortTask(t.label)}</span></li>)}</ul>

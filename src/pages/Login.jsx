@@ -9,10 +9,10 @@ import { nextMode } from '../lib/theme';
 import { SunMoon } from '../icons';
 
 export default function Login() {
-  const [tab, setTab] = useState('signup'), [step, setStep] = useState(1), [busy, setBusy] = useState(false), [lock, setLock] = useState(false);
+  const [tab, setTab] = useState('signin'), [step, setStep] = useState(1), [busy, setBusy] = useState(false), [lock, setLock] = useState(false);
   const [msg, setMsg] = useState(() => { const n = lsGet('stride_login_notice'); try { localStorage.removeItem('stride_login_notice'); } catch {} return n ? { t: n, k: 'err' } : null; });
   const [f, setF] = useState({ name: '', age: '', course: 'Sciences', phone: '', email: '', password: '', school: '', target: '250', hours: '1-2' });
-  const [si, setSi] = useState({ email: '', pass: '' });
+  const [si, setSi] = useState({ email: '', pass: '' }); const [recovery,setRecovery]=useState(()=>/type=recovery/.test(location.hash)); const [newPass,setNewPass]=useState('');
   const [picked, setPicked] = useState(() => new Set(DEFAULT_COMBO.sciences));
   const set = (k, v) => setF(o => ({ ...o, [k]: v }));
   const key = f.course.toLowerCase(), locked = LOCKED[key] || ['English'], list = GROUPS[key] || GROUPS.sciences;
@@ -57,7 +57,7 @@ export default function Login() {
       if (ae && /invalid login credentials/i.test(ae.message)) {
         const r = await supabase.auth.signUp({ email, password: f.password, options: { emailRedirectTo: window.location.origin + '/', data: { course: f.course, subjects, name: f.name.trim() } } });
         if (r.error) { setBusy(false); return err(/already registered|user already/i.test(r.error.message) ? 'That email already has an account. Try signing in instead.' : r.error.message); }
-        if (!r.data.session) { setBusy(false); return err('Email confirmation is still on. Turn off "Confirm email" in Supabase › Authentication › Providers › Email.'); }
+        if (!r.data.session) { setBusy(false); setTab('signin');return ok('Account created. Verify your email from the link we sent, then sign in.'); }
         a = r.data;
       } else if (ae) { setBusy(false); return err(/email not confirmed/i.test(ae.message) ? 'This account needs email confirmation. Ask an admin to confirm it.' : ae.message); }
       const id = a.user.id;
@@ -71,6 +71,18 @@ export default function Login() {
     } catch (e) { setBusy(false); err('Something went wrong: ' + (e.message || e)); }
   }
 
+  const ok=t=>setMsg({t,k:'ok'});
+  async function forgot(){const email=(si.email||f.email).trim();if(!/^\S+@\S+\.\S+$/.test(email))return err('Enter your email above first, then tap Forgot password.');
+    setBusy(true);const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/'});
+    setBusy(false);error?err(error.message):ok('Password reset email sent. Check your inbox (and spam).');}
+  async function resend(){const email=(si.email||f.email).trim();if(!email)return err('Enter your email above first.');
+    setBusy(true);const{error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin+'/'}});
+    setBusy(false);error?err(error.message):ok('Verification email resent. Check your inbox.');}
+  async function google(){setBusy(true);const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/'}});
+    if(error){setBusy(false);err(/provider|not enabled/i.test(error.message)?'Google sign-in is not switched on yet in Supabase. Use email for now.':error.message);}}
+  async function saveNewPass(e){e.preventDefault();if(newPass.length<6)return err('Password must be at least 6 characters.');
+    setBusy(true);const{error}=await supabase.auth.updateUser({password:newPass});setBusy(false);
+    if(error)return err(error.message);setRecovery(false);history.replaceState(null,'',location.pathname);ok('Password updated. You are signed in.');}
   return (
     <main className="login">
       <button className="round-btn glass-btn theme-fab" onClick={nextMode} aria-label="Change theme"><SunMoon size={20} /></button>
@@ -78,17 +90,25 @@ export default function Login() {
         <img src="icons/icon-512.png" alt="Stride" className="login-logo" />
         <p className="eyebrow">Stride · JAMB Prep</p>
         <h1>{tab === 'signup' ? 'Welcome.' : 'Welcome back.'}</h1>
-        <p className="greet-sub">Let's get you prepped for JAMB — 8,800 questions, daily plans, notes, challenges and Stride Points, on any screen.</p>
-        <ul className="login-points"><li>Daily plan + weekly challenge, auto</li><li>3,000 simple notes, new shuffle daily</li><li>AI tutor corrects your wrong answers</li></ul>
+        <p className="greet-sub">10,900+ questions, daily plans, 6,000 notes, challenges and Stride Points — on any screen.</p>
+        <ul className="login-points"><li>Daily plan + weekly challenge, auto</li><li>6,000 simple notes, new shuffle daily</li><li>AI tutor corrects your wrong answers</li></ul>
       </section>
       <section className="login-main">
-      <div className="tabs" role="tablist"><button className={tab === 'signup' ? 'on' : ''} onClick={() => { setTab('signup'); setMsg(null); }}>Sign up</button><button className={tab === 'signin' ? 'on' : ''} onClick={() => { setTab('signin'); setMsg(null); }}>Sign in</button></div>
 
-      {tab === 'signin' && <form onSubmit={signIn} className="panel login-card">
+      {recovery && <form onSubmit={saveNewPass} className="panel login-card"><h3>Set a new password</h3>
+        <label>New password<input className="field" type="password" autoComplete="new-password" value={newPass} onChange={e=>setNewPass(e.target.value)} /></label>
+        {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
+        <button className="start-btn" disabled={busy}>{busy?'Saving…':'Save password'}</button></form>}
+      {!recovery && tab === 'signin' && <form onSubmit={signIn} className="panel login-card">
         <label>Email<input className="field" type="email" autoComplete="email" inputMode="email" value={si.email} onChange={e => setSi({ ...si, email: e.target.value })} /></label>
         <label>Password<input className="field" type="password" autoComplete="current-password" value={si.pass} onChange={e => setSi({ ...si, pass: e.target.value })} /></label>
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
-        <button className="start-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form>}
+        <button className="start-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <div className="login-links"><button type="button" className="link" onClick={forgot}>Forgot password?</button>
+        <button type="button" className="link" onClick={resend}>Resend verification email</button></div>
+        <div className="or-row"><span>or</span></div>
+        <button type="button" className="google-btn" disabled={busy} onClick={google}><b>G</b> Continue with Google</button>
+        <p className="login-switch">New here? <button type="button" className="link strong" onClick={()=>{setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p></form>}
 
       {tab === 'signup' && step === 1 && <form onSubmit={next} className="panel login-card">
         <label>Full name<input className="field" autoComplete="name" value={f.name} onChange={e => set('name', e.target.value)} /></label>
@@ -98,7 +118,10 @@ export default function Login() {
         <label>Email<input className="field" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={e => set('email', e.target.value)} /></label>
         <label>Password<input className="field" type="password" autoComplete="new-password" value={f.password} onChange={e => set('password', e.target.value)} /></label>
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
-        <button className="start-btn">Continue</button></form>}
+        <button className="start-btn">Continue</button>
+        <div className="or-row"><span>or</span></div>
+        <button type="button" className="google-btn" disabled={busy} onClick={google}><b>G</b> Sign up with Google</button>
+        <p className="login-switch">Already have an account? <button type="button" className="link strong" onClick={()=>{setTab('signin');setMsg(null)}}>Sign in</button></p></form>}
 
       {tab === 'signup' && step === 2 && <div className="panel login-card">
         <label>School of choice<CSelect value={f.school} onChange={v => set('school', v)} placeholder="Select your school" options={SCHOOLS.map(s=>[s,s])} /></label>
