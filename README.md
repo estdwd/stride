@@ -1,9 +1,14 @@
-# Stride (React) v17.22.0
+# Stride (React) v17.23.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## v17.23.0 Stride Buddy
+- Buddy customizer in Profile: 9 skins, 8 accessories (cap/beanie/glasses/bow/headphones/crown/star clip); free, streak/badge unlocks, premium bought once with Stride Points; saved per user.
+- Expressions happy/wink/surprised/sleepy/proud/worried; tap = blink + squash + haptic + reaction cycle; entrance happy bounce + "Happy to see you!"; Home mood from streak/score.
+- Login background professional: subtle gradient + dot grid, neutral panel, tidy buddy guys with accessories.
 
 ## v17.22.0 mascot guys
 - Reusable Mascot (SVG gradient blob, dot eyes look around + follow pointer, blink, happy/wink/sleepy, bob/squash, reduced-motion safe). Orange main guy in Home greeting, coloured peeks on plan/streak/challenge/notes, login hero guys replace maths blobs, leaderboard/notes empty states, offline pill, CEO Floyd sheet.
