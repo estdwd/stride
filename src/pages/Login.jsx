@@ -10,11 +10,11 @@ import { SunMoon, Eye, EyeOff, ArrowLeft } from '../icons';
 import Mascot from '../components/Mascot';
 import LoginBuddy from '../components/LoginBuddy';
 
-export default function Login() {
+export default function Login({ recoveryMode = false, onRecoveryDone } = {}) {
   const [tab, setTab] = useState('signin'), [step, setStep] = useState(1), [busy, setBusy] = useState(false), [lock, setLock] = useState(false);
   const [msg, setMsg] = useState(() => { const n = lsGet('stride_login_notice'); try { localStorage.removeItem('stride_login_notice'); } catch {} return n ? { t: n, k: 'err' } : null; });
   const [f, setF] = useState({ name: '', age: '', course: 'Sciences', phone: '', email: '', password: '', school: '', target: '250', hours: '1-2' });
-  const [si, setSi] = useState({ email: '', pass: '' }); const [recovery,setRecovery]=useState(()=>/type=recovery/.test(location.hash)); const [newPass,setNewPass]=useState('');
+  const [si, setSi] = useState({ email: '', pass: '' }); const [recovery,setRecovery]=useState(recoveryMode); const [newPass,setNewPass]=useState(''); const [newPass2,setNewPass2]=useState(''); const [saved,setSaved]=useState(false); const [sentTo,setSentTo]=useState(''); const [cool,setCool]=useState(0);
   const [showPass,setShowPass]=useState(false); const [view,setView]=useState('landing'); const [names,setNames]=useState({first:'',last:''});
   const mainRef=useRef(null); const [kb,setKb]=useState(false);
   const setName=(k,v)=>{const n={...names,[k]:v};setNames(n);set('name',(n.first+' '+n.last).trim());};
@@ -23,6 +23,7 @@ export default function Login() {
   const key = f.course.toLowerCase(), locked = LOCKED[key] || ['English'], list = GROUPS[key] || GROUPS.sciences;
   useEffect(() => { setPicked(new Set(DEFAULT_COMBO[key] || ['English'])); }, [f.course]);
   const err = t => setMsg({ t, k: 'err' });
+  useEffect(()=>{if(!cool)return;const t=setTimeout(()=>setCool(c=>c-1),1000);return()=>clearTimeout(t)},[cool]);
 
   async function isAdmin(id) { try { const { data } = await supabase.from('profiles').select('role').eq('id', id).single(); return !!data && data.role === 'admin'; } catch { return false; } }
   async function afterAuth(user) {
@@ -77,15 +78,19 @@ export default function Login() {
   }
 
   const ok=t=>setMsg({t,k:'ok'});
-  async function forgot(){const email=(si.email||f.email).trim();if(!/^\S+@\S+\.\S+$/.test(email))return err('Enter your email above first, then tap Forgot password.');
-    setBusy(true);const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/'});
-    setBusy(false);error?err(error.message):ok('Password reset email sent. Check your inbox (and spam).');}
-  async function saveNewPass(e){e.preventDefault();if(newPass.length<6)return err('Password must be at least 6 characters.');
-    setBusy(true);const{error}=await supabase.auth.updateUser({password:newPass});setBusy(false);
-    if(error)return err(error.message);setRecovery(false);history.replaceState(null,'',location.pathname);ok('Password updated. You are signed in.');}
-  const passField = (value, onChange, auto) => (
+  async function forgot(){if(busy||cool>0)return;const email=(si.email||f.email).trim();if(!/^\S+@\S+\.\S+$/.test(email))return err('Enter your email above first, then tap Forgot password.');
+    if(!navigator.onLine)return err('You are offline. Connect, then tap Forgot password again.');
+    setBusy(true);setMsg(null);const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/'});
+    setBusy(false);if(error)return err(/rate|too many|seconds/i.test(error.message)?'Too many reset emails. Wait a minute, then try again.':error.message);
+    setSentTo(email);setCool(30);ok('Reset link sent to '+email+'. Open it on this phone, then choose a new password. Check spam too.');}
+  async function saveNewPass(e){e.preventDefault();if(busy)return;if(newPass.length<6)return err('Password must be at least 6 characters.');
+    if(newPass!==newPass2)return err('The two passwords do not match. Type them again.');
+    setBusy(true);setMsg(null);const{error}=await supabase.auth.updateUser({password:newPass});setBusy(false);
+    if(error)return err(/session|expired|invalid|jwt/i.test(error.message)?'This reset link has expired. Go back to sign in and tap Forgot password for a new link.':error.message);
+    setSaved(true);ok('Password updated. You are signed in.');}
+  const passField = (value, onChange, auto, ph = 'Password') => (
     <div className="login2-pass">
-      <input type={showPass ? 'text' : 'password'} data-secret="1" placeholder="Password" aria-label="Password" autoComplete={auto} value={value} onChange={onChange} />
+      <input type={showPass ? 'text' : 'password'} data-secret="1" placeholder={ph} aria-label={ph} autoComplete={auto} value={value} onChange={onChange} />
       <button type="button" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
     </div>);
 
@@ -118,14 +123,19 @@ export default function Login() {
         </header>
         <section className="login3-panel login-email-panel">
         <p className="login3-formhead">{head}</p>
-      {recovery && <form onSubmit={saveNewPass} className="login2-form">
-        {passField(newPass, e => setNewPass(e.target.value), 'new-password')}
+      {recovery && !saved && <form onSubmit={saveNewPass} className="login2-form">
+        <p className="login2-help">Choose a new password for your account. At least 6 characters.</p>
+        {passField(newPass, e => setNewPass(e.target.value), 'new-password', 'New password')}
+        {passField(newPass2, e => setNewPass2(e.target.value), 'new-password', 'Repeat new password')}
         {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
-        <button className="login2-btn" disabled={busy}>{busy?'Saving…':'Save password'}</button></form>}
+        <button className="login2-btn" disabled={busy}>{busy?'Saving…':'Save new password'}</button></form>}
+      {recovery && saved && <div className="login2-form">
+        {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
+        <button className="login2-btn" onClick={()=>{setRecovery(false);onRecoveryDone&&onRecoveryDone();}}>Continue to Stride</button></div>}
       {!recovery && view==='email' && tab === 'signin' && <form onSubmit={signIn} className="login2-form">
         <input className="login2-input" type="email" placeholder="Email" aria-label="Email" autoComplete="email" inputMode="email" value={si.email} onChange={e => setSi({ ...si, email: e.target.value })} />
         {passField(si.pass, e => setSi({ ...si, pass: e.target.value }), 'current-password')}
-        <div className="login2-links"><button type="button" onClick={forgot}>Forgot password?</button></div>
+        <div className="login2-links"><button type="button" disabled={busy||cool>0} onClick={forgot}>{sentTo?(cool>0?'Resend link in '+cool+'s':'Resend reset link'):'Forgot password?'}</button></div>
         {msg && <p className={'status ' + msg.k} role="alert">{msg.t}</p>}
         <button className="login2-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="login2-switch">New here? <button type="button" onClick={()=>{setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p></form>}

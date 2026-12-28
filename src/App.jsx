@@ -52,12 +52,33 @@ function Intro() {
 
 export default function App() {
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('stride_user') || 'null'); } catch { return null; } });
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false); const [recovery, setRecovery] = useState(false);
   const online = useOnline();
 
   useEffect(() => {
     let off = false;
-    supabase.auth.getSession().then(({ data: { session }, error }) => {   // reads the saved sign-in: works with no network
+    (async () => {
+      /* Password-reset links land here with tokens in the hash (detectSessionInUrl is off,
+         so nothing parsed them before v17.27 and Save password had no session). */
+      try {
+        const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+        const qp = new URLSearchParams(location.search);
+        if (hp.get('error') || qp.get('error')) {
+          lsSet('stride_login_notice', 'That reset link has expired or was already used. Tap Forgot password to get a new one.');
+          history.replaceState(null, '', location.pathname);
+        } else if (hp.get('type') === 'recovery' && hp.get('access_token')) {
+          const { error } = await supabase.auth.setSession({ access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token') });
+          history.replaceState(null, '', location.pathname);
+          if (!error && !off) setRecovery(true);
+          else lsSet('stride_login_notice', 'That reset link has expired. Tap Forgot password to get a new one.');
+        } else if (qp.get('code')) {
+          const { error } = await supabase.auth.exchangeCodeForSession(qp.get('code'));
+          history.replaceState(null, '', location.pathname);
+          if (!error && !off) setRecovery(true);
+        }
+      } catch {}
+      if (off) return;
+      supabase.auth.getSession().then(({ data: { session }, error }) => {   // reads the saved sign-in: works with no network
       if (off) return;
       if (session) {
         const last = +lsGet('stride_last_active', '0');
@@ -65,7 +86,8 @@ export default function App() {
         lsSet('stride_last_active', String(Date.now())); saveUser(session.user); setUser(session.user);
       } else if (!(error || !navigator.onLine)) { setUser(null); try { localStorage.removeItem('stride_user'); } catch {} }
       setReady(true);
-    }).catch(() => setReady(true));
+      }).catch(() => setReady(true));
+    })();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((ev, session) => {
       if (ev === 'SIGNED_OUT') { setUser(null); try { localStorage.removeItem('stride_user'); localStorage.removeItem('stride_last_active'); } catch {} swr.clear(); }
       else if (session) { saveUser(session.user); setUser(session.user); }
@@ -81,6 +103,7 @@ export default function App() {
     try { localStorage.removeItem('stride_user'); } catch {}
   }, [user]);
 
+  if (recovery) return <><GlowBg /><Login recoveryMode onRecoveryDone={() => setRecovery(false)} /></>;
   if (!ready && !user) return <><GlowBg /><div className="boot" /><Intro /></>;
   if (!user) return <><GlowBg /><Login /><Intro /></>;
   return <><Shell key={user.id} user={user} online={online} onLogout={logout} /><Intro /></>;
