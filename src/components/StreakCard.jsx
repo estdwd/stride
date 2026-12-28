@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Mascot from './Mascot';
 
 function Odometer({ value }) {
   const digits = String(Math.max(0, Math.round(value || 0))).split('');
@@ -41,7 +42,7 @@ export default function StreakCard({ streak, today, week, celebrate }) {
   }, [celebrate]);
 
   return (
-    <article className={'card tall streak' + (today ? ' lit' : '') + (cel ? ' celebrate' : '')}>
+    <article className={'card tall streak' + (today ? ' lit' : '') + (cel ? ' celebrate' : '')}><Mascot colour="orange" size={50} mood={today ? 'happy' : 'sleepy'} delay={700} className="mascot-peek" />
       <div className="card-head">
         <div>
           <h3>Day<br />Streak</h3>
