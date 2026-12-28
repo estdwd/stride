@@ -1,11 +1,16 @@
-# Stride (React) v17.19.0
+# Stride (React) v17.20.1
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
 
-## v17.19.0 long-press info, fewer DB requests, preview liquid glass
+## v17.20.1 login redo
+- Orange header (gold/green shapes) + overlapping card, pill Google/inputs,
+  First/Last signup, password eye, black pill button. Sign-in first.
+  Auth logic unchanged.
+
+## v17.20.0 long-press info, fewer DB requests, preview liquid glass
 - Hold any Home card/plan task (450ms, haptic) for an info sheet with the
   detail removed in the declutter (level/cut-off/weekly goal, full task
   label + points, challenge/mock/simulator/notes detail). Tap unchanged.
@@ -212,8 +217,18 @@ the upgrade screen; it is also cached for 5 minutes on their phone. Receipts alr
 
 
 ## v17.17.5 mega-update
-- 1,000 auto daily plans, 500 weekly challenges, 3,000 simple notes (auto-rotate daily, merged with admin content)
+- 1,000 auto daily plans, 500 weekly challenges, 6,000 simple notes (auto-rotate daily, merged with admin content)
 - Stride Points: earn from plans/challenges/tests/notes, spend in Profile shop; badges open as a menu
 - Liquid glass: real refraction on dock only, frosted panels (lag fix)
 - Streak number cut-off fix, responsive tablet/desktop, revamped login
 - AI corrects wrong answers from results; notes have Take to AI
+
+## v17.20.0 finalise
+- Notes pool 6,000 (220 topic cores x 30 angles), still exactly 5 long/day.
+- +2,154 supplementary original questions generated locally (fact MCQs from topic cores + computed Maths/Physics/Chemistry), merged into cached 8,800 DB bank = 10,954 total. Extra year tag 'extra', included in all-years practice/simulator.
+- 24 notification variants, smart timing (morning/night/streak-at-risk).
+- Easter eggs: tap greeting name or Profile footer 7x = CEO Floyd was here; Konami code.
+- PWA: full manifest (id/scope/display_override/shortcuts/screenshots/categories/maskable), install prompt, offline SW shell.
+- Animations: staggered entrance, press squish, points float, confetti on plan-complete/challenge claim, page transitions, skeleton shimmer class; reduced-motion respected.
+- Login: sign-in first, small create-account switch, forgot password, resend verification, Google OAuth button, recovery set-password form.
+- NEEDS NADIA (Supabase dashboard): enable Google provider + paste Google OAuth client ID/secret; add redirect URLs https://www.stridecbt.cv/** and https://stridecbt.cv/**; confirm email templates for reset/verify.

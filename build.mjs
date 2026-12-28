@@ -17,7 +17,7 @@ const JS = 'stride.js?v=' + h('stride.js'), CSS = 'stride.css?v=' + h('stride.cs
 writeFileSync('index.html', `<!DOCTYPE html>
 <html lang="en" data-theme="dark"><head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0c0c0e" /><meta name="mobile-web-app-capable" content="yes" />
+<meta name="description" content="Stride — JAMB prep with questions, notes, plans and simulator." /><meta name="theme-color" content="#0c0c0e" /><meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-title" content="Stride" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="manifest" href="manifest.webmanifest" /><link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -33,8 +33,10 @@ writeFileSync('index.html', `<!DOCTYPE html>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const check=()=>reg.update().catch(()=>{});check();let last=Date.now();addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>60000){last=Date.now();check()}})}).catch(()=>{})})</script>
 </body></html>`);
 writeFileSync('manifest.webmanifest', JSON.stringify({
-  id: './', name: 'Stride — JAMB Prep', short_name: 'Stride', start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
+  id: './', name: 'Stride — JAMB Prep', short_name: 'Stride', start_url: './', scope: './', display: 'standalone', display_override: ['window-controls-overlay','standalone','minimal-ui'], orientation: 'portrait', lang:'en', dir:'ltr', description:'JAMB prep: 10,900+ questions, daily plans, notes, simulator, Stride Points.',
   background_color: '#0c0c0e', theme_color: '#0c0c0e', categories: ['education', 'productivity'],
+  shortcuts:[{name:'Practice',short_name:'Practice',url:'./?page=practice',icons:[{src:'icons/icon-192.png',sizes:'192x192'}]},{name:'Notes',short_name:'Notes',url:'./?page=notes',icons:[{src:'icons/icon-192.png',sizes:'192x192'}]},{name:'Stats',short_name:'Stats',url:'./?page=stats',icons:[{src:'icons/icon-192.png',sizes:'192x192'}]}],
+  screenshots:[{src:'icons/screenshot-home.png',sizes:'390x844',type:'image/png',form_factor:'narrow',label:'Stride Home'}],
   icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }]
 }));
 const files = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(p); } })('icons');
