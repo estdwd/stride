@@ -441,3 +441,36 @@ html[data-theme="dark"] .login3-email-btn{background:#f4f4f5!important;color:#12
 .hc-card .text{flex:1;min-width:0}.hc-card h3{font-size:1.12rem}.hc-card p{opacity:.72;font-size:.85rem;margin-top:3px}
 .hc-arrow{width:42px;height:42px;flex:none;border-radius:50%;background:rgb(255 255 255/.18);display:grid;place-items:center}
 .hc-card.cream .hc-arrow{background:rgb(0 0 0/.1)}
+
+/* v17.21.1: old Home back + simple login, big S */
+.login3-hero{align-items:center}
+.login4-logo{width:112px;height:112px;border-radius:30px;box-shadow:0 22px 44px -16px rgb(255 73 0/.55);margin-top:8px}
+.login3-word{font-size:clamp(3rem,13vw,4.2rem);margin-top:14px}
+.login3-scene{min-height:235px;width:100%;max-width:360px}
+.login3-lines{opacity:.35}
+.login3-blob{scale:.6}
+.login3-blob.b1{left:-8px;top:6px}.login3-blob.b2{left:138px;top:-24px}
+.login3-blob.b3{right:-8px;top:10px}.login3-blob.b4{left:22px;bottom:-16px}
+.login3-blob.b5{right:22px;bottom:-18px}
+.login3-panel{padding-top:24px}
+.login3.compact .login4-logo{width:62px;height:62px;border-radius:18px;margin-top:0}
+.login3.compact .login3-word{font-size:2.1rem;margin-top:8px}
+.login3.compact .login3-scene{min-height:104px}
+.login3.compact .login3-blob{scale:.34}
+@media (prefers-reduced-motion:reduce){.login3-blob{animation:none}}
+.login3-scene{min-height:185px;margin-top:2px}
+.login3-blob.b4{bottom:2px}.login3-blob.b5{bottom:0}
+.login3.compact .login3-scene{min-height:86px}
+.login3-hero{flex:none}
+.login3-scene{height:255px;min-height:255px}
+.login3-panel{margin-top:auto}
+.login3.compact .login3-scene{height:92px;min-height:92px;overflow:hidden}
+.login3.compact .login3-blob.b1{left:6px;top:8px}.login3.compact .login3-blob.b2{left:150px;top:-18px}
+.login3.compact .login3-blob.b3{right:6px;top:8px}.login3.compact .login3-blob.b4{left:74px;bottom:-34px}
+.login3.compact .login3-blob.b5{right:74px;bottom:-36px}
+.login3-hero{padding-top:52px}
+.login3-scene{height:305px;min-height:305px}
+.login3-blob{scale:.68}
+.login3.compact .login3-hero{padding-top:22px}
+.login3.compact .login3-scene{height:92px;min-height:92px}
+.login3.compact .login3-blob{scale:.34}
