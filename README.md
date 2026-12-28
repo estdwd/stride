@@ -1,9 +1,15 @@
-# Stride (React) v17.25.0
+# Stride (React) v17.26.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## v17.26.0 Living buddy + softer UI
+- `src/lib/buddyEngine.js`: all buddy movement (expressions, idle fidgets, tap/hold/rub/flick reactions). Stops fully when off screen, covered, tab hidden, or idle 30s.
+- `src/lib/buddy.js`: mood from streak + overall score, hello once per Lagos day, news once each.
+- Profile > Buddy holds the colour picker. `LoginBuddy.jsx`: big buddy on the sign-in form that follows typing.
+- `src/round.css`: softer corners (Simulator untouched). No database changes.
 
 ## v17.25.0 Buddy colour only + login composition
 - Buddy customisation removed for now: colour picker only in Profile, saved per user; Home buddy wears the colour. Tap reactions, moods, entrance, gaze/blink animations kept and strengthened.
