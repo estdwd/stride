@@ -93,9 +93,9 @@ export default function Login() {
       <button type="button" aria-label={showPass ? 'Hide password' : 'Show password'} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={19} /> : <Eye size={19} />}</button>
     </div>);
 
-  const guys=[['green','m1',86,'happy',0],['orange','m2',118,'happy',350],['blue','m3',80,'wink',700],['yellow','m4',68,'happy',1050],['pink','m5',72,'sleepy',1400]];
+  const guys=[['green','m1',86,'happy',0,'cap'],['orange','m2',118,'proud',350,'none'],['blue','m3',80,'wink',700,'glasses'],['yellow','m4',68,'happy',1050,'star'],['pink','m5',72,'sleepy',1400,'bow']];
   const scene=<div className="login3-scene" aria-hidden="true">
-    {guys.map(([col,cls,sz,mood,d])=><Mascot key={cls} colour={col} size={sz} mood={mood} delay={d} follow={cls==='m2'} className={cls} />)}
+    {guys.map(([col,cls,sz,mood,d,item])=><Mascot key={cls} colour={col} size={sz} mood={mood} delay={d} item={item} follow={cls==='m2'} interactive={cls==='m2'} enter={cls==='m2'} className={cls} />)}
   </div>;
   const head = recovery ? 'New password' : tab === 'signup' ? (step === 2 ? 'Almost there' : 'Create an account') : 'Welcome back';
   return (

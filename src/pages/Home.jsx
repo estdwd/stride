@@ -14,6 +14,7 @@ import { getGoal, accessInfo } from '../lib/goal';
 import { seenAnn } from './News';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
 import { earn, loadPoints } from '../lib/points';
+import { useBuddy } from '../lib/buddy';
 import { confetti, eggTap, EGGS } from '../lib/fx';
 
 const shortTask = label => String(label || '')
@@ -94,7 +95,13 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
     startTest({ subjects: core, year: 'all', count: 120, difficulty: 'medium', mode: 'mock', time: 60 });
   }
   const [info, setInfo] = useState(null);
+  const buddy = useBuddy(uid);
+  const [entered, setEntered] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setEntered(false), 3600); return () => clearTimeout(t); }, []);
   const ti = targetInfo(profile, uid, cfg), lvl = myLevel(tests), wk = weeklyTests(tests);
+  const avgPct = tests.length ? tests.reduce((a,t)=>a+(t.total?t.score/t.total*100:0),0)/tests.length : null;
+  const buddyMood = entered ? 'proud' : today ? 'proud' : (streak > 0 && h >= 17) ? 'worried' : (avgPct !== null && avgPct < 50) ? 'wink' : 'happy';
+  const buddySay = entered ? 'Happy to see you!' : today ? 'Streak locked in' : (streak > 0 && h >= 17) ? 'Streak at risk!' : null;
   const lpTaskIdx = { current: 0 };
   const lpPlan = useLongPress(() => setInfo({ title: 'Plan for the Day', body: 'Three tasks, shuffled fresh every day. Tap one to tick it off.', rows: [['Done', (tasks.length - left) + ' of ' + tasks.length], ['Points', '+' + tasks.reduce((a, t) => a + (t.points || 10), 0) + ' Stride Points if you finish all three']] }));
   const lpTask = useLongPress(() => { const t = tasks[lpTaskIdx.current]; if (t) setInfo({ title: t.label, rows: [['Points', '+' + (t.points || 10) + ' Stride Points'], ['Status', t.done ? 'Done ✓' : 'Not done yet'], ...(t.subject ? [['Subject', t.subject]] : []), ...(t.topic ? [['Topic', t.topic]] : [])], body: 'Small daily reps beat one big cram. Tick it off when you finish.' }); });
@@ -112,7 +119,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <>
       <header className="top-header">
-        <div className="greet-wrap"><Mascot colour="orange" size={68} follow /><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
+        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} item={buddy.item} size={68} mood={buddyMood} follow interactive enter />{buddySay && <span className="buddy-say">{buddySay}</span>}</span><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
         <h1 className="greet-name" onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>{name}</h1></div></div>
         <div style={{display:'flex',gap:10}}>
           <button className="round-btn glass-btn" onClick={() => go('ai')} aria-label="AI tutor"><Sparkles size={20} /></button>
