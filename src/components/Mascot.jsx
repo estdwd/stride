@@ -15,6 +15,7 @@ export const COLOURS = {
   purple: ['#e3d3ff', '#a678f0', '#6d3fd4'],
   teal:   ['#b8f2e4', '#2ec4a6', '#0e8a73'],
   gold:   ['#fff0b3', '#f8cb4a', '#c98a00'],
+  red:    ['#ffb199', '#f43f1e', '#b91c1c'],
 };
 const GAZES = [[0, 0], [-4.6, 0], [4.6, 0], [0, -3.2], [-3.6, 2.4], [3.6, 2.4], [-4.2, -2], [4.2, -2], [0, 0]];
 const REACTIONS = ['wink', 'surprised', 'proud', 'happy'];
@@ -69,7 +70,7 @@ export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', f
   const [hi, mid, deep] = COLOURS[colour] || COLOURS.orange;
   const closed = blink || face === 'sleepy' || face === 'calm';
   const eyeY = closed ? 0.12 : face === 'surprised' ? 1.45 : 1;
-  const eyeR = face === 'surprised' ? 5.4 : 4.6;
+  const eyeR = face === 'surprised' ? 5.4 : face === 'angry' ? 3.6 : 4.6;
   const inner = (
     <svg viewBox="0 0 100 100" width={size} height={size}>
       <defs>
@@ -81,7 +82,7 @@ export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', f
       </defs>
       <circle cx="50" cy="52" r="46" fill={`url(#mg${id})`} />
       {(face === 'proud' || face === 'happy') && <g fill="#ff8a5c" opacity=".45"><ellipse cx="24" cy="57" rx="7" ry="4.4" /><ellipse cx="76" cy="57" rx="7" ry="4.4" /></g>}
-      {face === 'worried' && <g stroke="#141414" strokeWidth="3.2" strokeLinecap="round" fill="none"><path d="M28 33 l13 5" /><path d="M72 33 l-13 5" /></g>}
+      {(face === 'worried' || face === 'angry') && <g stroke="#141414" strokeWidth="3.2" strokeLinecap="round" fill="none"><path d="M28 33 l13 5" /><path d="M72 33 l-13 5" /></g>}
       <g className="mascot-eyes" style={{ transform: `translate(${gaze[0]}px, ${gaze[1]}px)` }}>
         {face === 'wink' || face === 'proud'
           ? <path d="M29 45 q6 -6 12 0" stroke="#141414" strokeWidth="3.4" strokeLinecap="round" fill="none" />
@@ -96,6 +97,7 @@ export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', f
       {face === 'proud' && <path d="M41 60 q9 9 18 0" stroke="#141414" strokeWidth="3.6" strokeLinecap="round" fill="none" />}
       {(face === 'happy' || face === 'wink') && <path d="M43 61 q7 6 14 0" stroke="#141414" strokeWidth="3.4" strokeLinecap="round" fill="none" />}
       {(face === 'plain' || face === 'calm') && <path d="M45.5 62 q4.5 4 9 0" stroke="#141414" strokeWidth="3.2" strokeLinecap="round" fill="none" />}
+      {face === 'angry' && <path d="M41 66 q9 -7 18 0" stroke="#141414" strokeWidth="4" strokeLinecap="round" fill="none" />}
       {face === 'sleepy' && <text x="76" y="26" fontSize="13" fontWeight="700" fill="#141414" opacity=".55">z</text>}
     </svg>
   );

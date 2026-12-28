@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { streamChat } from '../lib/gemini';
 import { loadChats, saveChats, newChat } from '../lib/chats';
 import Md from './Md';
+import Mascot from './Mascot';
+import { useBuddy } from '../lib/buddy';
 import { Portal } from '../ui';
 
 const LIMIT = 15;
@@ -15,7 +17,7 @@ const ago = t => {
 };
 
 export default function AIChat({ user, premium, subjects, online, onUpgrade, toast }) {
-  const uid = user.id;
+  const uid = user.id; const buddy = useBuddy(uid);
   const [chats, setChats] = useState(() => loadChats(uid));
   const [activeId, setActiveId] = useState(null);          // null = a fresh, empty chat
   const [input, setInput] = useState('');
@@ -129,7 +131,8 @@ export default function AIChat({ user, premium, subjects, online, onUpgrade, toa
   return (
     <div className="ai">
       <header className="ai-head">
-        <div style={{ minWidth: 0 }}>
+        <Mascot colour={buddy.colour} size={56} mood={busy ? 'surprised' : 'happy'} follow interactive enter />
+        <div style={{ minWidth: 0, flex: 1 }}>
           <p className="eyebrow">Premium</p>
           <h1 className="greet-name">AI tutor</h1>
           <p className="greet-sub">{!premium ? 'Premium feature' : out ? 'Limit reached for today' : left == null ? LIMIT + ' questions a day' : left + ' of ' + LIMIT + ' left today'}</p>
@@ -153,7 +156,7 @@ export default function AIChat({ user, premium, subjects, online, onUpgrade, toa
           <div className="ai-scroll" ref={scrollRef} onScroll={onScroll}>
             {!msgs.length && !busy && (
               <div className="ai-intro">
-                <span className="ai-mark"><Sparkles size={22} /></span>
+                <Mascot colour={buddy.colour} size={84} mood="proud" follow interactive enter />
                 <h2>What are we studying?</h2>
                 <p>Ask for an explanation, check your working, get quizzed, or plan your week.</p>
                 <div className="ai-chips">{chips.map(c => <button key={c} className="ai-chip" onClick={() => send(c)} disabled={!online}>{c}</button>)}</div>
@@ -161,7 +164,7 @@ export default function AIChat({ user, premium, subjects, online, onUpgrade, toa
             )}
             {msgs.map((m, i) => (
               <div key={i} className={'ai-row ' + m.role}>
-                {m.role === 'assistant' && <span className="ai-av">S</span>}
+                {m.role === 'assistant' && <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} size={34} mood="happy" /></span>}
                 <div className="ai-col">
                   <div className={'ai-b ' + m.role}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
                   {m.role === 'assistant' && (
@@ -176,7 +179,7 @@ export default function AIChat({ user, premium, subjects, online, onUpgrade, toa
             ))}
             {busy && (
               <div className="ai-row assistant">
-                <span className="ai-av">S</span>
+                <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} size={34} mood="happy" /></span>
                 <div className="ai-col">
                   <div className="ai-b assistant">{stream ? <><Md text={stream} /><span className="caret" /></> : <span className="ai-typing" aria-label="Tutor is thinking"><i /><i /><i /></span>}</div>
                   {!stream && <span className="ai-note">Thinking…</span>}

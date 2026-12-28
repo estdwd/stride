@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Home, LayoutGrid, BookOpen, Plus, Megaphone, BarChart2, User } from '../icons';
 import LiquidGlass from './LiquidGlass';
+import Mascot from './Mascot';
 
 /* Finance-app style dock (reference screenshot), Stride's own icons:
    a solid pill holding every destination, the active one expanding into a white
@@ -21,6 +22,13 @@ export default function Dock({ page, onNav, onAction }) {
   const glassState = useRef({ x: 0, w: 96, press: 0 }), glassWake = useRef(null);
   const S = useRef({ x: 0, w: 96, vx: 0, vw: 0, press: 0, pv: 0, drag: false, raf: 0, last: 0, near: -1, id: null, until: 0, eff: -1 }).current;
   const [preview, setPreview] = useState(-1);              // item under the finger while dragging
+  const [holding, setHolding] = useState(false), [angry, setAngry] = useState(false);
+  const holdTimer = useRef(0), angryTimer = useRef(0), suppressPlus = useRef(false);
+  const plusDown = () => { setHolding(true); clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => { setHolding(false); setAngry(true); suppressPlus.current = true;
+      try { navigator.vibrate && navigator.vibrate([60,40,90]); } catch {}
+      clearTimeout(angryTimer.current); angryTimer.current = setTimeout(() => setAngry(false), 2600); }, 6000); };
+  const plusUp = () => { setHolding(false); clearTimeout(holdTimer.current); };
 
   const pageIdx = ITEMS.findIndex(i => i.id === page);
   const effIdx = preview >= 0 ? preview : pageIdx;         // expanded item: finger first, then the page
@@ -143,9 +151,14 @@ export default function Dock({ page, onNav, onAction }) {
           ))}
         </div>
       </div>
-      <button type="button" className="dock-plus" aria-label="Start practice" onClick={onAction}>
+      <button type="button" className={'dock-plus' + (holding ? ' holding' : '')} aria-label="Start practice"
+        onPointerDown={plusDown} onPointerUp={plusUp} onPointerLeave={plusUp} onPointerCancel={plusUp}
+        onContextMenu={e => e.preventDefault()}
+        onClick={() => { if (suppressPlus.current) { suppressPlus.current = false; return; } onAction(); }}>
+        <span className="plus-ring" aria-hidden="true" />
         <Plus size={27} strokeWidth={2.4} />
       </button>
+      {angry && <div className="angry-buddy" role="img" aria-label="Angry Stride Buddy"><Mascot colour="red" size={230} mood="angry" /><span className="angry-say">HEY! 😤</span></div>}
     </nav>
   );
 }
