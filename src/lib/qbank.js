@@ -104,3 +104,9 @@ export async function explanationsLocal(ids) {
   all.forEach(q => { if (want.has(String(q.id)) && q.explanation) out[String(q.id)] = q.explanation; });
   return out;
 }
+
+export async function helpLocal(id) {
+  const all = await bank();
+  const q = all.find(x => String(x.id) === String(id));
+  return q ? { answer: q.answer || q.correct || null, explanation: q.explanation || '' } : null;
+}
