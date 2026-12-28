@@ -474,3 +474,26 @@ html[data-theme="dark"] .login3-email-btn{background:#f4f4f5!important;color:#12
 .login3.compact .login3-hero{padding-top:22px}
 .login3.compact .login3-scene{height:92px;min-height:92px}
 .login3.compact .login3-blob{scale:.34}
+
+/* v17.22 mascot guys */
+.mascot{display:inline-block;flex:none;line-height:0;transform-origin:50% 92%;animation:mascotBob 3.6s ease-in-out infinite;pointer-events:none}
+.mascot svg{display:block;overflow:visible}
+.mascot-eyes{transition:transform .45s cubic-bezier(.34,1.4,.64,1)}
+@keyframes mascotBob{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-4%) scale(.99,1.015)}55%{transform:translateY(0) scale(1.02,.97)}75%{transform:translateY(-2%) scale(1,1.005)}}
+.greet-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+.card .mascot-peek{position:absolute;right:-6px;top:-10px;z-index:1}
+.card{position:relative}
+.home-notes{position:relative;overflow:hidden}
+.home-notes .mascot-peek{position:absolute;right:44px;top:50%;translate:0 -50%}
+.lb-empty{flex-direction:row;align-items:center;gap:14px}
+.lb-empty .lb-txt{display:flex;flex-direction:column;gap:3px}
+.empty .mascot{margin:0 auto 10px}
+.login3-scene .mascot{position:absolute}
+.login3-scene .mascot.m1{left:2%;top:8%}
+.login3-scene .mascot.m2{left:38%;top:-4%}
+.login3-scene .mascot.m3{right:2%;top:12%}
+.login3-scene .mascot.m4{left:16%;bottom:16%}
+.login3-scene .mascot.m5{right:14%;bottom:14%}
+.egg-mascot{display:flex;justify-content:center;margin:4px 0 10px}
+.offline-pill .mascot{vertical-align:-6px;margin-right:6px}
+@media (prefers-reduced-motion:reduce){.mascot{animation:none}.mascot-eyes{transition:none}}

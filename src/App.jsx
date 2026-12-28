@@ -10,6 +10,7 @@ import { loadPush, osLink, scheduleReminder, armPeriodicReminder, showNote, noti
 import { UI } from './ui';
 import GlowBg from './components/GlowBg';
 import Dock from './components/Dock';
+import Mascot from './components/Mascot';
 import AIChat from './components/AIChat';
 import { SubjectPicker, GoalPicker } from './components/Pickers';
 import Login from './pages/Login';
@@ -188,7 +189,7 @@ function Shell({ user, online, onLogout }) {
     <UI.Provider value={ui}>
       <div className="app">
         <GlowBg pageIndex={Math.max(0, ORDER.indexOf(page))} />
-        {!online && <div className="offline-pill" role="status">Offline · showing saved data</div>}
+        {!online && <div className="offline-pill" role="status"><Mascot colour="blue" size={22} mood="sleepy" />Offline · showing saved data</div>}
         <main ref={scroller} className={'scroll' + (page === 'ai' ? ' ai-mode' : '')}>
           {page !== 'ai' && <div className="page page-enter" key={page} data-page={page}>{body}</div>}
           {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} /></div>}
