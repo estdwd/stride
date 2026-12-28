@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { extraQuestions } from './extraQuestions';
+const merged=rows=>[...rows,...extraQuestions()];
 
 /* Question bank cache: the full 8,800-question bank downloads ONCE into
    IndexedDB, then Practice, Simulator, explanations and Admin all read
@@ -45,8 +47,8 @@ async function download() {
   }
   await put(KEY, rows);
   await put(META, { count: rows.length, checked: Date.now() });
-  MEM = rows;
-  return rows;
+  MEM = merged(rows);
+  return MEM;
 }
 
 export async function bank(force = false) {
@@ -56,7 +58,7 @@ export async function bank(force = false) {
     if (!force) {
       const cached = await get(KEY);
       if (cached && cached.length) {
-        MEM = cached;
+        MEM = merged(cached);
         // once-a-day cheap count check in the background; re-download only if changed
         const meta = await get(META);
         if (!meta || Date.now() - meta.checked > 86400000) {
@@ -66,7 +68,7 @@ export async function bank(force = false) {
             else put(META, { count, checked: Date.now() });
           }, () => {});
         }
-        return cached;
+        return MEM;
       }
     }
     return download();

@@ -1,4 +1,4 @@
-/* Stride auto-content: 1000 daily plans, 500 weekly challenges, 3000 dumb notes.
+/* Stride auto-content: 1000 daily plans, 500 weekly challenges, 6000 dumb notes.
    Generated deterministically from topic banks below — same for everyone, rotates
    by date, no admin action needed. Admin-set plans/challenges/notes still merge in. */
 
@@ -193,6 +193,21 @@ Commerce: [
 ['Entrepreneurship','Starting business, bearing risk for profit.','Entrepreneur reward?','Profit.']]
 };
 
+/* v17.20 extra topic cores */
+const BANK2={
+English:[['Modal verbs','Can, must, should show ability, duty, advice. "You must rest" = duty.','"You ___ submit today" (must/might) for duty','must'],['Passive voice','Object becomes subject: "The book was read by Ada."','Passive of "Ada wrote it"','It was written by Ada.'],['Relative clauses','Who for people, which for things, that for both.','"The man ___ called" (who/which)','who'],['Vocabulary in context','Guess word meaning from surrounding sentence clues.','Best clue for unknown word?','Context around it.']],
+Mathematics:[['Linear equations','Balance both sides: do same thing to left and right.','Solve 2x+4=10','x=3.'],['Bearings','Measured clockwise from North, three figures: 045°.','Bearing of east?','090°.'],['Matrices','Add matching positions. Multiply rows by columns.','Order of 2 rows 3 cols?','2 by 3.'],['Variation','Direct: y=kx. Inverse: y=k/x.','y varies inversely as x means?','y = k/x.']],
+Physics:[['Refraction index','n = sin i / sin r = speed in vacuum / speed in medium.','n for glass about?','1.5.'],['Electric field','Region where charge feels force. E=F/q.','Unit of electric field?','N/C or V/m.'],['Simple harmonic','Acceleration proportional to displacement, toward centre.','Pendulum period depends on?','Length and g.'],['Semiconductors','Conductivity between conductor and insulator; doping helps.','Example semiconductor?','Silicon.']],
+Chemistry:[['Titration','Known concentration finds unknown using indicator end point.','End point shown by?','Indicator colour change.'],['Electrochemical series','More reactive metal displaces less reactive from salt.','Zinc in copper sulfate?','Zinc displaces copper.'],['Polymers','Long chains of monomers. Polythene from ethene.','Monomer of polythene?','Ethene.'],['Acid rain','SO2 and NOx dissolve in rain forming acids.','Gas causing acid rain?','Sulfur dioxide.']],
+Biology:[['DNA','Double helix; A-T, C-G base pairing.','Base pairing with adenine?','Thymine.'],['Immunity','Antibodies fight antigens; memory cells respond faster next time.','Cells making antibodies?','B lymphocytes.'],['Plant hormones','Auxin causes bending toward light.','Phototropism hormone?','Auxin.'],['Blood groups','A, B, AB, O. O is universal donor.','Universal donor?','Group O.']],
+Literature:[['Alliteration','Same starting sound repeated: "silent snakes".','Device in "big brown bear"?','Alliteration.'],['Foreshadowing','Hint of what will happen later.','Foreshadowing purpose?','Build expectation.'],['Satire','Mocking society to expose faults.','Satire aims to?','Criticise through humour.'],['Elegy','Poem mourning the dead.','Elegy tone?','Sorrowful.']],
+Government:[['Judicial review','Courts can declare government action unconstitutional.','Judicial review protects?','Constitution supremacy.'],['Bicameralism','Two legislative houses: Senate and House of Reps.','Nigeria legislature is?','Bicameral.'],['Decentralisation','Power spread to lower levels.','Devolution means?','Power transferred to regions.'],['Electoral malpractice','Rigging, vote buying, ballot stuffing.','Vote buying is?','Electoral malpractice.']],
+'CRS/IRS':[['Beatitudes','Blessings in Sermon on Mount for humble, merciful, pure.','Blessed are the pure in heart promise?','They shall see God.'],['Holy Spirit gifts','Wisdom, knowledge, faith, healing, prophecy.','Gift at Pentecost sign?','Tongues of fire / languages.'],['Sadaqah','Voluntary charity beyond zakat.','Sadaqah differs from zakat how?','Voluntary, any amount.'],['Prophet character','Honesty (Al-Amin), mercy, patience.','Al-Amin means?','The trustworthy.']],
+Economics:[['Opportunity cost','Next best alternative forgone.','Choosing school over job cost?','Forgone earnings.'],['Scale economies','Bigger production lowers average cost.','Bulk buying is which economy?','Purchasing economy.'],['Exchange rate','Price of one currency in another.','Naira depreciation effect?','Imports costlier.'],['Tax types','Direct tax on income; indirect on spending (VAT).','VAT is?','Indirect tax.']],
+Accounting:[['Depreciation reducing balance','Fixed % of book value each year.','Reducing balance charge over time?','Decreases yearly.'],['Shares issue','Ordinary shares ownership; preference fixed dividend.','Preference dividend?','Fixed rate.'],['Cash flow','Operating, investing, financing activities.','Buying machine is?','Investing outflow.'],['Goodwill','Value of reputation above net assets.','Goodwill arises on?','Purchase of business.']],
+Commerce:[['Stock exchange','Market for shares and securities.','Nigeria stock market regulator?','SEC.'],['Trade associations','Protect members interests, e.g. MAN.','Chamber of commerce role?','Promote trade.'],['Price mechanism','Demand and supply set price in free market.','Price rises when demand?','Exceeds supply.'],['Business finance','Shares, loans, retained profit, overdraft.','Short-term finance example?','Bank overdraft.']]};
+Object.keys(BANK2).forEach(k=>{BANK[k]=[...BANK[k],...BANK2[k]]});
+
 const ANGLES = [
 ['in one minute','Say it in one breath, then one example. If you can teach it, you know it.'],
 ['the exam trap','JAMB loves the small twist. Read every word before you pick.'],
@@ -211,7 +226,8 @@ const ANGLES = [
 ['morning boost','Fresh brain, hard topic first, easy wins after.'],
 ['check yourself','After answering, ask: does this make sense? Units, size, meaning.'],
 ['keyword hunt','Underline the keyword in the question. It tells you the topic.'],
-['no-panic version','Breathe. You have seen this before. Start from what you know.']];
+['no-panic version','Breathe. You have seen this before. Start from what you know.'],
+['diagram it','Draw it. A rough sketch beats a blank stare.'],['units check','Units must match. Wrong unit, wrong answer.'],['two-option duel','Down to two? Find the one word that separates them.'],['reverse engineer','Work backwards from options to question.'],['story version','Turn it into a tiny story with names and places.'],['colour code','Highlight givens, circle what is asked.'],['formula family','Group formulas that travel together.'],['error diary','Write your mistake once, never pay for it twice.'],['60-second teach','Teach it in 60 seconds or reread.'],['examiner mind','What mark is the examiner hiding here?'],['Nigerian example','Use market, fuel, school examples to anchor it.'],['final-five','Last five minutes: check, do not change without reason.']];
 
 const rng = seed => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -219,10 +235,10 @@ export const daySeed = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), 
 function shuffled(arr, seed) { const a = [...arr], r = rng(seed); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 export const SUBJECTS11 = Object.keys(BANK);
-const TOPICS = SUBJECTS11.flatMap(sub => BANK[sub].map(([topic, simple, q, a]) => ({ subject: sub, topic, simple, q, a })));
+export const TOPICS = SUBJECTS11.flatMap(sub => BANK[sub].map(([topic, simple, q, a]) => ({ subject: sub, topic, simple, q, a })));
 
-/* ---- 3000 notes (5 shown per day, each one long) ---- */
-export const NOTES = Array.from({ length: 3000 }, (_, i) => {
+/* ---- 6000 notes (5 shown per day, each one long) ---- */
+export const NOTES = Array.from({ length: 6000 }, (_, i) => {
   const t = TOPICS[i % TOPICS.length], [angle, tip] = ANGLES[Math.floor(i / TOPICS.length) % ANGLES.length];
   return { id: 'auto-note-' + i, subject: t.subject, topic: t.topic, title: t.topic + ' — ' + angle, tip, simple: t.simple, question: t.q, answer: t.a };
 });
