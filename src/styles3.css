@@ -559,3 +559,26 @@ html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0
 .q-card{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.angry-buddy,.angry-buddy .mascot,.dock-plus.holding .plus-ring{animation-duration:.01s}}
 .help-sheet .ghost-btn{background:transparent!important;color:var(--text);border:1px solid var(--line)}
+
+/* ===== v17.27 smooth motion: animation-graph curves, gentle press, no shake ===== */
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.22,1.12,.36,1);--ease-inout:cubic-bezier(.65,0,.35,1)}
+.page{animation:fadeUp .42s var(--ease) both}
+.page-enter{animation:riseIn .42s var(--ease) both}
+.stagger>*{animation:riseIn .5s var(--ease) both}
+.sheet{animation:sheetUp .46s var(--ease)}
+.modal-card{animation:sheetUp .46s var(--ease)}
+.sheet-wrap,.modal-back{animation:scrim .32s var(--ease-inout) both}
+.card,.panel,.start-btn,.rc-go,.google-btn,.login2-btn,.login-shot-btn,.home-mini,.hc-card{transition:transform .22s var(--ease),opacity .2s var(--ease-inout)}
+.card:active,.start-btn:active,.rc-go:active,.google-btn:active,.login2-btn:active,.login-shot-btn:active{transform:scale(.986)}
+.home-mini:active,.hc-card:active{transform:scale(.99)}
+.round-btn:active,.send:active,.dock-plus:active{transform:scale(.95)}
+.ai-chip:active,.sp-chip:active,.subject:active{transform:scale(.97)}
+.login-back-btn{transition:transform .22s var(--ease),background .2s}
+.login-back-btn:active{transform:scale(.97)}
+/* angry buddy: smooth slide in, hold, smooth slide out. No shake. */
+.angry-buddy{animation:angryIn 2.9s var(--ease-inout) both}
+.angry-buddy .mascot{animation:none}
+@keyframes angryIn{0%{transform:translateX(118%)}22%{transform:translateX(0)}78%{transform:translateX(0)}100%{transform:translateX(122%)}}
+.intro img{animation:introIn .8s var(--ease) both}
+@keyframes introIn{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.page,.page-enter,.stagger>*,.sheet,.modal-card,.angry-buddy,.intro img{animation:none!important}}
