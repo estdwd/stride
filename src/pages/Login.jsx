@@ -112,7 +112,6 @@ export default function Login() {
         {view==='landing' && !recovery && <div className="login2-form login3-landing">
           <p className="login3-start">Sign in to get started</p>
           {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
-          <button type="button" className="login2-google login3-google" disabled={busy} onClick={google}>{G} Sign in with Google</button>
           <button type="button" className="login2-btn login3-email-btn" onClick={()=>{setView('email');setTab('signin');setMsg(null)}}>Continue with email</button>
         <p className="login2-switch">New here? <button type="button" onClick={()=>{setView('email');setTab('signup');setStep(1);setMsg(null)}}>Create account</button></p>
         </div>}
