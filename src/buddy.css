@@ -57,3 +57,17 @@ html[data-theme="dark"] .login-email .login3-panel :is(.login2-input:focus,.logi
 .login2-help{margin:0 4px;font-size:.88rem;line-height:1.5;color:var(--muted);text-align:center}
 .login2-links button{min-height:40px}
 .login2-switch button{min-height:40px;padding:4px 6px}
+
+.buddy-sec{margin:18px 2px 10px;font-size:.95rem;display:flex;align-items:center;gap:8px}
+.buddy-items{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}
+.buddy-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 8px;border-radius:18px;background:rgb(var(--fg)/.05);transition:transform .25s var(--spring)}
+.buddy-item:active{transform:scale(.96)}
+.buddy-item.on{outline:3px solid var(--accent);outline-offset:-3px}
+.buddy-item.locked{opacity:.75}
+.buddy-item small{font-size:.72rem;color:var(--muted);text-align:center}
+.buddy-item.on small{color:var(--text);font-weight:600}
+.buddy-lock{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff}
+.dev-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;padding:10px;border-radius:16px;background:rgb(var(--fg)/.07)}
+.dev-bar b{width:100%;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
+.dev-bar button{padding:8px 12px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:.85rem}
+.dev-ans{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgb(var(--fg)/.07);line-height:1.5}

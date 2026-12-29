@@ -17,7 +17,7 @@ import Login from './pages/Login';
 import Home from './pages/Home';
 import Practice from './pages/Practice';
 import Notes from './pages/Notes';
-import News from './pages/News';
+import News, { seenAnn } from './pages/News';
 import Stats from './pages/Stats';
 import Profile from './pages/Profile';
 import Upgrade from './pages/Upgrade';
@@ -140,7 +140,8 @@ function Shell({ user, online, onLogout }) {
   ctx.current = { user, profile };
   const toast = useCallback(m => { setMsg(m); clearTimeout(tt.current); tt.current = setTimeout(() => setMsg(''), 2300); }, []);
   const subjects = useMemo(() => mySubjects(profile, user, available), [profile, user, available]);
-  const mood = useBuddyState(profile, tests);
+  const chFail = (() => { const c = (dyn.challenges || []).find(x => x.type === 'weekly'); return !!(c && c.expires_at && new Date(c.expires_at) < new Date() && tests.filter(x => Date.now() - new Date(x.date || x.created_at || 0) < 7 * 864e5).length < (c.target || 1)); })();
+  const mood = useBuddyState(profile, tests, { challengeFailed: chFail });
   const go = useCallback(p => { setPage(p); if (scroller.current) scroller.current.scrollTop = 0; }, []);
   useEffect(() => { if (page === 'ai') setAiSeen(true); }, [page]);
   useEffect(()=>{const seq=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];let i=0;
@@ -232,10 +233,10 @@ function Shell({ user, online, onLogout }) {
           {page !== 'ai' && <div className="page page-enter" key={page} data-page={page}>{body}</div>}
           {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat mood={mood.mood} user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} /></div>}
         </main>
-        {!testCfg && !admin && !sim && <><InstallPrompt /><Dock page={page} onNav={go} onAction={() => go('practice')} /></>}
+        {!testCfg && !admin && !sim && <><InstallPrompt /><Dock page={page} onNav={go} onAction={() => go('practice')} unread={(dyn.announcements || []).some(a => !seenAnn().includes(a.id))} /></>}
         {admin && <Admin me={user} onClose={() => setAdmin(false)} toast={toast} />}
         {vig > 0 && <div className="streak-vignette" key={vig} aria-hidden="true" />}
-        {testCfg && <Test key={testCfg.sid} cfg={testCfg} user={user} subjects={subjects} target={(targetInfo(profile, user.id, cfg) || {}).score || +lsGet('stride_target', '0') || 0}
+        {testCfg && <Test key={testCfg.sid} cfg={testCfg} user={user} profile={profile} subjects={subjects} target={(targetInfo(profile, user.id, cfg) || {}).score || +lsGet('stride_target', '0') || 0}
           onExit={exitTest} onStreak={s => patchProfile({ streak_count: s.n, last_login_date: s.last_login_date })} toast={toast} />}
         {sim && <Simulator user={user} profile={profile} subjects={subjects} premium={premium} onUpgrade={() => setUpg(true)} toast={toast} onExit={refreshNow => { setSim(false); if (refreshNow) refresh(true); }} />}
         {upg && <Upgrade user={user} access={access} setAccess={setAccess} reload={reloadAccess} onClose={() => setUpg(false)} toast={toast} />}

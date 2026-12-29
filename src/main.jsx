@@ -7,6 +7,7 @@ import './glass.css';   // frosted glass for pop-ups only (the dock keeps its ow
 import './round.css';   // v17.26 softer corners across the app
 import './buddy.css';   // Stride Buddy: Home bubble, Buddy sheet, sign-in buddy
 import './responsive.css';   // phone, tablet, laptop and large screens
+import './home.css';   // Home page: phone layout first, then a two-column desktop layout
 import { initTheme } from './lib/theme';
 import App from './App';
 
