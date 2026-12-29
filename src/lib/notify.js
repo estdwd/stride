@@ -55,17 +55,24 @@ export function smartVariant(profile, d = new Date()) { const h=d.getHours(), st
   if (h<10) return PUSH_VARIANTS[16]; if (h>=20) return PUSH_VARIANTS[17];
   return variantFor(d); }
 export function scheduleReminder(profile, cfg) {
-  if (!notifOn() || profile.last_login_date === ymd(new Date())) return 0;
-  const rh = cfg.cfg_remind_hour, hr = (rh === undefined || rh === '' || isNaN(+rh)) ? 19 : Math.min(23, Math.max(0, +rh));
-  const t = new Date(); t.setHours(hr, 0, 0, 0);
-  let ms = t - Date.now();
-  // Reminder hour already passed: nudge once today (guarded), not on every app open.
-  if (ms < 0) { if (lsGet('stride_remind_day') === ymd(new Date())) return 0; ms = 60 * 1000; }
-  return setTimeout(() => {
-    if (profile.last_login_date === ymd(new Date()) || lsGet('stride_remind_day') === ymd(new Date())) return;
-    lsSet('stride_remind_day', ymd(new Date()));
-    const v = smartVariant(profile); showNote(cfg.cfg_remind_title || v[0], cfg.cfg_remind_text || v[1], 'streak');
-  }, ms);
+  if (!notifOn()) return 0;
+  const FOUR_H = 4 * 3600 * 1000;
+  const tick = () => {
+    const h = new Date().getHours();
+    if (h >= 7 && h < 22) {   // quiet at night
+      const slot = ymd(new Date()) + '-' + Math.floor(h / 4);
+      if (lsGet('stride_remind_slot') !== slot) {
+        lsSet('stride_remind_slot', slot);
+        const v = smartVariant(profile);
+        showNote(cfg.cfg_remind_title || v[0], cfg.cfg_remind_text || v[1], 'stride-4h');
+      }
+    }
+    timer = setTimeout(tick, FOUR_H);
+  };
+  let timer = setTimeout(tick, FOUR_H);
+  // also arm native bridge if present (APK)
+  try { if (window.StrideNative && window.StrideNative.scheduleReminder) window.StrideNative.scheduleReminder(4); } catch {}
+  return timer;
 }
 /* Best-effort background reminder where the browser supports Periodic Background Sync
    (installed PWA on Chrome/Android). The service worker shows the streak note. */
@@ -76,7 +83,7 @@ export async function armPeriodicReminder() {
     if (!('periodicSync' in reg)) return;
     const st = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => null);
     if (st && st.state !== 'granted') return;
-    await reg.periodicSync.register('stride-daily-reminder', { minInterval: 12 * 3600 * 1000 });
+    await reg.periodicSync.register('stride-4h-reminder', { minInterval: 4 * 3600 * 1000 });
   } catch {}
 }
 export async function toggleNotifications() {

@@ -18,10 +18,10 @@ const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} 
    mw mouth width · my height · ma/mb left/right curve (+smile, -frown) · mo how open · ck cheeks · tr tear · g eye symbol */
 const f = o => ({ oL: 1, oR: 1, r: 4.6, aL: 0, aR: 0, br: 0, ba: 0, by: 0, mw: 7, my: 61, ma: 4, mb: 4, mo: 0, ck: 0, tr: 0, g: null, ...o });
 export const FACES = {
-  happy: f({ ck: .45 }),
+  happy: f({ ck: .6 }),
   plain: f({ mw: 4.5, my: 62, ma: 2.7, mb: 2.7 }),
   calm: f({ oL: .12, oR: .12, mw: 4.5, my: 62, ma: 2.7, mb: 2.7 }),
-  proud: f({ aL: 1, aR: 1, mw: 9, my: 60, ma: 6, mb: 6, ck: .45 }),
+  proud: f({ aL: 1, aR: 1, mw: 9, my: 60, ma: 6, mb: 6, ck: .6 }),
   hype: f({ r: 5.1, oL: 1.1, oR: 1.1, mw: 10, my: 58, ma: 5, mb: 5, mo: 4.2, ck: .5 }),
   wink: f({ aL: 1, ck: .45 }),
   focus: f({ br: 1, ba: .55, by: -1, mw: 6, ma: 1.6, mb: 4 }),
@@ -83,7 +83,7 @@ const MOVES = {
   /* v17.27: gentle amplitudes, long smooth curves. No shake, no big jumps, no flips. */
   enter:   { ms: 950, from: false, ease: 'cubic-bezier(.22,1,.36,1)', k: [[T(0, 10, .94, .97, -1.5)], [T(0, -3, 1.01, 1.005, .8), .55], [REST]], fade: true },
   soft:    { ms: 520, from: false, k: [[T(0, 3, .97, .97)], [T(0, -1.5, 1.01, 1.005), .6], [REST]] },
-  hop:     { ms: 720, k: [[T(0, 1.5, 1.05, .95), .22], [T(0, -11, .98, 1.04), .52], [T(0, 1, 1.04, .97), .8], [REST]] },
+  hop:     { ms: 820, k: [[T(0, 1.2, 1.04, .96), .22], [T(0, -8, .985, 1.03), .52], [T(0, .8, 1.03, .98), .8], [REST]] },
   bonk:    { ms: 620, k: [[T(0, 0, 1.12, .82), .3], [T(0, -3, .97, 1.05), .62], [REST]] },
   boop:    { ms: 760, k: [[T(0, -18, .96, 1.06), .42], [T(0, 0, 1.07, .92), .72], [REST]] },
   tipR:    { ms: 820, k: [[T(4, 0, .98, 1.01, 7), .35], [T(-2, 0, 1.01, .995, -3.5), .68], [REST]] },
@@ -96,7 +96,7 @@ const MOVES = {
   bopL:    { ms: 560, k: [[T(0, 2, 1.05, .94, 0), .32], [T(0, -4.5, .99, 1.03, -2), .66], [REST]] },
   dizzy:   { ms: 2000, k: [[T(3, 0, 1, 1, 6), .25], [T(-3.5, .5, 1, 1, -6), .55], [T(1.5, 0, 1, 1, 2.5), .82], [REST]] },
   mad:     { ms: 1600, k: [[T(0, 1.5, 1.06, .94), .18], [T(-1.5, 0, 1.03, 1.03, -1.5), .45], [T(1.5, 0, 1.03, 1.03, 1.5), .72], [REST]] },
-  yay:     { ms: 1400, k: [[T(0, 2, 1.06, .93), .16], [T(0, -17, .97, 1.05, -4), .4], [T(0, 1, 1.05, .95), .62], [T(0, -11, .98, 1.03, 4), .82], [REST]] },
+  yay:     { ms: 1400, k: [[T(0, 2, 1.06, .93), .16], [T(0, -12, .98, 1.04, -3), .4], [T(0, 1, 1.05, .95), .62], [T(0, -8, .985, 1.02, 3), .82], [REST]] },
   slump:   { ms: 1800, ease: 'cubic-bezier(.4,0,.3,1)', k: [[T(0, 0, 1.06, .92), .4], [T(-.5, 0, 1.07, .91, -1.5), .7], [REST]] },
   tilt:    { ms: 2100, k: [[T(1, 0, 1, 1, 5), .3], [T(1, 0, 1, 1, 5), .72], [REST]] },
   sway:    { ms: 2600, k: [[T(-2, 0, 1, 1, -3), .28], [T(2, 0, 1, 1, 3), .58], [REST]] },
@@ -115,6 +115,7 @@ const IDLE = {
   worried: [['shiver'], [null, null, [7, -4]], ['tilt', null, [-7, 2]], ['sigh', 'sad']],
   panic: [['shiver'], ['jiggle'], [null, null, [8, -4]], ['shiver', 'surprised']],
   sad: [['sigh'], ['sigh', 'cry'], [null, null, [-5, 5]], ['tilt', null, [0, 6]]],
+  cry: [['sigh'], [null, null, [-4, 6]], ['sigh']],
   sleepy: [['nodoff'], ['stretch', 'yawn']],
   calm: [['sway'], ['sigh']],
   plain: [['tilt', null, [7, -2]], ['hop', 'happy'], [null, 'wink'], ['stretch', 'yawn'], [null, null, [-8, 3]]],
@@ -174,10 +175,10 @@ export class Buddy {
     if (this.bob && this.bob.playState === 'paused') { this.bob.play(); return; }
     if (this.bob && this.bob.playState === 'running') return;
     if (this.covered()) return this.refresh();
-    const m = this.mood, low = m === 'sad' || m === 'sleepy' || m === 'calm', up = m === 'hype' || m === 'panic', h = low ? 1.5 : up ? 4 : 3;
+    const m = this.mood, low = m === 'sad' || m === 'cry' || m === 'sleepy' || m === 'calm', up = m === 'hype' || m === 'panic', h = low ? 1.2 : up ? 3 : 2.2;
     this.bob = this.p.float.animate([
       { transform: 'none' }, { transform: `translateY(${-h}px) scale(.994,1.008) rotate(-.5deg)`, offset: .28 }, { transform: `translateY(1px) scale(1.01,${low ? .978 : .986}) rotate(.35deg)`, offset: .52 },
-      { transform: `translateY(${-h * .55}px) scale(.998,1.004) rotate(-.25deg)`, offset: .74 }, { transform: 'none' }], { duration: low ? 5200 : up ? 3000 : 4000, easing: 'ease-in-out' });
+      { transform: `translateY(${-h * .55}px) scale(.998,1.004) rotate(-.25deg)`, offset: .74 }, { transform: 'none' }], { duration: low ? 5600 : up ? 3400 : 4400, easing: 'ease-in-out' });
     this.bob.onfinish = () => { this.bob = null; this.loop(); };
   }
   later(k, fn, ms) { clearTimeout(this.t[k]); this.t[k] = setTimeout(() => { delete this.t[k]; fn(); }, ms); }
@@ -190,7 +191,7 @@ export class Buddy {
         const [mv, face, gaze] = pick(IDLE[this.mood] || IDLE.happy);
         if (gaze) this.gaze(gaze[0], gaze[1], 1700); else if (Math.random() < .5) this.gaze(rnd(-6, 6), rnd(-3, 4), 1500);
         if (face) this.face(face, 1700); if (mv) this.move(mv);
-        if (face === 'cry' || this.mood === 'panic') this.spawn('drop', 1);
+        if (face === 'cry' || this.mood === 'cry' || this.mood === 'panic') this.spawn('drop', 2);
       }
       this.fidgetLater(rnd(5000, 9500));
     }, ms);
@@ -223,12 +224,12 @@ export class Buddy {
       V[k] = (V[k] || 0) + ((t[k] - P[k]) * K - (V[k] || 0) * C) * dt; P[k] += V[k] * dt;
       if (Math.abs(t[k] - P[k]) > .004 || Math.abs(V[k]) > .03) moving = true; else { P[k] = t[k]; V[k] = 0; }
     }
-    G.vx += ((G.tx - G.x) * 65 - G.vx * 16.5) * dt; G.x += G.vx * dt; G.vy += ((G.ty - G.y) * 65 - G.vy * 16.5) * dt; G.y += G.vy * dt;
+    G.vx += ((G.tx - G.x) * 50 - G.vx * 14.2) * dt; G.x += G.vx * dt; G.vy += ((G.ty - G.y) * 50 - G.vy * 14.2) * dt; G.y += G.vy * dt;
     if (Math.abs(G.tx - G.x) + Math.abs(G.ty - G.y) > .02 || Math.abs(G.vx) + Math.abs(G.vy) > .08) moving = true; else { G.x = G.tx; G.y = G.ty; G.vx = G.vy = 0; }
     // eye symbols shrink out before a different one grows in
     const want = t.g && t.g === this.glyph ? 1 : 0; G.s += (want - G.s) * Math.min(1, dt * 11);
     if (Math.abs(want - G.s) < .02) { G.s = want; if (t.g && t.g !== this.glyph) { this.setGlyph(t.g); moving = true; } } else moving = true;
-    if (this.blinkAt) { const n = this.blinks, e = (now - this.blinkAt) / 240; if (e >= n) { this.blinkAt = 0; this.B = 0; } else { this.B = Math.sin((e % 1) * Math.PI); moving = true; } }
+    if (this.blinkAt) { const n = this.blinks, e = (now - this.blinkAt) / 300; if (e >= n) { this.blinkAt = 0; this.B = 0; } else { this.B = Math.sin((e % 1) * Math.PI); moving = true; } }
     if (this.glyph === 'spiral' && G.s > .1) { this.spin = (this.spin || 0) + dt * 420; moving = true; }
     this.draw();
     this.raf = moving ? requestAnimationFrame(n => this.frame(n)) : 0;

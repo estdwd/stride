@@ -5,7 +5,7 @@ const merged=rows=>[...rows,...extraQuestions()];
 /* Question bank cache: the full 8,800-question bank downloads ONCE into
    IndexedDB, then Practice, Simulator, explanations and Admin all read
    locally. The database is only re-asked for a cheap count check at most
-   once a day (and only re-downloads if the count changed). */
+   once a week (and only re-downloads if the count changed). */
 const DB = 'stride-qbank', STORE = 'bank', KEY = 'all', META = 'meta';
 let MEM = null, loading = null;
 
@@ -59,9 +59,9 @@ export async function bank(force = false) {
       const cached = await get(KEY);
       if (cached && cached.length) {
         MEM = merged(cached);
-        // once-a-day cheap count check in the background; re-download only if changed
+        // once-a-week cheap count check in the background; re-download only if changed
         const meta = await get(META);
-        if (!meta || Date.now() - meta.checked > 86400000) {
+        if (!meta || Date.now() - meta.checked > 7 * 86400000) {
           supabase.from('questions').select('id', { count: 'exact', head: true }).then(async ({ count, error }) => {
             if (error || count == null) return;
             if (count !== cached.length) download().catch(() => {});

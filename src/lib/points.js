@@ -43,3 +43,6 @@ export function askAI(text) {
   try { localStorage.setItem('stride_ai_pending', text.slice(0, 1900)); } catch {}
   window.dispatchEvent(new CustomEvent('stride-ai-ask'));
 }
+
+export function setPoints(uid, balance) { const p = loadPoints(uid); p.balance = Math.max(0, Math.round(balance) || 0); p.history = [{ t: Date.now(), amt: 0, reason: 'Dev mode: balance set to ' + p.balance }, ...p.history].slice(0, 60); return save(uid, p); }
+export function addPoints(uid, amount) { const p = loadPoints(uid); return setPoints(uid, p.balance + (Math.round(amount) || 0)); }
