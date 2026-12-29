@@ -31,7 +31,7 @@ const SPARKS = Array.from({ length: 18 }, (_, i) => {
 });
 
 /* celebrate: change this number to replay the "streak just grew" moment */
-export default function StreakCard({ streak, today, week, celebrate }) {
+export default function StreakCard({ streak, today, week, celebrate, ...rest }) {
   const [cel, setCel] = useState(0);
   useEffect(() => {
     if (!celebrate) return;
@@ -41,7 +41,7 @@ export default function StreakCard({ streak, today, week, celebrate }) {
   }, [celebrate]);
 
   return (
-    <article className={'card tall streak' + (today ? ' lit' : '') + (cel ? ' celebrate' : '')}>
+    <article className={'card tall streak' + (today ? ' lit' : '') + (cel ? ' celebrate' : '')} {...rest}>
       <div className="card-head">
         <div>
           <h3>Day<br />Streak</h3>
