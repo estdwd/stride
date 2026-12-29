@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, BookOpen, Megaphone, Plus, User, BarChart2 } from '../icons';
+import { Home, BookOpen, Megaphone, Plus, BarChart2 } from '../icons';
 import LiquidGlass from './LiquidGlass';
 import Mascot from './Mascot';
 
@@ -16,11 +16,10 @@ const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
   { id: 'notes', Icon: BookOpen, label: 'Notes' },
   { id: 'announce', Icon: Megaphone, label: 'News' },
-  { id: 'stats', Icon: BarChart2, label: 'Stats' },
-  { id: 'profile', Icon: User, label: 'Profile' }
+  { id: 'stats', Icon: BarChart2, label: 'Stats' }
 ];
 const N = ITEMS.length;
-export default function Dock({ page, onNav, onAction }) {
+export default function Dock({ page, onNav, onAction, unread }) {
   const laneRef = useRef(null), lensRef = useRef(null), btnRefs = useRef([]), icoRefs = useRef([]);
   const glassState = useRef({ x: 0, w: 96, press: 0 }), glassWake = useRef(null);
   const S = useRef({ x: 0, w: 96, vx: 0, vw: 0, press: 0, pv: 0, drag: false, raf: 0, last: 0, near: -1, id: null, until: 0, eff: -1 }).current;
@@ -148,7 +147,7 @@ export default function Dock({ page, onNav, onAction }) {
               aria-current={it.id === page ? 'page' : undefined}
               className={'nav-item' + (i === effIdx ? ' active' : '')}
               onClick={e => { if (e.detail === 0) onNav(it.id); }}>
-              <span ref={el => (icoRefs.current[i] = el)} className="ico"><it.Icon size={26} strokeWidth={i === effIdx ? 2.2 : 1.9} /></span>
+              <span ref={el => (icoRefs.current[i] = el)} className="ico"><it.Icon size={26} strokeWidth={i === effIdx ? 2.2 : 1.9} />{unread && it.id === 'announce' && <i className="nav-dot" />}</span>
               <span className="nav-label" aria-hidden="true">{it.label}</span>
             </button>
           ))}

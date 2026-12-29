@@ -20,7 +20,49 @@ export const COLOURS = {
 };
 const PARTS = ['float', 'act', 'fx', 'eyes', 'eL', 'eR', 'aL', 'aR', 'gl', 'gr', 'brows', 'cheeks', 'mouth', 'tear', 'zz'];
 
-export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', follow = false, delay = 0, className = '', style, interactive = false, enter = false, label, lookAt = null, frozen = false, api }) {
+
+/* Premium items, drawn to fit the head (circle cx50 cy52 r46, eyes 35/65,44). */
+function Item({ item }) {
+  const ink = '#141414';
+  if (item === 'cap') return (<g>
+    <path d="M19 29 A33 27 0 0 1 81 29 L81 31 L19 31Z" fill="#2e6bff" stroke={ink} strokeWidth="2.6" strokeLinejoin="round"/>
+    <path d="M50 4 L50 30 M32 9 A33 27 0 0 0 28 30 M68 9 A33 27 0 0 1 72 30" fill="none" stroke="#1d4fc4" strokeWidth="2.2"/>
+    <circle cx="50" cy="5" r="3.4" fill="#ffc933" stroke={ink} strokeWidth="2.2"/>
+    <path d="M13 31 Q50 24 87 31 Q91 38 81 39 L19 39 Q9 38 13 31Z" fill="#ffc933" stroke={ink} strokeWidth="2.6" strokeLinejoin="round"/>
+  </g>);
+  if (item === 'beanie') return (<g>
+    <path d="M17 29 A35 28 0 0 1 83 29Z" fill="#e63946" stroke={ink} strokeWidth="2.6" strokeLinejoin="round"/>
+    <path d="M29 11 A35 28 0 0 0 26 28 M50 3 L50 28 M71 11 A35 28 0 0 1 74 28" fill="none" stroke="#b91c2e" strokeWidth="2.4"/>
+    <rect x="14" y="27" width="72" height="10" rx="5" fill="#fff3e0" stroke={ink} strokeWidth="2.6"/>
+    <path d="M24 28v8 M36 28v8 M48 28v8 M60 28v8 M72 28v8" stroke="#e8cfa8" strokeWidth="2.4"/>
+    <circle cx="50" cy="2" r="5" fill="#fff3e0" stroke={ink} strokeWidth="2.4"/>
+  </g>);
+  if (item === 'glasses') return (<g fill="rgba(255,255,255,.14)" stroke={ink} strokeWidth="3.2">
+    <circle cx="35" cy="44" r="13.5"/><circle cx="65" cy="44" r="13.5"/>
+    <path d="M48.5 41 Q50 38 51.5 41" fill="none"/><path d="M21.5 41 L7 35 M78.5 41 L93 35" fill="none" strokeLinecap="round"/>
+    <path d="M27 36 L34 50 M57 36 L64 50" stroke="rgba(255,255,255,.65)" strokeWidth="3" strokeLinecap="round"/>
+  </g>);
+  if (item === 'bow') return (<g stroke={ink} strokeWidth="2.5" strokeLinejoin="round">
+    <path d="M70 20 L48 8 Q44 20 48 31Z" fill="#ff4d6d"/><path d="M70 20 L92 8 Q96 20 92 31Z" fill="#ff4d6d"/>
+    <path d="M52 14 Q58 19 52 25 M88 14 Q82 19 88 25" fill="none" stroke="#d63355" strokeWidth="2.2"/>
+    <circle cx="70" cy="20" r="6" fill="#ffc933"/>
+  </g>);
+  if (item === 'headphones') return (<g stroke={ink} strokeWidth="2.6" strokeLinejoin="round">
+    <path d="M13 58 A40 42 0 0 1 87 58" fill="none" stroke="#263238" strokeWidth="7"/>
+    <path d="M13 58 A40 42 0 0 1 87 58" fill="none" stroke="#546e7a" strokeWidth="2.4"/>
+    <rect x="2" y="50" width="17" height="27" rx="8" fill="#263238"/><rect x="81" y="50" width="17" height="27" rx="8" fill="#263238"/>
+    <rect x="6" y="56" width="9" height="15" rx="4.5" fill="#ff7a12" stroke="none"/><rect x="85" y="56" width="9" height="15" rx="4.5" fill="#ff7a12" stroke="none"/>
+  </g>);
+  if (item === 'crown') return (<g stroke={ink} strokeWidth="2.6" strokeLinejoin="round">
+    <path d="M24 34 L20 12 L36 24 L50 6 L64 24 L80 12 L76 34Z" fill="#ffc933"/>
+    <rect x="23" y="32" width="54" height="8" rx="3" fill="#f5a623"/>
+    <circle cx="50" cy="27" r="3.4" fill="#e63946" strokeWidth="1.8"/><circle cx="34" cy="28" r="2.6" fill="#2e6bff" strokeWidth="1.8"/><circle cx="66" cy="28" r="2.6" fill="#2ec4a6" strokeWidth="1.8"/>
+    <circle cx="20" cy="10" r="3.4" fill="#ffc933"/><circle cx="50" cy="4" r="3.8" fill="#ffc933"/><circle cx="80" cy="10" r="3.4" fill="#ffc933"/>
+  </g>);
+  return null;
+}
+
+export default function Mascot({ colour = 'orange', item = 'none', size = 72, mood = 'happy', follow = false, delay = 0, className = '', style, interactive = false, enter = false, label, lookAt = null, frozen = false, api }) {
   const id = useId().replace(/[:]/g, ''), ref = useRef(null), eng = useRef(null), first = useRef(mood);
   const parts = useRef({}), set = useRef(null);
   if (!set.current) set.current = Object.fromEntries(PARTS.map(k => [k, el => { if (el) parts.current[k] = el; }]));
@@ -69,6 +111,7 @@ export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', f
           <path ref={s.tear} d="M8 1 C11 6 13 8.4 13 11 A5 4.8 0 0 1 3 11 C3 8.4 5 6 8 1Z" fill="#8fd3ff" />
           <path ref={s.mouth} {...line} />
           <g ref={s.zz} className="m-zz" fill="currentColor"><path d="M80 12 h9 v2.4 l-5.6 6.4 h5.6 v2.6 h-9.4 v-2.4 l5.6 -6.4 h-5.2z" /><path d="M92 0 h6 v1.8 l-3.6 4 h3.6 v1.9 h-6.4 v-1.8 l3.6 -4 h-3.2z" /></g>
+          <Item item={item} />
         </svg>
       </span>
       <span className="m-fx" ref={s.fx} aria-hidden="true" />
