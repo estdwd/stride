@@ -1,4 +1,8 @@
-# Stride (React) v17.31.0
+# Stride (React) v17.32.0
+
+## v17.32.0 Original homepage back, slight polish
+- Home restored to the original structure: Buddy + greeting + AI/bell, tall orange Today (exactly 3 plans) beside yellow Day Streak, blue Weekly challenge, cream Study, green Full mock, orange JAMB Simulator, countdown, one-line notes, leaderboard (empty state / max 5). Reference hero/minis/progress-performance/my-subjects sections removed; no Stats button on Home (Stats stays in the dock).
+- Slight polish only: greeting eyebrow, softer card shadows/inner highlight, tidier grid spacing. Big dock (74px mobile: Home, Notes, News, Stats, Profile + plus = Practice), Practice/Stats reference pages, tutorial and school/course search unchanged. No database changes.
 
 ## v17.31.0 Reference layout in Stride colours, big dock, Stats back in dock
 - Dock BIG again (74px mobile / 76px desktop, bigger icons and labels): Home, Notes, News, Stats, Profile in the pill, plus outside = Practice. No Stats button on Home.
