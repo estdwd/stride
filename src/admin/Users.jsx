@@ -87,6 +87,7 @@ function UserSheet({ u, me, seen, onClose, onOpen, reload }) {
     ['Course', u.course || '—'], ['School', u.school || '—'], ['Target score', u.target_score ? u.target_score + '+' : '—'], ['Daily study', u.study_hours || '—'],
     ['Plan', prem ? 'Premium · ' + (u.plan_expires_at ? 'until ' + fmtDate(u.plan_expires_at) : 'lifetime') : 'Free'],
     ...(prem ? [] : [['Trial', (trialEnd(u, settingsTrial) > Date.now() ? 'Ends ' : 'Ended ') + fmtDate(trialEnd(u, settingsTrial))]]),
+    ['Stride Points', String(u.stride_points || 0)],
     ['Status', susp ? 'Suspended · ' + (u.suspended_until ? fmtDate(u.suspended_until) : 'until lifted') : 'Active'],
     ...(susp && u.suspend_reason ? [['Reason', u.suspend_reason]] : []),
     ['Last active', lastActive(u, seen) ? ago(new Date(lastActive(u, seen)).toISOString()) : '—'],
@@ -142,6 +143,7 @@ function ActionSheet({ kind, u, me, onClose, reload, onBack }) {
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(0), [why, setWhy] = useState(''), [del, setDel] = useState(''), [streak, setStreak] = useState(String(u.streak_count || 0));
   const [nm, setNm] = useState(u.name || ''), [crs, setCrs] = useState(u.course || 'Sciences'), [sch, setSch] = useState(u.school || ''), [tgt, setTgt] = useState(String(u.target_score || '')), [hrs, setHrs] = useState(u.study_hours || '');
+  const [pts, setPts] = useState(String(u.stride_points || 0)), [subs, setSubs] = useState(Array.isArray(u.subjects) ? u.subjects.join(', ') : (u.subjects || '')), [plan, setPlan] = useState(u.plan || 'free');
   const [tests, setTests] = useState(null);
   const back = { label: 'Back', style: 'ghost', close: false, onClick: onBack };
   const run = async (fn, msg) => { setBusy(true); try { await fn(); toast(msg); try { window.dispatchEvent(new CustomEvent('stride-pricing-saved')); } catch {} await reload(); onClose(); } catch (e) { toast(friendly(e), true); } finally { setBusy(false); } };
@@ -152,13 +154,16 @@ function ActionSheet({ kind, u, me, onClose, reload, onBack }) {
       {tests === null ? <p className="muted">Loading…</p> : !tests.length ? <p className="muted">No tests yet.</p> : tests.map(t => <div className="test-item" key={t.id || t.date}><div className="test-body"><h4>{t.subject}</h4><p>{t.mode} · {fmtDate(t.date)}</p></div><div className="muted nowrap">{t.score}/{t.total}</div></div>)}
     </Modal>;
   }
-  if (kind === 'stats') return <Modal title="Edit user settings" onClose={onClose} actions={[{ label: busy ? 'Saving…' : 'Save settings', style: 'primary', close: false, onClick: () => run(() => rpc('admin_set_profile', { p_user: u.id, p_streak: parseInt(streak, 10) || 0, p_name: nm, p_course: crs, p_school: sch, p_target: parseInt(tgt, 10) || null, p_hours: hrs, p_subjects: null }), 'User settings updated') }, back]}>
+  if (kind === 'stats') return <Modal title="Edit user settings" onClose={onClose} actions={[{ label: busy ? 'Saving…' : 'Save settings', style: 'primary', close: false, onClick: () => run(() => rpc('admin_set_profile', { p_user: u.id, p_streak: parseInt(streak, 10) || 0, p_name: nm, p_course: crs, p_school: sch, p_target: parseInt(tgt, 10) || null, p_hours: hrs, p_subjects: subs || null, p_plan: plan, p_points: parseInt(pts, 10) || 0 }), 'User settings updated') }, back]}>
     <label className="lbl">Name</label><input className="field" value={nm} onChange={e => setNm(e.target.value)} />
     <label className="lbl">Course</label><div className="seg">{['Sciences', 'Arts', 'Commerce'].map(c => <button key={c} className={crs === c ? 'on' : ''} onClick={() => setCrs(c)}>{c}</button>)}</div>
     <label className="lbl">School</label><input className="field" value={sch} onChange={e => setSch(e.target.value)} />
     <div className="two"><div><label className="lbl">Target score</label><input className="field" type="number" value={tgt} onChange={e => setTgt(e.target.value)} /></div>
     <div><label className="lbl">Study hours</label><input className="field" value={hrs} onChange={e => setHrs(e.target.value)} /></div></div>
     <label className="lbl">Streak count</label><input className="field" type="number" min="0" value={streak} onChange={e => setStreak(e.target.value)} />
+    <label className="lbl">Subjects (comma separated)</label><input className="field" value={subs} onChange={e => setSubs(e.target.value)} placeholder="English, Mathematics, Physics, Chemistry" />
+    <div className="two"><div><label className="lbl">Plan</label><div className="seg">{['free','premium'].map(c => <button key={c} className={plan === c ? 'on' : ''} onClick={() => setPlan(c)}>{c}</button>)}</div></div>
+    <div><label className="lbl">Stride Points</label><input className="field" type="number" min="0" value={pts} onChange={e => setPts(e.target.value)} /></div></div>
   </Modal>;
   if (kind === 'plan') {
     const prem = isPrem(u), opts = [['1 month', 30], ['3 months', 90], ['1 year', 365], ['Lifetime', null]];

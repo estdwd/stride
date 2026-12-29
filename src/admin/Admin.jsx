@@ -93,7 +93,7 @@ export default function Admin({ me, onClose, toast }) {
             {tab === 'content' && <AdminContent />}
             {tab === 'payments' && <AdminPayments onChange={refreshPending} />}
             {tab === 'settings' && <AdminSettings me={me} users={data.users} reload={load} />}
-            {tab === 'dev' && <DevConsole toast={toast} />}
+            {tab === 'dev' && <DevConsole toast={toast} me={me} />}
           </div>
         </>}
       </div>
@@ -197,7 +197,7 @@ function Subjects({ list }) {
     <div className="area" key={x.k}><div className="area-top"><span>{x.k}</span><span>{fmtN(x.n)} tests · {x.avg == null ? 0 : x.avg}%</span></div><div className={'area-bar ' + tone}><div style={{ width: (x.avg || 0) + '%' }} /></div></div>); });
 }
 
-function DevConsole({ toast }) {
+function DevConsole({ toast, me }) {
   const [info, setInfo] = useState('Checking…');
   const check = async () => {
     const lines = [];
@@ -215,7 +215,14 @@ function DevConsole({ toast }) {
     await showNote('Stride test notification', 'Native Android notifications are working on this device.', 'dev-test');
     check();
   };
-  return <div className="panel"><h3>Dev console — notifications</h3>
+  const [dev, setDevState] = useState(() => { try { return localStorage.getItem('stride_dev_' + me.id) === '1'; } catch { return false; } });
+  const [pts, setPts] = useState('');
+  return <div className="panel"><h3>Dev mode</h3>
+    <p className="muted small">Admin only. In Practice: see answers, fill answer, skip, get all answers. On Home: complete plan/challenge.</p>
+    <button className="start-btn" onClick={async () => { const { setDev } = await import('../lib/dev'); setDev(me.id, !dev); setDevState(!dev); toast(!dev ? 'Dev mode on' : 'Dev mode off'); }}>{dev ? 'Turn dev mode off' : 'Turn dev mode on'}</button>
+    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><input className="field" type="number" placeholder="Set my Stride Points" value={pts} onChange={e => setPts(e.target.value)} />
+    <button className="start-btn" style={{ width: 'auto' }} onClick={async () => { const { setPoints } = await import('../lib/points'); setPoints(me.id, parseInt(pts, 10) || 0); toast('Points set to ' + (parseInt(pts, 10) || 0)); }}>Set points</button></div>
+    <h3 style={{ marginTop: 22 }}>Dev console — notifications</h3>
     <pre style={{ whiteSpace: 'pre-wrap', fontSize: '.85rem', lineHeight: 1.6 }}>{info}</pre>
     <button className="start-btn" onClick={test}>Send test notification to this device</button>
     <button className="start-btn" style={{ marginTop: 10 }} onClick={check}>Re-check</button>
