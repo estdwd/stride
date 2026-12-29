@@ -1,4 +1,5 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
+import { math, wrapBareTex } from '../lib/math';
 
 /* Small, safe Markdown renderer for tutor replies. It builds React elements only (never raw HTML),
    so a reply can never inject markup or script. Links are limited to http(s). */
@@ -17,8 +18,15 @@ function inline(text, key) {
   });
 }
 
-export default function Md({ text }) {
-  const lines = String(text).replace(/\r/g, '').split('\n');
+export default function Md({ text, inline: inlineOnly = false }) {
+  const ref = useRef(null);
+  const clean = wrapBareTex(String(text == null ? '' : text));
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.dataset.mdText !== clean) { el.dataset.mdText = clean; math(el); }
+  });
+  if (inlineOnly) return <span ref={ref} className="md-inline">{inline(clean, 'i')}</span>;
+  const lines = clean.replace(/\r/g, '').split('\n');
   const out = [];
   let i = 0, n = 0;
   const key = () => 'b' + n++;
@@ -70,5 +78,5 @@ export default function Md({ text }) {
     if (!para.length) { para.push(lines[i++]); }
     out.push(<p key={key()}>{para.map((t, j) => <Fragment key={j}>{j > 0 && <br />}{inline(t, 'p' + n + j)}</Fragment>)}</p>);
   }
-  return <>{out}</>;
+  return <div ref={ref} className="md">{out}</div>;
 }

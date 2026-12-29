@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, BookOpen, Megaphone, Plus, BarChart2 } from '../icons';
+import { Home, BookOpen, Megaphone, Plus, BarChart2, User } from '../icons';
 import LiquidGlass from './LiquidGlass';
 import Mascot from './Mascot';
 
@@ -16,7 +16,8 @@ const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
   { id: 'notes', Icon: BookOpen, label: 'Notes' },
   { id: 'announce', Icon: Megaphone, label: 'News' },
-  { id: 'stats', Icon: BarChart2, label: 'Stats' }
+  { id: 'stats', Icon: BarChart2, label: 'Stats' },
+  { id: 'profile', Icon: User, label: 'Profile' }
 ];
 const N = ITEMS.length;
 export default function Dock({ page, onNav, onAction, unread }) {

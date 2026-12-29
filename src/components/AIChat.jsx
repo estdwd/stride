@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { History, SquarePen, ArrowUp, Square, Copy, Check, RotateCcw, Trash2, X, Sparkles, WifiOff } from '../icons';
+import { History, SquarePen, ArrowUp, ArrowLeft, Square, Copy, Check, RotateCcw, Trash2, X, Sparkles, WifiOff } from '../icons';
 import { supabase } from '../lib/supabase';
-import { streamChat } from '../lib/gemini';
+import { streamChat, localReply, fallbackReply } from '../lib/gemini';
 import { loadChats, saveChats, newChat } from '../lib/chats';
 import Md from './Md';
 import Mascot from './Mascot';
@@ -16,7 +16,7 @@ const ago = t => {
   const d = Math.round(h / 24); return d < 8 ? d + ' d ago' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 
-export default function AIChat({ mood = 'happy', user, premium, subjects, online, onUpgrade, toast }) {
+export default function AIChat({ mood = 'happy', user, premium, subjects, online, onUpgrade, toast, onBack }) {
   const uid = user.id; const buddy = useBuddy(uid);
   const [chats, setChats] = useState(() => loadChats(uid));
   const [activeId, setActiveId] = useState(null);          // null = a fresh, empty chat
@@ -39,7 +39,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
   useEffect(() => () => { if (abortRef.current) abortRef.current.abort(); }, []);
 
   useEffect(() => {
-    const consume = () => { try { const t = localStorage.getItem('stride_ai_pending'); if (t) { localStorage.removeItem('stride_ai_pending'); if (premium && online) send(t); else setInput(t); } } catch {} };
+    const consume = () => { try { const t = localStorage.getItem('stride_ai_pending'); if (t) { localStorage.removeItem('stride_ai_pending'); if (premium) send(t); else setInput(t); } } catch {} };
     consume(); addEventListener('stride-ai-ask', consume); return () => removeEventListener('stride-ai-ask', consume);
   }, [premium, online]);
   useEffect(() => {
@@ -57,31 +57,32 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
     setErr(null); setBusy(true); setStream(''); stick.current = true;
     const ctl = new AbortController(); abortRef.current = ctl;
     let took = false, partial = '';
+    const lastUser = [...history].reverse().find(m => m.role === 'user');
     const finish = (content, stopped) => {
       setChats(prev => {
         const next = prev.map(c => c.id === chatId ? { ...c, updatedAt: Date.now(), messages: [...history, { role: 'assistant', content, t: Date.now(), stopped: !!stopped }] } : c);
         saveChats(uid, next); return next;
       });
     };
-    const dropLast = () => {
-      if (!fresh) return;
-      setChats(prev => { const next = prev.map(c => c.id === chatId ? { ...c, messages: history.slice(0, -1) } : c); saveChats(uid, next); return next; });
-      setInput(cur => cur || history[history.length - 1].content);
-    };
     try {
+      /* Greetings, slang, study plans, quizzes: answered on-device, instant,
+         offline-safe, and never counted against the daily quota. */
+      const local = lastUser && localReply(lastUser.content, subjects);
+      if (local) { finish(local, false); return; }
       const { data: q, error } = await supabase.rpc('ai_take_quota', { p_limit: LIMIT });
       if (error) throw Object.assign(new Error('net'), { kind: 'network' });
-      if (!q || !q.ok) { setUsed(LIMIT); dropLast(); setErr({ msg: "You've used today's " + LIMIT + ' messages. They reset at midnight Lagos time.' }); return; }
+      if (!q || !q.ok) { setUsed(LIMIT); finish("You've used today's " + LIMIT + ' tutor messages — they reset at midnight Lagos time.\n\n' + fallbackReply(lastUser ? lastUser.content : '', subjects), false); return; }
       took = true; setUsed(LIMIT - q.remaining);
       const reply = await streamChat({ messages: history, signal: ctl.signal, onText: t => { partial += t; setStream(s => s + t); } });
       finish(reply, false);
     } catch (e) {
       partial = (e && e.partial) || partial;
       if (e && e.kind === 'aborted' && partial.trim()) { finish(partial, true); }                 // stopped: keep what arrived, still counted
+      else if (e && e.kind === 'aborted') { /* stopped before anything arrived: keep the question, no error bubble */ }
       else {
+        /* Never a dead end: refund the quota message and answer locally. */
         if (took) { supabase.rpc('ai_refund_quota').then(() => setUsed(u => (u == null ? u : Math.max(0, u - 1))), () => {}); }
-        if (fresh) dropLast();                                                                 // not answered, so it is not kept: the text goes back in the box
-        if (!(e && e.kind === 'aborted')) setErr({ msg: (e && e.kind && e.message) || 'Could not reach the tutor. Check your connection.', retry: !fresh });
+        finish(fallbackReply(lastUser ? lastUser.content : '', subjects), false);
       }
     } finally { setBusy(false); setStream(''); abortRef.current = null; }
   }
@@ -90,8 +91,8 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
     const text = String(raw || '').trim().slice(0, 2000);
     if (!text || busy) return;
     if (!premium) return onUpgrade();
-    if (out) return;
-    if (!navigator.onLine) { setErr({ msg: 'You are offline. Your chats are saved here; reconnect to ask a new question.' }); return; }
+    if (out && !localReply(text, subjects)) { /* quota done: local answers below still work */ }
+    /* offline is fine: run() answers locally instead of erroring */
     let id = activeId, list = chats;
     if (!chat) { const c = newChat(); id = c.id; list = [c, ...chats]; setActiveId(id); }
     const target = list.find(c => c.id === id);
@@ -131,6 +132,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
   return (
     <div className="ai">
       <header className="ai-head">
+        {onBack && <button className="round-btn glass-btn ai-back" onClick={onBack} aria-label="Back to Home"><ArrowLeft size={20} /></button>}
         <Mascot colour={buddy.colour} size={56} mood={busy ? 'think' : mood} follow interactive enter />
         <div style={{ minWidth: 0, flex: 1 }}>
           <p className="eyebrow">Premium</p>
@@ -159,7 +161,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
                 <Mascot colour={buddy.colour} size={84} mood="hype" follow interactive enter />
                 <h2>What are we studying?</h2>
                 <p>Ask for an explanation, check your working, get quizzed, or plan your week.</p>
-                <div className="ai-chips">{chips.map(c => <button key={c} className="ai-chip" onClick={() => send(c)} disabled={!online}>{c}</button>)}</div>
+                <div className="ai-chips">{chips.map(c => <button key={c} className="ai-chip" onClick={() => send(c)}>{c}</button>)}</div>
               </div>
             )}
             {msgs.map((m, i) => (
@@ -198,13 +200,13 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             {!online && <p className="ai-offline"><WifiOff size={14} /> Offline. You can read your saved chats.</p>}
             <div className={'composer' + (out ? ' off' : '')}>
               <textarea ref={taRef} rows={1} value={input} maxLength={2000} enterKeyHint="send"
-                disabled={busy || out} aria-label="Message the tutor"
-                placeholder={out ? 'Back tomorrow. The limit resets at midnight Lagos time.' : 'Ask a question…'}
+                disabled={busy} aria-label="Message the tutor"
+                placeholder={out ? 'Limit done — ask anyway, I will help from your notes…' : 'Ask a question…'}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input); } }} />
               {busy
                 ? <button className="send stop" onClick={() => abortRef.current && abortRef.current.abort()} aria-label="Stop"><Square size={16} fill="currentColor" /></button>
-                : <button className="send" onClick={() => send(input)} disabled={!input.trim() || out || !online} aria-label="Send"><ArrowUp size={20} strokeWidth={2.4} /></button>}
+                : <button className="send" onClick={() => send(input)} disabled={!input.trim()} aria-label="Send"><ArrowUp size={20} strokeWidth={2.4} /></button>}
             </div>
           </div>
         </>
