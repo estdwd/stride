@@ -1,4 +1,9 @@
-# Stride (React) v17.28.0
+# Stride (React) v17.29.0
+
+## v17.29.0 Old dock back, tutorial for new users, tidy top menu
+- Dock: the old five links return (Home, Notes, News, Stats, Profile) with the expanding lens; the Practice button is gone and the plus outside the pill takes you to Practice (active ring while there). Hold-plus 6s angry Buddy, glass/flat, dark shadow and plus outline kept. The v17.28 Home Stats/News link row and Profile Stats/News rows are removed as duplicates.
+- Tutorial: there was no tutorial in the app at all, which is why new users never saw one. Now a short 5-step tutorial shows once per new account (keyed by user id, only for accounts created in the last 7 days so existing users are not interrupted), after sign-up/first login, before the subject/goal pickers. It explains the day (3 plans, 5 notes, search), the plus-is-Practice dock, and the Buddy: colour in Profile > Buddy Customisations, tap reactions, mood from streak/score, tap a question 5 times for 500-point help, hold the plus 6 seconds for the angry Buddy. Replay any time from Profile > Tutorial.
+- Top menu arranged: Buddy, greeting and AI/bell on one aligned row (name truncates instead of pushing buttons), search full-width below; v17.28 mobile scale kept. No database changes.
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
