@@ -1,4 +1,7 @@
-# Stride (React) v17.33.0
+# Stride (React) v17.34.0
+
+## v17.34.0 Buddy items removed
+- Buddy Customisations is colour only again; items UI/rendering/premium locks removed (Nadia will drop her own). Moods/cry, smooth animation, dev mode, admin, 4-hour notifications and note-submit fix kept.
 
 ## v17.33.0 Buddy items/moods, admin+dev, note submit fix
 - Buddy: smoother/cuter animation; Premium items (cap, glasses, beanie, bow, headphones, crown) in Profile > Buddy Customisations > Items, worn on Home/Profile/AI; cry mood on low score/streak lost/challenge failed.
