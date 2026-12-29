@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { TrendingUp, Lightbulb } from '../icons';
-import { useUI } from '../ui';
+import { TrendingUp, Lightbulb, BarChart2, Trophy } from '../icons';
+import { useUI, CSelect } from '../ui';
 import { ymd, effStreak } from '../lib/streak';
 import { pct, fmtDate } from '../lib/data';
 import { weakSubjects } from './Practice';
@@ -63,19 +63,45 @@ function Heatmap({ tests }) {
 const Area = ({ k, a, cls }) => { const p = pct(a.map[k].score, a.map[k].total); return <div className="area"><div className="area-top"><span>{k}</span><span>{p}%</span></div><div className={'area-bar ' + cls}><div style={{ width: p + '%' }} /></div></div>; };
 
 export default function Stats({ profile, tests, subjects, cfg }) {
-  const ui = useUI(), a = buildAnalytics(tests, subjects), [on, setOn] = useState(false), w = weakSubjects(tests, subjects);
+  const ui = useUI(), [on, setOn] = useState(false), w = weakSubjects(tests, subjects);
+  const [subj, setSubj] = useState('all'), [range, setRange] = useState('weekly');
+  const shown = subj === 'all' ? tests : tests.filter(t => t.subject === subj);
+  const a = buildAnalytics(shown, subjects);
+  const now = new Date(); now.setHours(0,0,0,0);
+  const buckets = range === 'weekly'
+    ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((label,i)=>{ const d=new Date(now); d.setDate(now.getDate()-((now.getDay()+6)%7)+i);
+        return { label, n: shown.filter(t=>{const x=new Date(t.date);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();}).length }; })
+    : [0,1,2,3].map(i=>{ const from=new Date(now); from.setDate(now.getDate()-27+i*7); const to=new Date(from); to.setDate(from.getDate()+7);
+        return { label:'W'+(i+1), n: shown.filter(t=>{const x=new Date(t.date);return x>=from&&x<to;}).length }; });
+  const maxN = Math.max(1, ...buckets.map(b=>b.n));
   useEffect(() => { const id = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(id); }, []);
   const drill = () => { if (!ui.requireAccess()) return; if (!w.length) return ui.toast('Take a few tests first so we can find your weak areas.'); startTest({ subjects: w, year: 'all', count: 20, difficulty: 'medium', mode: 'practice', time: 0 }); };
   return (
     <>
-      <header className="top-header"><h1>Analytics</h1></header>
+      <header className="top-header ref-progress-head"><h1>Progress</h1>
+        <div className="ref-allsubj"><CSelect value={subj} onChange={setSubj} placeholder="All subjects"
+          options={[['all','All subjects'], ...subjects.map(x=>[x,x])]} /></div></header>
+      <section className="panel ref-chart" aria-label="Your progress chart">
+        <div className="ref-chart-top"><span className="ref-chart-ic"><BarChart2 size={19} /></span>
+          <div className="seg ref-range">{[['weekly','Weekly'],['month','Month']].map(([v,l])=>(
+            <button key={v} type="button" className={range===v?'on':''} onClick={()=>setRange(v)}>{l}</button>))}</div></div>
+        <div className="ref-chart-nums"><span><b>{shown.length}</b> tests</span><span><b>{a.questions}</b> questions</span></div>
+        {shown.length ? <div className="ref-bars">{buckets.map((b,i)=>(
+          <div className="ref-bar-col" key={b.label+i}><span className="ref-bar" style={{height: Math.max(14, b.n/maxN*118)+'px'}}>{b.n||''}</span><small>{b.label}</small></div>))}
+        </div> : <p className="muted">No tests{subj==='all'?'':' in '+subj} yet — finish one and your chart fills in.</p>}
+      </section>
+      <section className="panel ref-rating" aria-label="Your rating">
+        <span className="ref-rating-ic"><Trophy size={20} /></span>
+        <span className="ref-rating-text"><b>Your rating</b><small>{shown.length ? 'Overall '+a.overall+'% · best '+a.best+'%' : 'Take a test to get rated'}</small></span>
+        <b className="ref-rating-num">{shown.length ? a.overall+'%' : '—'}</b>
+      </section>
       <div className="panel"><div className="panel-head"><h3>JAMB Countdown</h3><small>days remaining</small></div><Calendar cfg={cfg} /></div>
       <div className="panel"><div className="ring-wrap">
         <svg className="ring" viewBox="0 0 120 120" aria-hidden="true"><circle className="ring-bg" cx="60" cy="60" r="52" /><circle className="ring-fg" cx="60" cy="60" r="52" style={{ strokeDasharray: RING, strokeDashoffset: on ? RING * (1 - a.overall / 100) : RING }} /></svg>
         <div className="ring-meta"><div className="big">{a.overall}%</div><div className="delta"><TrendingUp size={14} /> <span>overall score</span></div><div className="goal">Goal: 80%</div></div></div></div>
       <div className="panel"><div className="panel-head"><h3>Streak heatmap</h3><small>last 90 days</small></div><Heatmap tests={tests} /></div>
       <div className="stat-grid">
-        <div className="stat"><div className="k">Tests taken</div><div className="v">{tests.length}</div></div>
+        <div className="stat"><div className="k">Tests taken</div><div className="v">{shown.length}</div></div>
         <div className="stat"><div className="k">Questions answered</div><div className="v">{a.questions}</div></div>
         <div className="stat"><div className="k">Best score</div><div className="v">{a.best}<small>%</small></div></div>
         <div className="stat"><div className="k">Day streak</div><div className="v">{effStreak(profile)}</div></div></div>

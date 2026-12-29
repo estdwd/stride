@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { lsGet } from '../lib/swr';
-import { Target, AlarmClock, RotateCcw, Play, Lock, Minus, Plus } from '../icons';
+import { Target, AlarmClock, RotateCcw, Play, Lock, Minus, Plus, ArrowRight, GraduationCap, Check } from '../icons';
 import { Modal } from '../ui';
 import { useUI } from '../ui';
 import { startTest, pct, ownMistakes, dueMistakes } from '../lib/data';
@@ -70,7 +70,33 @@ export default function Practice({ user, profile, tests, meta, available, subjec
 
   return (
     <>
-      <header className="top-header"><h1>Practice</h1></header>
+      <section className="ref-courses" aria-label="My subjects">
+        <span className="ref-cap" aria-hidden="true"><GraduationCap size={92} strokeWidth={1.4} /></span>
+        <h1>My subjects</h1>
+        <div className="ref-course-pills"><span>{subjects.length} Subjects</span><span>{available.length} with questions</span></div>
+        <div className="hc-chips ref-chips">{subjects.map(sub => (
+          <button key={sub} type="button" className={chosen.includes(sub) ? 'on' : ''} onClick={() => pick(sub)}>{sub}</button>))}
+        </div>
+      </section>
+      <div className="panel">
+        <div className="panel-head"><h3>Subjects</h3>
+          <span className="row-gap"><small>{info.raw + (hasCombo(profile) ? ' · my 4' : '') + (missing.length && available.length ? ' · ' + missing.length + ' without questions' : '')}</small>
+            <button type="button" className="link-btn" onClick={() => setShowAll(v => !v)}>{showAll ? 'Hide others' : 'Show others'}</button></span></div>
+        <div className="ref-subject-cards">
+          <div className="sub-label">{hasCombo(profile) ? 'Your 4 subjects' : 'Your ' + info.raw + ' subjects'}</div>
+          {list.map((sub, i) => { const m = map[sub], p = m ? pct(m.s, m.t) : null; return (
+            <span key={sub} style={{ display: 'contents' }}>
+              {showAll && i === subjects.length && rest.length > 0 && <div className="sub-label">Other subjects</div>}
+              <button type="button" className={'ref-subject-card ' + (i % 2 ? 'cream' : 'dark') + (chosen.includes(sub) ? ' on' : '') + (!usable(sub) || mock ? ' disabled' : '')}
+                aria-pressed={chosen.includes(sub)} onClick={() => pick(sub)}>
+                <span className="rsc-text"><small>{usable(sub) ? 'Questions ready' : 'No questions yet'}</small><b>{sub}</b>
+                  <span>{p === null ? 'Not practised yet' : 'Mastery ' + p + '%'}</span></span>
+                <span className="hc-arrow">{chosen.includes(sub) ? <Check size={19} /> : <ArrowRight size={19} />}</span>
+              </button>
+            </span>); })}
+        </div>
+      </div>
+
       <div className="panel">
         <div className="panel-head"><h3>Quick drills</h3><small>smart sessions</small></div>
         <div className="drill-row">
@@ -84,20 +110,6 @@ export default function Practice({ user, profile, tests, meta, available, subjec
         <div className="panel-head"><h3>JAMB Simulator</h3><small>{access.premium ? 'premium' : 'premium only'}</small></div>
         <p className="muted small">The real UTME structure: 180 questions (60 Use of English + 40 x 3), one 2-hour timer, subject tabs, calculator, scored out of 400.</p>
         <button className="start-btn" style={{ marginTop: 12 }} onClick={() => ui.openSimulator()}>{access.premium ? <><Play size={18} /> Open simulator</> : <><Lock size={18} /> Unlock simulator</>}</button>
-      </div>
-
-      <div className="panel">
-        <div className="panel-head"><h3>Subjects</h3>
-          <span className="row-gap"><small>{info.raw + (hasCombo(profile) ? ' · my 4' : '') + (missing.length && available.length ? ' · ' + missing.length + ' without questions' : '')}</small>
-            <button type="button" className="link-btn" onClick={() => setShowAll(v => !v)}>{showAll ? 'Hide others' : 'Show others'}</button></span></div>
-        <div className="subject-grid">
-          <div className="sub-label">{hasCombo(profile) ? 'Your 4 subjects' : 'Your ' + info.raw + ' subjects'}</div>
-          {list.map((s, i) => (
-            <span key={s} style={{ display: 'contents' }}>
-              {showAll && i === subjects.length && rest.length > 0 && <div className="sub-label">Other subjects</div>}
-              <button className={'subject' + (chosen.includes(s) ? ' on' : '') + (!usable(s) || mock ? ' disabled' : '')} style={{ '--n': i }} onClick={() => pick(s)}><span className="dot" />{s}</button>
-            </span>))}
-        </div>
       </div>
 
       <div className="panel">

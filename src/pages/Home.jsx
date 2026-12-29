@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal, BarChart2, ChevronRight } from '../icons';
-import StreakCard from '../components/StreakCard';
+import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal, Flame, Zap, ArrowRight } from '../icons';
 import Mascot from '../components/Mascot';
 import { Modal, useUI } from '../ui';
 import { effStreak, doneToday, weekDots, ymd, useLagosDay } from '../lib/streak';
@@ -13,7 +12,7 @@ import { myLevel, weeklyTests, targetInfo } from '../lib/goal';
 import { getGoal, accessInfo } from '../lib/goal';
 import { seenAnn } from './News';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
-import { earn, loadPoints } from '../lib/points';
+import { earn, loadPoints, usePoints } from '../lib/points';
 import { useBuddy, buddyNews } from '../lib/buddy';
 import { confetti, eggTap, EGGS } from '../lib/fx';
 
@@ -117,24 +116,25 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   const lpNotes = useLongPress(() => setInfo({ title: "Today's notes", body: 'Five fresh notes every day, shuffled for your subjects, with questions under each.', rows: [['Today', String(autoNotes.length + notes.length) + ' notes'], ['First up', (notes[0] || autoNotes[0]).title]] }));
   const [floats,setFloats]=useState([]);
   const floatPts=n=>{const id=Date.now()+Math.random();setFloats(f=>[...f,{id,n}]);setTimeout(()=>setFloats(f=>f.filter(x=>x.id!==id)),1400);};
+  const pts = usePoints(uid);
+  const overallPct = tests.length ? Math.round(tests.reduce((a,t)=>a+(t.score||0),0) / Math.max(1,tests.reduce((a,t)=>a+(t.total||0),0)) * 100) : 0;
+  const perfMonths = [2,1,0].map(back => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-back);
+    const inMonth = tests.filter(t => { const x = new Date(t.date); return x.getFullYear()===d.getFullYear() && x.getMonth()===d.getMonth(); });
+    return { label: d.toLocaleDateString(undefined,{month:'long'}), n: inMonth.length,
+      pct: inMonth.length ? Math.round(inMonth.reduce((a,t)=>a+(t.score||0),0)/Math.max(1,inMonth.reduce((a,t)=>a+(t.total||0),0))*100) : 0 }; });
   const study = () => { if (!recSub) return toast('None of your subjects have questions yet.'); go('practice'); toast('Study: ' + recSub); };
 
   return (
     <>
       <header className="top-header">
-        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} size={68} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} />{say && <span className="buddy-say" key={say.id} role="status">{say.text}</span>}</span><div><p className="eyebrow">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}</p>
-        <h1 className="greet-name" onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>{name}</h1></div></div>
+        <div className="greet-wrap"><span className="buddy-home"><Mascot colour={buddy.colour} size={68} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} />{say && <span className="buddy-say" key={say.id} role="status">{say.text}</span>}</span><div><h1 className="greet-name ref-hello" onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>Hello, {name}</h1>
+        <p className="ref-progress"><Zap size={13} /> Progress: {overallPct}%</p></div></div>
         <div className="top-actions">
           <button className="round-btn glass-btn" onClick={() => go('ai')} aria-label="AI tutor"><Sparkles size={20} /></button>
           <button className="round-btn glass-btn" onClick={() => anns.length ? setBell(true) : go('announce')} aria-label="Notifications"><Bell size={20} />{anns.some(a => !seen.includes(a.id)) && <span className="badge-dot" />}</button>
         </div>
       </header>
 
-      <button type="button" className="home-stats" onClick={() => go('stats')} aria-label="Open Stats">
-        <span className="hs-ic"><BarChart2 size={19} /></span>
-        <span className="home-stats-text"><b>Stats</b><small>{tests.length ? 'Level ≈ ' + lvl + ' / 400 · ' + wk + ' test' + (wk === 1 ? '' : 's') + ' this week' : 'Scores, streak and weak areas'}</small></span>
-        <ChevronRight size={19} aria-hidden="true" />
-      </button>
       {ai.show && <button className={'trial-banner ' + ai.cls} onClick={() => ui.openUpgrade()}><span className="tb-ic"><Sparkles size={18} /></span><span className="tb-text">{ai.text}</span><span className="tb-cta">{ai.cta}</span></button>}
 
       {rOk && (() => {
@@ -149,21 +149,55 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
       {due > 0 && <button className="trial-banner due" onClick={() => { if (!ui.requireAccess()) return; startTest({ retry: true, dueOnly: true, mode: 'practice', subjects: ['Mistakes'], year: 'all', count: 20 }); }}><span className="tb-ic"><AlarmClock size={18} /></span><span className="tb-text">{due} question{due === 1 ? '' : 's'} due for review</span><span className="tb-cta">Review</span></button>}
 
       {floats.map(f=><span key={f.id} className="pts-float">+{f.n}</span>)}
-      <div className="grid stagger">
-        <article className={'card tall c-orange' + (tasks.length && !left ? ' all-done' : '')} {...lpPlan}>
-          <div className="card-head"><div><h3>Today</h3><p className="sub">{tasks.length ? (tasks.length - left) + '/' + tasks.length : 'Nothing planned'}</p></div></div>
+      <div className="home2 stagger">
+        <article className={'home-hero ref-hero' + (tasks.length && !left ? ' all-done' : '')} {...lpPlan}>
+          <div className="hh-top"><div><h3>Today's plan</h3><p>{tasks.length ? (tasks.length - left) + ' of ' + tasks.length + ' done' : 'Nothing planned'}</p></div>
+            <span className="hh-trophy" aria-hidden="true"><Trophy size={30} /></span></div>
           <ul className="tasks">{!tasks.length && <li>No plan set for today</li>}{tasks.map((t, i) => <li key={i} className={t.done ? 'done' : ''} onClick={() => toggle(i)} {...lpTask} onPointerDown={e => { lpTaskIdx.current = i; lpTask.onPointerDown(e); }}><span className="chk" /><span className="task-label">{shortTask(t.label)}</span></li>)}</ul>
+          <div className="ref-hero-foot"><div className="hh-bar"><div style={{ width: (tasks.length ? (tasks.length - left) / tasks.length * 100 : 0) + '%' }} /></div>
+            <button type="button" className="ref-arrow" aria-label="Practice" onClick={e => { e.stopPropagation(); go('practice'); }}><ArrowRight size={20} /></button></div>
         </article>
-        <div {...lpStreak} onClick={() => go('stats')} style={{cursor:'pointer'}}><StreakCard streak={streak} today={today} week={week} celebrate={celebrate} /></div>
-        <article className="card wide c-blue" onClick={() => go('stats')} {...lpCh}><div className="badge"><Trophy size={22} /></div>
+
+        <div className="home-minis ref-minis">
+          <article className="home-mini c-yellow" onClick={() => go('stats')} {...lpStreak}>
+            <span className="hm-ic"><Flame size={20} /></span><b>{streak}</b><small>Day streak{today ? ' · locked in ✓' : ''}</small>
+            <span className="ref-week">{week.map((d, i) => <i key={i} className={d.on ? 'on' : ''} title={d.label} />)}</span>
+          </article>
+          <article className="home-mini c-blue" onClick={() => go('profile')}>
+            <span className="hm-ic"><Zap size={20} /></span><b>{pts.balance}</b><small>Stride Points</small>
+            <span className="ref-mini-sub">{wk} test{wk === 1 ? '' : 's'} this week</span>
+          </article>
+        </div>
+
+        <article className="card wide c-green ref-challenge" onClick={() => go('stats')} {...lpCh}><div className="badge"><Trophy size={22} /></div>
           <div className="text" style={{flex:1,minWidth:0}}><h3>Weekly challenge</h3>
           <div className="mini-bar" style={{width:'min(220px,100%)'}}><div style={{width: Math.min(100, weekly.target ? prog / weekly.target * 100 : 0) + '%'}} /></div>
           <p className="sub">{prog}/{weekly.target}{chDone && chClaimed ? ' · claimed ✓' : ''}</p></div>
           {chDone && !chClaimed && <button className="rc-go" onClick={e => { e.stopPropagation(); claimCh(); }}>Claim {weekly.points || 100}</button>}
         </article>
-        <article className="card wide c-cream" onClick={study} {...lpStudy}><div className="badge"><Atom size={22} /></div><div className="text"><h3>{recSub ? 'Study ' + recSub : 'Study'}</h3></div></article>
-        <article className="card wide c-green" onClick={mock} {...lpMock}><div className="badge"><Target size={22} /></div><div className="text"><h3>Full mock</h3></div></article>
-        <article className="card wide c-orange" onClick={() => ui.openSimulator()} {...lpSim}><div className="badge"><AlarmClock size={22} /></div><div className="text"><h3>JAMB Simulator{access.premium ? '' : ' · Premium'}</h3></div></article>
+
+        <section className="panel home-perf ref-perf" aria-label="Progress performance">
+          <div className="panel-head"><h3>Progress performance</h3><small>last 3 months</small></div>
+          {tests.length ? <div className="perf-bars">{perfMonths.map((m, i) => (
+            <div className="perf-col" key={m.label + i}>
+              <div className="perf-segs">{[0,1,2,3].map(k => <span key={k} className={m.n && k < Math.max(1, Math.round(m.pct / 25)) ? 'on tone' + i : ''} />)}</div>
+              <b>{m.label}</b><small>{m.n} test{m.n === 1 ? '' : 's'}{m.n ? ' · ' + m.pct + '%' : ''}</small>
+            </div>))}</div>
+          : <p className="muted">No tests yet — finish one and your months show up here.</p>}
+        </section>
+
+        <div>
+          <div className="hc-head"><h3>My subjects</h3></div>
+          <article className="hc-card dark" onClick={study} {...lpStudy}><div className="badge"><Atom size={22} /></div>
+            <div className="text"><h3>{recSub ? 'Study ' + recSub : 'Study'}</h3><p>Recommended for you today</p></div>
+            <span className="hc-arrow"><ArrowRight size={19} /></span></article>
+          <article className="hc-card cream" onClick={mock} {...lpMock}><div className="badge"><Target size={22} /></div>
+            <div className="text"><h3>Full mock</h3><p>120 questions · 60 minutes</p></div>
+            <span className="hc-arrow"><ArrowRight size={19} /></span></article>
+          <article className="hc-card orange" onClick={() => ui.openSimulator()} {...lpSim}><div className="badge"><AlarmClock size={22} /></div>
+            <div className="text"><h3>JAMB Simulator{access.premium ? '' : ' · Premium'}</h3><p>180 questions · 2 hours · /400</p></div>
+            <span className="hc-arrow"><ArrowRight size={19} /></span></article>
+        </div>
       </div>
 
       {days !== null ? (
