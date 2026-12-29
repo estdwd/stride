@@ -77,3 +77,81 @@
   .nav-item{cursor:pointer}
   .scroll{scrollbar-width:thin;scrollbar-color:rgb(var(--fg)/.25) transparent}
 }
+
+/* =====================================================================
+   v17.28 · mobile gets its OWN scale (Nadia, normal-DPI phone).
+   The desktop view is not shrunk to fit: at phone width everything is
+   set smaller on purpose — type, cards, buttons, dock — still readable,
+   so Home is not one long scroll. Above 480px nothing here applies.
+   ===================================================================== */
+@media (max-width:480px){
+  html{font-size:15px}
+  .scroll{padding:calc(18px + env(safe-area-inset-top)) 16px calc(102px + env(safe-area-inset-bottom))}
+  /* header + greeting */
+  .top-header{margin-bottom:26px;gap:10px} /* room for the Buddy speech bubble above search */
+  .buddy-say{left:34px;top:56px}
+  .top-header h1{font-size:1.95rem}
+  .greet-name{font-size:2.05rem}
+  .eyebrow{font-size:.7rem;margin-bottom:3px}
+  .greet-wrap{gap:9px}
+  .buddy-home .mascot{width:54px!important;height:54px!important}
+  .round-btn{width:42px;height:42px}
+  /* search + links */
+  .home-search{margin-bottom:10px}
+  .hs-bar{height:48px;padding-left:14px}
+  .hs-bar input{font-size:16px} /* 16px stops iOS zooming in on focus */
+  .home-links{gap:8px;margin-bottom:12px}
+  .home-links button{height:44px;font-size:.88rem;padding:0 12px}
+  .trial-banner,.resume-card{padding:10px 12px;margin-bottom:10px;gap:10px}
+  /* cards */
+  .grid{gap:10px}
+  .card{border-radius:28px}
+  .card h3{font-size:1.05rem}
+  .card.tall{min-height:248px;padding:18px 12px 12px 13px;border-radius:30px}
+  .card.tall h3{font-size:1.05rem}
+  .tasks{gap:6px!important}
+  .tasks li{padding:8px 10px!important;font-size:.8rem!important;min-height:38px}
+  .chk{width:18px;height:18px}
+  .streak-num{font-size:4.6rem;margin-bottom:9px}
+  .week div{font-size:.6rem}
+  .card.wide{min-height:72px;padding:13px 15px;gap:12px}
+  .badge{width:44px;height:44px}
+  .mini-bar{margin-top:7px}
+  /* panels + rows */
+  .panel{padding:16px;border-radius:24px;margin-bottom:11px}
+  .panel h3{font-size:1rem}
+  .panel-head{margin-bottom:9px}
+  .home-count{margin-top:12px!important}
+  .home-count .goal-days{font-size:2.3rem}
+  .home-notes{margin-top:12px!important;gap:11px}
+  .hn-text b{font-size:.98rem}
+  .hn-text small{font-size:.8rem}
+  .hn-count{width:34px;height:34px}
+  .lb-row{padding:8px 0}
+  .lb-empty{padding:10px 0 4px}
+  /* buttons + fields */
+  .start-btn{padding:13px}
+  .field{padding:12px 14px}
+  .goal-chip{padding:6px 11px}
+  /* other pages at the same scale */
+  .note-grid{gap:10px}
+  .note-slant{min-height:122px;padding:13px}
+  .stat-grid{gap:10px;margin-bottom:11px}
+  .stat{padding:13px;border-radius:20px}
+  .stat .v{font-size:1.85rem}
+  .subject{padding:9px 13px;font-size:.86rem}
+  .menu-item{padding:10px;gap:11px}
+  .avatar{width:62px;height:62px;font-size:1.6rem;margin-bottom:9px}
+  .p-stats{margin:12px 0}
+  .p-stats .v{font-size:1.5rem}
+  /* dock: 4 links + plus, smaller */
+  .dock{left:10px;right:10px;height:58px;gap:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
+  .dock-plus{width:58px;height:58px}
+  .lens{top:5px;bottom:5px}
+  .nav-item.active{max-width:126px}
+  .nav-label{font-size:.8rem}
+  .nav-item.active .nav-label{max-width:60px;margin-left:6px}
+  .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .install-bar{bottom:92px}
+  .angry-buddy{bottom:84px}
+}
