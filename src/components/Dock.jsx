@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, BookOpen, Megaphone, Plus, User } from '../icons';
+import { Home, BookOpen, Megaphone, Plus, User, BarChart2 } from '../icons';
 import LiquidGlass from './LiquidGlass';
 import Mascot from './Mascot';
 
@@ -8,14 +8,15 @@ import Mascot from './Mascot';
    lens with its label, and the + action as its own circle beside it.
    No liquid glass / blur here — it lagged on phones. The spring, drag-preview
    and expanding-label animation stay; only the material changed. */
-/* v17.30: four links in the pill (Home, Notes, News, Profile). Practice is
-   the plus outside the pill and Stats is a clear button on Home + Profile:
-   tap it and you land there (onAction), hold it 6s for the angry Buddy.
-   On the Practice page the plus wears the active ring instead of the lens. */
+/* v17.31: BIG dock again. Five links in the pill (Home, Notes, News, Stats,
+   Profile). Practice is the plus outside the pill: tap it and you land there
+   (onAction), hold it 6s for the angry Buddy. On the Practice page the plus
+   wears the active ring instead of the lens. */
 const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
   { id: 'notes', Icon: BookOpen, label: 'Notes' },
   { id: 'announce', Icon: Megaphone, label: 'News' },
+  { id: 'stats', Icon: BarChart2, label: 'Stats' },
   { id: 'profile', Icon: User, label: 'Profile' }
 ];
 const N = ITEMS.length;
@@ -147,7 +148,7 @@ export default function Dock({ page, onNav, onAction }) {
               aria-current={it.id === page ? 'page' : undefined}
               className={'nav-item' + (i === effIdx ? ' active' : '')}
               onClick={e => { if (e.detail === 0) onNav(it.id); }}>
-              <span ref={el => (icoRefs.current[i] = el)} className="ico"><it.Icon size={22} strokeWidth={i === effIdx ? 2.2 : 1.9} /></span>
+              <span ref={el => (icoRefs.current[i] = el)} className="ico"><it.Icon size={26} strokeWidth={i === effIdx ? 2.2 : 1.9} /></span>
               <span className="nav-label" aria-hidden="true">{it.label}</span>
             </button>
           ))}
@@ -158,7 +159,7 @@ export default function Dock({ page, onNav, onAction }) {
         onContextMenu={e => e.preventDefault()}
         onClick={() => { if (suppressPlus.current) { suppressPlus.current = false; return; } onAction(); }}>
         <span className="plus-ring" aria-hidden="true" />
-        <Plus size={27} strokeWidth={2.4} />
+        <Plus size={33} strokeWidth={2.4} />
       </button>
       {angry && <div className="angry-buddy" role="img" aria-label="Angry Stride Buddy"><Mascot colour="red" size={230} mood="angry" /><span className="angry-say">HEY! 😤</span></div>}
     </nav>
