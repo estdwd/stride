@@ -1,4 +1,7 @@
-# Stride (React) v17.34.0
+# Stride (React) v17.35.0
+
+## v17.35.0 Mega fix + questions v2
+AI local fallback (walai/7-day plan), flat Practice subject rows, streak divider removed, dock hidden in AI, test submit local grading for extra/custom ids, KaTeX everywhere, admin gate role/is_super/is_admin + sql/RUN_THIS_v13_admin_restore.sql, hold Buddy full sheet, floating Notes cards. New original JAMB-style 8,800 bank v2 in sql/ (JSON, csv-by-year-v2, RUN_THIS_restart_questions_v2.sql): 27/27/26 difficulty per group, English comprehension->novel->cloze/lexis order, 567 SVG diagrams. Run SQL v13 + questions v2 restart, then ship so qbank cache v2 downloads new bank.
 
 ## v17.34.0 Buddy items removed
 - Buddy Customisations is colour only again; items UI/rendering/premium locks removed (Nadia will drop her own). Moods/cry, smooth animation, dev mode, admin, 4-hour notifications and note-submit fix kept.
