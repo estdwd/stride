@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, LayoutGrid, BookOpen, Plus, User } from '../icons';
+import { Home, BookOpen, Megaphone, Plus, User } from '../icons';
 import LiquidGlass from './LiquidGlass';
 import Mascot from './Mascot';
 
@@ -8,13 +8,14 @@ import Mascot from './Mascot';
    lens with its label, and the + action as its own circle beside it.
    No liquid glass / blur here — it lagged on phones. The spring, drag-preview
    and expanding-label animation stay; only the material changed. */
-/* v17.28: four links in the pill + the plus outside it. News and Stats live
-   as compact links on Home and in Profile, so the dock stays clean on a
-   normal-DPI phone. On those pages no dock item is highlighted (lens away). */
+/* v17.30: four links in the pill (Home, Notes, News, Profile). Practice is
+   the plus outside the pill and Stats is a clear button on Home + Profile:
+   tap it and you land there (onAction), hold it 6s for the angry Buddy.
+   On the Practice page the plus wears the active ring instead of the lens. */
 const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
-  { id: 'practice', Icon: LayoutGrid, label: 'Practice' },
   { id: 'notes', Icon: BookOpen, label: 'Notes' },
+  { id: 'announce', Icon: Megaphone, label: 'News' },
   { id: 'profile', Icon: User, label: 'Profile' }
 ];
 const N = ITEMS.length;
@@ -152,7 +153,7 @@ export default function Dock({ page, onNav, onAction }) {
           ))}
         </div>
       </div>
-      <button type="button" className={'dock-plus' + (holding ? ' holding' : '')} aria-label="Start practice"
+      <button type="button" className={'dock-plus' + (holding ? ' holding' : '') + (page === 'practice' ? ' on' : '')} aria-label="Practice" aria-current={page === 'practice' ? 'page' : undefined}
         onPointerDown={plusDown} onPointerUp={plusUp} onPointerLeave={plusUp} onPointerCancel={plusUp}
         onContextMenu={e => e.preventDefault()}
         onClick={() => { if (suppressPlus.current) { suppressPlus.current = false; return; } onAction(); }}>

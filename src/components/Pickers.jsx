@@ -34,7 +34,7 @@ export function GoalPicker({ profile, user, onSave, onClose }) {
       actions={[{ label: 'Later', style: 'ghost', onClick: () => lsSet('stride_goal_snooze', String(Date.now() + 864e5)) },
         { label: 'Save', style: 'primary', close: false, onClick: () => { if (!c) return ui.toast('Choose a course first.'); onSave(c); onClose(); } }]}>
       <p className="muted">Pick your target course so we can track your score against the typical JAMB cut-off.</p>
-      <CSelect value={c} onChange={setC} placeholder="Choose a course" options={Object.keys(COURSES).map(x => [x, x])} />
+      <CSelect search="Search courses…" value={c} onChange={setC} placeholder="Choose a course" options={Object.keys(COURSES).map(x => [x, x])} />
     </Modal>
   );
 }
