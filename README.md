@@ -1,4 +1,10 @@
-# Stride (React) v17.30.0
+# Stride (React) v17.31.0
+
+## v17.31.0 Reference layout in Stride colours, big dock, Stats back in dock
+- Dock BIG again (74px mobile / 76px desktop, bigger icons and labels): Home, Notes, News, Stats, Profile in the pill, plus outside = Practice. No Stats button on Home.
+- Home copies Nadia's reference in Stride orange/yellow/green/blue/cream: Buddy + Hello, name + Progress %, bell; orange Today's plan hero with trophy, exactly 3 plans, progress bar and arrow; Streak and Stride Points minis; weekly challenge; Progress performance (last 3 months, real tests, empty state); My subjects study/mock/simulator cards with arrows; countdown, notes, leaderboard kept. Long-press info kept, no extra buddies.
+- Practice is My subjects: orange header with graduation cap, subject/question pills, subject chips, dark/cream subject cards with mastery and arrows (tap to pick). Session setup, drills, simulator and mastery kept.
+- Stats is Progress: All subjects picker, Weekly/Month toggle, tests + questions, bar chart from real tests, your rating card; countdown, ring, heatmap, focus/strongest/recent kept below. No database changes; tutorial and school/course search unchanged.
 
 ## v17.30.0 Stats button, search only in school/course pickers
 
