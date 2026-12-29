@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, LayoutGrid, BookOpen, Plus, Megaphone, BarChart2, User } from '../icons';
+import { Home, LayoutGrid, BookOpen, Plus, User } from '../icons';
 import LiquidGlass from './LiquidGlass';
 import Mascot from './Mascot';
 
@@ -8,12 +8,13 @@ import Mascot from './Mascot';
    lens with its label, and the + action as its own circle beside it.
    No liquid glass / blur here — it lagged on phones. The spring, drag-preview
    and expanding-label animation stay; only the material changed. */
+/* v17.28: four links in the pill + the plus outside it. News and Stats live
+   as compact links on Home and in Profile, so the dock stays clean on a
+   normal-DPI phone. On those pages no dock item is highlighted (lens away). */
 const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
   { id: 'practice', Icon: LayoutGrid, label: 'Practice' },
   { id: 'notes', Icon: BookOpen, label: 'Notes' },
-  { id: 'announce', Icon: Megaphone, label: 'News' },
-  { id: 'stats', Icon: BarChart2, label: 'Stats' },
   { id: 'profile', Icon: User, label: 'Profile' }
 ];
 const N = ITEMS.length;
