@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import './katex.css';
 import './styles.css';
 import './styles2.css';
 import './styles3.css';
@@ -8,6 +9,7 @@ import './round.css';   // v17.26 softer corners across the app
 import './buddy.css';   // Stride Buddy: Home bubble, Buddy sheet, sign-in buddy
 import './responsive.css';   // phone, tablet, laptop and large screens
 import './home.css';   // Home page: phone layout first, then a two-column desktop layout
+import './fixes.css';  // v17.35 fixes, loaded last
 import { initTheme } from './lib/theme';
 import App from './App';
 

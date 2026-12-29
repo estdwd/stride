@@ -27,6 +27,7 @@ import Admin from './admin/Admin';
 import { dailyNotes } from './lib/content';
 import { loadPoints } from './lib/points';
 import { useBuddyState } from './lib/buddy';
+import { isAdminProfile } from './lib/dev';
 
 const ORDER = ['home', 'practice', 'notes', 'announce', 'stats', 'profile', 'ai'];
 const saveUser = u => lsSet('stride_user', JSON.stringify({ id: u.id, email: u.email, created_at: u.created_at, user_metadata: u.user_metadata }));
@@ -153,7 +154,7 @@ function Shell({ user, online, onLogout }) {
   useEffect(() => { const f = e => { if (requireAccess()) setTestCfg(e.detail); }; addEventListener('stride-start-test', f); return () => removeEventListener('stride-start-test', f); }, [requireAccess]);
 
   // one account per device (admins excepted); runs once the profile is known
-  useEffect(() => { if (synced && boundElsewhere(user.id, profile.role === 'admin')) { lsSet('stride_login_notice', 'Device bound to another account'); onLogout(); } }, [synced]);
+  useEffect(() => { if (synced && boundElsewhere(user.id, isAdminProfile(profile))) { lsSet('stride_login_notice', 'Device bound to another account'); onLogout(); } }, [synced]);
   useEffect(() => { syncTarget(profile, user.id, cfg); }, [profile.target_course, cfg]);
 
   // subject combo: repair if it drifted from the stream, then ask once if never chosen
@@ -231,10 +232,10 @@ function Shell({ user, online, onLogout }) {
         {!online && <div className="offline-pill" role="status">Offline · showing saved data</div>}
         <main ref={scroller} className={'scroll' + (page === 'ai' ? ' ai-mode' : '')}>
           {page !== 'ai' && <div className="page page-enter" key={page} data-page={page}>{body}</div>}
-          {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat mood={mood.mood} user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} /></div>}
+          {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat mood={mood.mood} user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} onBack={() => go('home')} /></div>}
         </main>
-        {!testCfg && !admin && !sim && <><InstallPrompt /><Dock page={page} onNav={go} onAction={() => go('practice')} unread={(dyn.announcements || []).some(a => !seenAnn().includes(a.id))} /></>}
-        {admin && <Admin me={user} onClose={() => setAdmin(false)} toast={toast} />}
+        {!testCfg && !admin && !sim && page !== 'ai' && <><InstallPrompt /><Dock page={page} onNav={go} onAction={() => go('practice')} unread={(dyn.announcements || []).some(a => !seenAnn().includes(a.id))} /></>}
+        {admin && <Admin me={user} profile={profile} onClose={() => setAdmin(false)} toast={toast} />}
         {vig > 0 && <div className="streak-vignette" key={vig} aria-hidden="true" />}
         {testCfg && <Test key={testCfg.sid} cfg={testCfg} user={user} profile={profile} subjects={subjects} target={(targetInfo(profile, user.id, cfg) || {}).score || +lsGet('stride_target', '0') || 0}
           onExit={exitTest} onStreak={s => patchProfile({ streak_count: s.n, last_login_date: s.last_login_date })} toast={toast} />}
