@@ -131,7 +131,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
   return (
     <div className="ai">
       <header className="ai-head">
-        <Mascot colour={buddy.colour} item={premium ? buddy.item : 'none'} size={56} mood={busy ? 'think' : mood} follow interactive enter />
+        <Mascot colour={buddy.colour} size={56} mood={busy ? 'think' : mood} follow interactive enter />
         <div style={{ minWidth: 0, flex: 1 }}>
           <p className="eyebrow">Premium</p>
           <h1 className="greet-name">AI tutor</h1>
@@ -156,7 +156,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
           <div className="ai-scroll" ref={scrollRef} onScroll={onScroll}>
             {!msgs.length && !busy && (
               <div className="ai-intro">
-                <Mascot colour={buddy.colour} item={premium ? buddy.item : 'none'} size={84} mood="hype" follow interactive enter />
+                <Mascot colour={buddy.colour} size={84} mood="hype" follow interactive enter />
                 <h2>What are we studying?</h2>
                 <p>Ask for an explanation, check your working, get quizzed, or plan your week.</p>
                 <div className="ai-chips">{chips.map(c => <button key={c} className="ai-chip" onClick={() => send(c)} disabled={!online}>{c}</button>)}</div>
@@ -164,7 +164,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             )}
             {msgs.map((m, i) => (
               <div key={i} className={'ai-row ' + m.role}>
-                {m.role === 'assistant' && <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} item={premium ? buddy.item : 'none'} size={34} mood="happy" frozen={busy || i !== msgs.length - 1} /></span>}
+                {m.role === 'assistant' && <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} size={34} mood="happy" frozen={busy || i !== msgs.length - 1} /></span>}
                 <div className="ai-col">
                   <div className={'ai-b ' + m.role}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
                   {m.role === 'assistant' && (
@@ -179,7 +179,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             ))}
             {busy && (
               <div className="ai-row assistant">
-                <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} item={premium ? buddy.item : 'none'} size={34} mood="think" /></span>
+                <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} size={34} mood="think" /></span>
                 <div className="ai-col">
                   <div className="ai-b assistant">{stream ? <><Md text={stream} /><span className="caret" /></> : <span className="ai-typing" aria-label="Tutor is thinking"><i /><i /><i /></span>}</div>
                   {!stream && <span className="ai-note">Thinking…</span>}
