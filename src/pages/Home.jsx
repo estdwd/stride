@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sparkles, Trophy, Atom, Target, User, AlarmClock, BookOpen, Check, Lock, ChevronRight } from '../icons';
+import { Sparkles, Trophy, Atom, Target, User, AlarmClock, BookOpen, Check, Lock, ChevronRight, X } from '../icons';
 import StreakCard from '../components/StreakCard';
 import PlanCard from '../components/PlanCard';
-import Mascot from '../components/Mascot';
-import { Modal, useUI } from '../ui';
+import Mascot, { COLOURS } from '../components/Mascot';
+import { Modal, Portal, useUI } from '../ui';
 import { effStreak, doneToday, weekDots, ymd, useLagosDay } from '../lib/streak';
 import { challengeProgress, startTest, dueMistakes } from '../lib/data';
 import { courseKey } from '../lib/subjects';
@@ -14,7 +14,7 @@ import { myLevel, weeklyTests, targetInfo } from '../lib/goal';
 import { getGoal, accessInfo } from '../lib/goal';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
 import { earn, loadPoints } from '../lib/points';
-import { useBuddy, buddyNews } from '../lib/buddy';
+import { useBuddy, buddyNews, SKINS, saveBuddy } from '../lib/buddy';
 import { useDev } from '../lib/dev';
 import { confetti, eggTap, EGGS } from '../lib/fx';
 
@@ -119,6 +119,9 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   useEffect(() => () => { clearTimeout(sayT.current); sayT.current = 0; }, []);
   const ti = targetInfo(profile, uid, cfg), lvl = myLevel(tests), wk = weeklyTests(tests);
   const [planOpen, setPlanOpen] = useState(false);
+  const [buddyOpen, setBuddyOpen] = useState(false);
+  const sheetBuddy = useRef(null);
+  const lpBuddy = useLongPress(() => setBuddyOpen(true), 450);
   const lpStreak = useLongPress(() => setInfo({ title: 'Day Streak', body: today ? 'Locked in today. Come back tomorrow to keep it alive.' : 'Take a test today to keep your streak alive.', rows: [['Current streak', streak + (streak === 1 ? ' day' : ' days')], ['Today', today ? 'Done ✓' : 'Not yet']] }));
   const lpCh = useLongPress(() => setInfo({ title: 'Weekly challenge', body: weekly.title || 'Finish the target before Sunday.', rows: [['Progress', prog + ' of ' + weekly.target], ['Reward', (weekly.points || 100) + ' Stride Points'], ['Status', chClaimed ? 'Claimed ✓' : chDone ? 'Complete — tap Claim' : 'In progress']] }));
   const lpStudy = useLongPress(() => setInfo({ title: recSub ? 'Study ' + recSub : 'Study', body: 'Recommended for you today. Opens Practice with your subjects.', rows: recSub ? [['Subject', recSub]] : [] }));
@@ -136,7 +139,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <div className="hm">
       <header className="hm-head">
-        <span className="buddy-home"><Mascot colour={buddy.colour} size={52} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} /></span>
+        <span className="buddy-home" title="Hold your Buddy" {...lpBuddy}><Mascot colour={buddy.colour} size={52} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} label="Your Stride Buddy. Tap to play, hold to open his page" /></span>
         <div className="hm-who">
           <h1 onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}><span className="hm-hi">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, </span>{name}</h1>
           {say ? <span className="buddy-say" key={say.id} role="status">{say.text}</span>
@@ -198,6 +201,35 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
         </aside>
       </div>
 
+
+      {buddyOpen && <Portal>
+        <div className="buddy-sheet" role="dialog" aria-modal="true" aria-label="Your Stride Buddy">
+          <button className="round-btn glass-btn buddy-sheet-x" onClick={() => setBuddyOpen(false)} aria-label="Close Buddy page"><X size={20} /></button>
+          <p className="eyebrow">Your Buddy</p>
+          <h2 className="buddy-sheet-mood">Feeling {buddyState.mood}</h2>
+          <div className="buddy-sheet-stage">
+            <Mascot colour={buddy.colour} size={210} mood={buddyState.mood} follow interactive enter api={sheetBuddy} />
+          </div>
+          <p className="buddy-sheet-line">{buddyState.line}</p>
+          <div className="buddy-sheet-why">
+            <div><span>Streak</span><b>{streak} {streak === 1 ? 'day' : 'days'}{today ? ' · done today ✓' : ' · not yet today'}</b></div>
+            <div><span>Average score</span><b>{buddyState.overall == null ? 'No tests yet' : buddyState.overall + '% over ' + buddyState.count + ' tests'}</b></div>
+            <div><span>Weekly challenge</span><b>{prog} of {weekly.target}{chClaimed ? ' · claimed ✓' : chDone ? ' · complete — claim it' : ''}</b></div>
+          </div>
+          <div className="buddy-sheet-play">
+            {[['hop', 'Hop'], ['yay', 'Yay'], ['flip', 'Flip'], ['love', 'Love'], ['laugh', 'Laugh']].map(([act, label]) => (
+              <button key={act} type="button" onClick={() => sheetBuddy.current && sheetBuddy.current.play(act)}>{label}</button>))}
+          </div>
+          <h3 className="buddy-sec">Colour</h3>
+          <div className="buddy-swatches" role="group" aria-label="Buddy colour">{SKINS.map(sk => (
+            <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')}
+              onClick={() => { saveBuddy(uid, { colour: sk.id }); sheetBuddy.current && sheetBuddy.current.play('flip'); }}
+              aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
+              <span style={{ background: COLOURS[sk.id][1] }} /><small>{sk.name}</small></button>))}
+          </div>
+          <p className="buddy-hint">Tap, double tap, hold, rub or flick him. Colour only — no items.</p>
+        </div>
+      </Portal>}
       {planOpen && <Modal title="Today's plan" onClose={() => setPlanOpen(false)} actions={[{ label: 'Close', style: 'primary' }]}>
         {!tasks.length && <p className="muted">No plan set for today.</p>}
         <ul className="ps-list">{tasks.map((t, i) => <li key={i} style={{ animationDelay: 60 + i * 60 + 'ms' }}>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { Book, BookOpen, ArrowLeft, Play, Pause, Check } from '../icons';
+import { Book, BookOpen, ArrowLeft, ArrowRight, Play, Pause, Check } from '../icons';
 import { useUI } from '../ui';
 import { startTest } from '../lib/data';
 import { lsGet, lsSet } from '../lib/swr';
@@ -21,7 +21,7 @@ export default function Notes({ user, notes: given, subjects, onRead }) {
   const n = notes.find(x => String(x.id) === String(openId));
   const html = useMemo(() => n ? DOMPurify.sanitize(marked.parse(n.content || '')) : '', [n]);
   const stop = () => { clearInterval(timer.current); timer.current = 0; setAuto(false); };
-  useEffect(() => { if (n) math(box.current); return stop; }, [openId]);
+  useEffect(() => { if (n) math(box.current); return stop; }, [openId, html]);
   const scroller = () => document.querySelector('.scroll');
   const toggleAuto = () => { if (timer.current) return stop(); timer.current = setInterval(() => { const s = scroller(); if (s) s.scrollTop += 1; }, 30); setAuto(true); };
   const done = () => { lsSet('stride_read_' + n.id, new Date().toISOString()); stop(); tick(v => v + 1); onRead(); const got = user ? earn(user.id, 5, 'Note read: ' + n.title, 'note:' + n.id) : 0; ui.toast(got ? 'Nice! +' + got + ' Stride Points. Questions unlocked.' : 'Nice! Questions unlocked.'); };
@@ -34,10 +34,25 @@ export default function Notes({ user, notes: given, subjects, onRead }) {
   if (!notes.length) return (<><header className="top-header"><h1>Notes</h1></header><div className="empty"><p>No notes here.<br />Practice now.</p></div></>);
   if (!n) return (
     <><header className="top-header"><h1>Notes</h1></header>
-      <div className="note-grid">{notes.map((x, i) => (
-        <button key={x.id} className="note-slant" style={{ background: TINTS[i % 5], '--rot': ROTS[i % 6] + 'deg', '--n': i }} onClick={() => open(x.id)}>
-          {noteRead(x.id) && <span className="ns-read">Read</span>}<span className="ns-ic"><BookOpen size={22} /></span>
-          <span><h3>{x.title}</h3><small>{x.subject || 'General'} &middot; {x.short_test_count > 0 ? x.short_test_count + ' questions' : 'No questions'}</small></span></button>))}</div></>);
+      <p className="notes-sub">{notes.length} note{notes.length === 1 ? '' : 's'} for today — tap one, read it slowly, then take its questions.</p>
+      <div className="note-floats">{notes.map((x, i) => {
+        const read = noteRead(x.id);
+        const preview = (x.raw && x.raw.simple) || String(x.content || '').replace(/[#>*`_\[\]()]/g, '').replace(/\s+/g, ' ').trim().slice(0, 110);
+        return (
+        <button key={x.id} className={'note-float' + (i === 0 ? ' hero' : '') + (read ? ' read' : '')}
+          style={{ background: TINTS[i % 5], '--rot': ROTS[i % 6] + 'deg', '--n': i }} onClick={() => open(x.id)}>
+          <span className="nf-top">
+            <span className="nf-ic"><BookOpen size={i === 0 ? 24 : 20} /></span>
+            <span className="nf-subject">{x.subject || 'General'}</span>
+            {read ? <span className="nf-read"><Check size={12} strokeWidth={3} /> Read</span> : <span className="nf-num">{i + 1}</span>}
+          </span>
+          <span className="nf-title">{x.title}</span>
+          {preview && <span className="nf-preview">{preview}</span>}
+          <span className="nf-foot">
+            <small>{x.short_test_count > 0 ? x.short_test_count + ' questions after' : 'Read only'}</small>
+            <span className="nf-go">{read ? 'Read again' : 'Start'} <ArrowRight size={15} /></span>
+          </span>
+        </button>); })}</div></>);
   const q = n.short_test_count > 0 ? n.short_test_count : 0;
   return (
     <>

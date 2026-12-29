@@ -9,6 +9,7 @@ import Mascot from '../components/Mascot';
 import { useBuddy } from '../lib/buddy';
 import { ymd } from '../lib/streak';
 import { math } from '../lib/math';
+import Md from '../components/Md';
 import { Modal } from '../ui';
 import { X, LayoutGrid, ChevronLeft, ChevronRight, Check, Flag, Flame, ListChecks, Share2, RotateCcw, Home, ArrowLeft, Target, Loader, BookX } from '../icons';
 
@@ -166,19 +167,53 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
     S.submitting = true; clearInterval(S.timer);
     const { qs, answers, flags } = live.current, total = qs.length;
     const timeTaken = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
-    let graded = [];
+    let graded = [], savedByRpc = false;
     const isCustom = Array.isArray(cfg.custom) && cfg.custom.length;
+    /* Extra/custom/note questions (ids like extra-…, n0) are not in the
+       database, so sending them to submit_test fails the whole submit.
+       Grade those locally; only real DB ids go to the RPC. If the RPC
+       fails or returns less than asked, grade everything locally from the
+       cached bank and save the test row best-effort — the result screen
+       is never blocked. */
+    const isDbId = id => /^\d+$/.test(String(id)) || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id));
+    const localGrade = async list => {
+      const out = [];
+      for (const x of list) {
+        let c = x.correct || (S.customAns && S.customAns[x.id]) || null;
+        if (!c) { try { const h = await helpLocal(x.id); c = h && h.answer; } catch {} }
+        out.push({ id: x.id, is_correct: !!c && answers[x.id] === c, correct: c || null });
+      }
+      return out;
+    };
     if (cfg.retry) graded = qs.map(x => ({ id: x.id, is_correct: answers[x.id] === x.correct, correct: x.correct }));
-    else if (isCustom) graded = qs.map(x => { const c = (S.customAns || {})[x.id] || x.correct || null; return { id: x.id, is_correct: !!c && answers[x.id] === c, correct: c }; });
+    else if (isCustom) graded = await localGrade(qs);
     else {
-      try {
-        const payload = {}; qs.forEach(x => { payload[x.id] = answers[x.id] || null; });
-        const { data, error } = await supabase.rpc('submit_test', { p_mode: cfg.mode, p_answers: payload, p_note: cfg.noteId || null });
-        if (error) throw error;
-        graded = data || [];
-      } catch {
-        toast('Could not save your result. Check your connection and submit again.');
-        S.submitting = false; if (S.endsAt > Date.now()) startTimer(0, S.endsAt); return;
+      const dbQs = qs.filter(x => isDbId(x.id)), localQs = qs.filter(x => !isDbId(x.id));
+      let rpcGraded = null;
+      if (dbQs.length) {
+        try {
+          const payload = {}; dbQs.forEach(x => { payload[x.id] = answers[x.id] || null; });
+          const { data, error } = await supabase.rpc('submit_test', { p_mode: cfg.mode, p_answers: payload, p_note: cfg.noteId || null });
+          if (error) throw error;
+          if (Array.isArray(data) && data.length) { rpcGraded = data; savedByRpc = !localQs.length; }
+        } catch { rpcGraded = null; }
+      }
+      const have = new Set((rpcGraded || []).map(g => String(g.id)));
+      const missing = qs.filter(x => !have.has(String(x.id)));
+      graded = [...(rpcGraded || []), ...(missing.length ? await localGrade(missing) : [])];
+      if (!savedByRpc) {
+        /* Best-effort direct save: one row per subject, same timestamp.
+           Column sets shrink until one is accepted; failure never blocks. */
+        try {
+          const byId0 = {}; graded.forEach(g => { byId0[g.id] = g; });
+          const per = {};
+          qs.forEach(x => { const sub = x.subject || cfg.subjects[0] || 'Mixed'; per[sub] = per[sub] || { score: 0, total: 0 }; per[sub].total++; if (byId0[x.id] && byId0[x.id].is_correct) per[sub].score++; });
+          const when = new Date().toISOString();
+          const rows = Object.entries(per).map(([subject, v]) => ({ user_id: user.id, subject, score: v.score, total: v.total, mode: cfg.mode, date: when }));
+          let r = await supabase.from('tests').insert(rows);
+          if (r.error) r = await supabase.from('tests').insert(rows.map(({ mode, ...rest }) => rest));
+          if (r.error) await supabase.from('tests').insert(rows.map(({ subject, mode, date, ...rest }) => rest));
+        } catch {}
       }
     }
     lsSet('stride_tests_dirty', '1');
@@ -251,7 +286,7 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
               {q.difficulty ? <span className={'q-chip diff ' + q.difficulty}>{q.difficulty}</span> : null}
               <button className={'q-chip flagbtn' + (flags[q.id] ? ' on' : '')} onClick={toggleFlag}><Flag size={12} /> {flags[q.id] ? 'Flagged' : 'Flag'}</button>
             </div>
-            <p className="q-text">{q.question}</p>{help && help.stage === 'revealed' && help.qid === q.id && <p className="helped-tag">Buddy helped ✓</p>}
+            <div className="q-text"><Md text={q.question} /></div>{help && help.stage === 'revealed' && help.qid === q.id && <p className="helped-tag">Buddy helped ✓</p>}
             {safeImg(q.image_url) && <img className="q-img" src={safeImg(q.image_url)} alt="Question" loading="lazy" />}
           </div>
           {dev && <div className="dev-bar"><b>Dev mode</b>
@@ -265,7 +300,7 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
           {dev && devShow && <DevAnswer q={q} customAns={S.customAns} />}
           <div className="options">
             {['a', 'b', 'c', 'd'].map(k => q['option_' + k] ? (
-              <button key={k} className={'opt' + (answers[q.id] === k ? ' chosen' : '')} onClick={() => choose(k)}><span className="opt-key">{k}</span><span className="opt-txt">{q['option_' + k]}</span></button>) : null)}
+              <button key={k} className={'opt' + (answers[q.id] === k ? ' chosen' : '')} onClick={() => choose(k)}><span className="opt-key">{k}</span><span className="opt-txt"><Md inline text={q['option_' + k]} /></span></button>) : null)}
           </div>
         </>}
 
@@ -281,12 +316,12 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
           <div className="review-list">
             {res.review.map((r, i) => ({ r, i })).filter(x => !rvOnly || !x.r.isCorrect).map(({ r, i }, n) => (
               <div key={i} className={'review-item ' + (r.isCorrect ? 'correct' : 'wrong')} style={{ animationDelay: Math.min(n, 12) * 40 + 'ms' }}>
-                <div className="review-q"><b>Q{i + 1}.</b> {r.q.question}{r.flagged && <Flag size={13} className="flagged" />}</div>
+                <div className="review-q"><b>Q{i + 1}.</b> <Md inline text={r.q.question} />{r.flagged && <Flag size={13} className="flagged" />}</div>
                 <div className="review-ans">
-                  <div className="row"><span className="lbl">Your answer</span><span className={'val ' + (r.isCorrect ? 'good' : 'bad')}>{r.chosen ? r.chosen.toUpperCase() + ' — ' + (r.q['option_' + r.chosen] || '') : 'Not answered'}</span></div>
-                  {!r.isCorrect && <div className="row"><span className="lbl">Correct</span><span className="val good">{r.correct ? r.correct.toUpperCase() + ' — ' + (r.q['option_' + r.correct] || '') : '—'}</span></div>}
+                  <div className="row"><span className="lbl">Your answer</span><span className={'val ' + (r.isCorrect ? 'good' : 'bad')}>{r.chosen ? <>{r.chosen.toUpperCase()} — <Md inline text={r.q['option_' + r.chosen] || ''} /></> : 'Not answered'}</span></div>
+                  {!r.isCorrect && <div className="row"><span className="lbl">Correct</span><span className="val good">{r.correct ? <>{r.correct.toUpperCase()} — <Md inline text={r.q['option_' + r.correct] || ''} /></> : '—'}</span></div>}
                 </div>
-                {r.exp ? <div className="review-exp"><b>Explanation</b>{r.exp}</div> : null}
+                {r.exp ? <div className="review-exp"><b>Explanation</b><Md text={r.exp} /></div> : null}
               </div>
             ))}
             {rvOnly && !res.review.some(r => !r.isCorrect) && <p className="muted center">Nothing wrong here.</p>}
@@ -325,8 +360,8 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
               <button className="start-btn help-pay" onClick={payHelp}>Pay 500 points</button>
               <button className="start-btn ghost-btn" onClick={() => setHelp(null)}>No thanks</button>
             </> : <>
-              <h3 className="help-title">Answer: {String(help.answer).toUpperCase()} — {q['option_' + help.answer] || ''}</h3>
-              {help.explanation ? <p className="muted" style={{lineHeight:1.55}}>{help.explanation}</p> : <p className="muted center">That option is now selected for you.</p>}
+              <h3 className="help-title">Answer: {String(help.answer).toUpperCase()} — <Md inline text={q['option_' + help.answer] || ''} /></h3>
+              {help.explanation ? <div className="muted help-exp" style={{lineHeight:1.55}}><Md text={help.explanation} /></div> : <p className="muted center">That option is now selected for you.</p>}
               <button className="start-btn help-pay" onClick={() => setHelp(null)}>Got it</button>
             </>}
           </div>
@@ -339,7 +374,7 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
 function DevAnswer({ q, customAns }) {
   const [a, setA] = useState(q.correct || (customAns && customAns[q.id]) || null);
   useEffect(() => { let off = false; if (!a) helpLocal(q.id).then(r => { if (!off && r) setA(r.answer); }).catch(() => {}); return () => { off = true; }; }, [q.id]);
-  return <p className="dev-ans">Dev answer: <b>{a ? String(a).toUpperCase() + ' — ' + (q['option_' + a] || '') : 'loading…'}</b></p>;
+  return <div className="dev-ans">Dev answer: <b>{a ? <>{String(a).toUpperCase()} — <Md inline text={q['option_' + a] || ''} /></> : 'loading…'}</b></div>;
 }
 function Result({ res, cfg, target, user, onReview, onHome, onRetry, mistakes, toast }) {
   const { correct, total, bySubject, timeTaken, streak, pct, jamb } = res;

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { lsGet, lsSet, lsJson } from '../lib/swr';
 import { math } from '../lib/math';
-import { pickLocal } from '../lib/qbank';
+import { pickLocal, helpLocal } from '../lib/qbank';
+import Md from '../components/Md';
 import { Modal } from '../ui';
 import { Calculator, Loader, Lock } from '../icons';
 
@@ -144,17 +145,34 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
     S.submitting = true; clearInterval(S.timer);
     const { papers, answers } = live.current;
     const all = subs.flatMap(s => (papers[s] || []).map(x => ({ ...x, subject: s })));
-    let graded = [];
-    try {
-      const payload = {}; all.forEach(x => { payload[x.id] = answers[x.id] || null; });
-      const { data, error } = await supabase.rpc('submit_test', { p_mode: 'mock', p_answers: payload, p_note: null });
-      if (error) throw error;
-      graded = data || [];
-    } catch {
-      S.submitting = false;
-      toast('Could not submit. Check your connection and press Submit again.');
-      if (S.endsAt > Date.now()) startTimer(S.endsAt);
-      return;
+    /* Extra questions (extra-… ids) are not in the DB: grade them locally,
+       send only DB ids to submit_test, and never block the result. */
+    const isDbId = id => /^\d+$/.test(String(id)) || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id));
+    let graded = [], savedByRpc = false;
+    const dbQs = all.filter(x => isDbId(x.id));
+    if (dbQs.length) {
+      try {
+        const payload = {}; dbQs.forEach(x => { payload[x.id] = answers[x.id] || null; });
+        const { data, error } = await supabase.rpc('submit_test', { p_mode: 'mock', p_answers: payload, p_note: null });
+        if (error) throw error;
+        if (Array.isArray(data) && data.length) { graded = data; savedByRpc = dbQs.length === all.length; }
+      } catch { graded = []; }
+    }
+    const have = new Set(graded.map(g => String(g.id)));
+    for (const x of all) {
+      if (have.has(String(x.id))) continue;
+      let c = x.correct || null;
+      if (!c) { try { const h = await helpLocal(x.id); c = h && h.answer; } catch {} }
+      graded.push({ id: x.id, is_correct: !!c && answers[x.id] === c, correct: c || null });
+    }
+    if (!savedByRpc) {
+      try {
+        const byId0 = {}; graded.forEach(g => { byId0[g.id] = g; });
+        const when = new Date().toISOString();
+        const rows = subs.map(sub => { const list = papers[sub] || []; return { user_id: user.id, subject: sub, score: list.filter(x => byId0[x.id] && byId0[x.id].is_correct).length, total: list.length, mode: 'mock', date: when }; }).filter(r => r.total > 0);
+        let r = await supabase.from('tests').insert(rows);
+        if (r.error) await supabase.from('tests').insert(rows.map(({ mode, ...rest }) => rest));
+      } catch {}
     }
     try { localStorage.removeItem(RK); lsSet('stride_tests_dirty', '1'); } catch {}
     supabase.rpc('record_streak').then(({ data }) => { if (data && data.isNew) lsSet('stride_streak_pop', String(data.n)); }, () => lsSet('stride_streak_pending', '1'));
@@ -210,10 +228,10 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
       <button className="start-btn" onClick={() => setReview(v => !v)}>{review ? 'Hide review' : 'Review answers'}</button>
       {review && <div className="sim-review">{res.review.map((r, i) => (
         <div key={i} className={'review-item ' + (r.ok ? 'correct' : 'wrong')}>
-          <div className="review-q"><b>{r.q.subject} Q{i + 1}.</b> {r.q.question}</div>
+          <div className="review-q"><b>{r.q.subject} Q{i + 1}.</b> <Md inline text={r.q.question} /></div>
           <div className="review-ans"><div className="row"><span className="lbl">Your answer</span>
-            <span className={'val ' + (r.ok ? 'good' : 'bad')}>{r.chosen ? r.chosen.toUpperCase() + ' — ' + (r.q['option_' + r.chosen] || '') : 'Not answered'}</span></div>
-            {!r.ok && <div className="row"><span className="lbl">Correct</span><span className="val good">{r.correct ? r.correct.toUpperCase() + ' — ' + (r.q['option_' + r.correct] || '') : '—'}</span></div>}
+            <span className={'val ' + (r.ok ? 'good' : 'bad')}>{r.chosen ? <>{r.chosen.toUpperCase()} — <Md inline text={r.q['option_' + r.chosen] || ''} /></> : 'Not answered'}</span></div>
+            {!r.ok && <div className="row"><span className="lbl">Correct</span><span className="val good">{r.correct ? <>{r.correct.toUpperCase()} — <Md inline text={r.q['option_' + r.correct] || ''} /></> : '—'}</span></div>}
           </div>
         </div>))}</div>}
       <button className="start-btn ghost-btn" onClick={() => onExit(true)}>Done</button>
@@ -258,13 +276,13 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
           <p className="sim-instr">{isEnglish(subject) ? 'Choose the option that best completes each sentence or answers the question.' : 'Answer all questions in this subject. Choose one option.'}</p>
           <div className="sim-qbox">
             <div className="sim-qnum">Question {idx + 1}</div>
-            <p className="sim-qtext">{q.question}</p>
+            <div className="sim-qtext"><Md text={q.question} /></div>
             {/^(https?:\/\/|data:image\/(svg\+xml|png|jpeg);)/i.test(q.image_url || '') && <img className="q-img" src={q.image_url} alt="Question" loading="lazy" />}
             <div className="sim-opts">
               {['a', 'b', 'c', 'd'].map(k => q['option_' + k] ? (
                 <label key={k} className={'sim-opt' + (answers[q.id] === k ? ' chosen' : '')}>
                   <input type="radio" name={'q' + q.id} checked={answers[q.id] === k} onChange={() => choose(k)} />
-                  <b>{k.toUpperCase()}.</b><span>{q['option_' + k]}</span>
+                  <b>{k.toUpperCase()}.</b><span><Md inline text={q['option_' + k]} /></span>
                 </label>) : null)}
             </div>
           </div>

@@ -25,7 +25,7 @@ export default function Login({ recoveryMode = false, onRecoveryDone } = {}) {
   const err = t => setMsg({ t, k: 'err' });
   useEffect(()=>{if(!cool)return;const t=setTimeout(()=>setCool(c=>c-1),1000);return()=>clearTimeout(t)},[cool]);
 
-  async function isAdmin(id) { try { const { data } = await supabase.from('profiles').select('role').eq('id', id).single(); return !!data && data.role === 'admin'; } catch { return false; } }
+  async function isAdmin(id) { try { const { data } = await supabase.from('profiles').select('role,is_super,is_admin').eq('id', id).single(); return !!data && (data.is_super === true || data.is_admin === true || /admin/i.test(String(data.role || ''))); } catch { return false; } }
   async function afterAuth(user) {
     lsSet('stride_last_active', String(Date.now()));
     if (!bindDevice(user.id, await isAdmin(user.id))) { await supabase.auth.signOut(); setLock(true); return false; }
