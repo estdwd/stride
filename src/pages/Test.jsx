@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase';
 import { lsGet, lsSet, lsJson } from '../lib/swr';
 import { ownMistakes, getMistakes } from '../lib/data';
 import { pickLocal, explanationsLocal, helpLocal } from '../lib/qbank';
-import { earn, askAI, spend, loadPoints } from '../lib/points';
+import { earn, askAI, spend, loadPoints, setPoints } from '../lib/points';
+import { useDev } from '../lib/dev';
 import Mascot from '../components/Mascot';
 import { useBuddy } from '../lib/buddy';
 import { ymd } from '../lib/streak';
@@ -67,14 +68,14 @@ function useCountUp(to, ms = 1100) {
   return v;
 }
 
-export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak, toast }) {
+export default function Test({ cfg: c0, user, profile, subjects, target, onExit, onStreak, toast }) {
   const [cfg] = useState(() => ({ ...c0, sid: c0.sid || 's' + Date.now() }));
   const [phase, setPhase] = useState('loading'); const [attempt, setAttempt] = useState(0);           // loading | quiz | result | review | empty
   const [empty, setEmpty] = useState({ title: '', msg: '' });
   const [qs, setQs] = useState([]), [answers, setAnswers] = useState({}), [flags, setFlags] = useState({}), [idx, setIdx] = useState(0);
   const [left, setLeft] = useState(null), [grid, setGrid] = useState(false), [dlg, setDlg] = useState(null);
   const [res, setRes] = useState(null), [rvOnly, setRvOnly] = useState(false);
-  const [help, setHelp] = useState(null); const tapCount = useRef({}); const buddy = useBuddy(user.id);
+  const [help, setHelp] = useState(null); const dev = useDev(user.id, profile); const [devShow, setDevShow] = useState(false), [devAll, setDevAll] = useState(false); const tapCount = useRef({}); const buddy = useBuddy(user.id);
   const S = useRef({ startedAt: 0, endsAt: 0, submitting: false, qStart: 0, qTimes: {}, customExp: {}, timer: 0 }).current;
   const live = useRef({}); live.current = { qs, answers, flags, idx };
   const submitRef = useRef(null), body = useRef(null);
@@ -82,7 +83,7 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
   const save = useCallback(() => {
     const { qs, answers, flags, idx } = live.current;
     if (!qs.length || S.submitting) return;
-    lsSet(RK, JSON.stringify({ sid: cfg.sid, uid: user.id, cfg, questions: qs, answers, flags, idx, startedAt: S.startedAt, endsAt: S.endsAt, customExp: S.customExp, ts: Date.now() }));
+    lsSet(RK, JSON.stringify({ sid: cfg.sid, uid: user.id, cfg, questions: qs, answers, flags, idx, startedAt: S.startedAt, endsAt: S.endsAt, customExp: S.customExp, customAns: S.customAns || {}, ts: Date.now() }));
   }, [cfg, user.id]);
   const clearProgress = () => { try { localStorage.removeItem(RK); } catch {} };
 
@@ -109,7 +110,7 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
       if (off) return;
       if (!loaded.length) { setEmpty({ title: 'No questions yet', msg: 'There are no questions for ' + cfg.subjects.join(', ') + (cfg.year && cfg.year !== 'all' ? ' in ' + cfg.year : '') + '. Try a different subject or year.' }); setPhase('empty'); return; }
       S.startedAt = Date.now(); setQs(loaded);
-      if (resumed) { setAnswers(resumed.answers || {}); setFlags(resumed.flags || {}); S.customExp = resumed.customExp || {}; setIdx(Math.min(resumed.idx || 0, loaded.length - 1)); S.startedAt = resumed.startedAt || S.startedAt; toast('Welcome back — your progress was restored.'); }
+      if (resumed) { setAnswers(resumed.answers || {}); setFlags(resumed.flags || {}); S.customExp = resumed.customExp || {}; S.customAns = resumed.customAns || {}; setIdx(Math.min(resumed.idx || 0, loaded.length - 1)); S.startedAt = resumed.startedAt || S.startedAt; toast('Welcome back — your progress was restored.'); }
       setPhase('quiz');
       if (cfg.mode === 'timed') { if (cfg.time > 0) startTimer(cfg.time, resumed && resumed.endsAt); }
       else if (cfg.mode === 'mock') startTimer(cfg.time || 120, resumed && resumed.endsAt);
@@ -145,6 +146,8 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
   };
   const toggleFlag = () => setFlags(f => { const n = { ...f }; if (n[q.id]) delete n[q.id]; else n[q.id] = 1; return n; });
 
+  const devAnswer = async x => x.correct || (S.customAns && S.customAns[x.id]) || (await helpLocal(x.id).catch(() => null))?.answer || null;
+  const devRevealAll = async () => { const next = { ...answers }; for (const x of qs) { const a = await devAnswer(x); if (a) next[x.id] = a; } setAnswers(next); setDevAll(true); toast('Dev: all answers filled'); };
   function confirmExit() {
     if (!qs.length || S.submitting || phase !== 'quiz') { onExit(phase === 'result' || phase === 'review'); return; }
     setDlg({ title: 'Leave the test?', body: 'Your progress is saved. You can resume from your dashboard' + (S.endsAt ? ' (the timer keeps running).' : '.'),
@@ -164,7 +167,9 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
     const { qs, answers, flags } = live.current, total = qs.length;
     const timeTaken = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     let graded = [];
+    const isCustom = Array.isArray(cfg.custom) && cfg.custom.length;
     if (cfg.retry) graded = qs.map(x => ({ id: x.id, is_correct: answers[x.id] === x.correct, correct: x.correct }));
+    else if (isCustom) graded = qs.map(x => { const c = (S.customAns || {})[x.id] || x.correct || null; return { id: x.id, is_correct: !!c && answers[x.id] === c, correct: c }; });
     else {
       try {
         const payload = {}; qs.forEach(x => { payload[x.id] = answers[x.id] || null; });
@@ -249,6 +254,15 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
             <p className="q-text">{q.question}</p>{help && help.stage === 'revealed' && help.qid === q.id && <p className="helped-tag">Buddy helped ✓</p>}
             {safeImg(q.image_url) && <img className="q-img" src={safeImg(q.image_url)} alt="Question" loading="lazy" />}
           </div>
+          {dev && <div className="dev-bar"><b>Dev mode</b>
+            <button onClick={() => setDevShow(s => !s)}>{devShow ? 'Hide answer' : 'See answer'}</button>
+            <button onClick={async () => { const a = await devAnswer(q); if (a) { setAnswers(s => ({ ...s, [q.id]: a })); toast('Dev: answer filled'); } }}>Fill answer</button>
+            <button onClick={() => setIdx(i => Math.min(qs.length - 1, i + 1))}>Skip question</button>
+            <button onClick={devRevealAll}>Get all answers</button>
+            <button onClick={() => { setPoints(user.id, loadPoints(user.id).balance + 500); toast('Dev: +500 points'); }}>+500 points</button>
+            <button onClick={() => { setPoints(user.id, 0); toast('Dev: points set to 0'); }}>Points = 0</button>
+          </div>}
+          {dev && devShow && <DevAnswer q={q} customAns={S.customAns} />}
           <div className="options">
             {['a', 'b', 'c', 'd'].map(k => q['option_' + k] ? (
               <button key={k} className={'opt' + (answers[q.id] === k ? ' chosen' : '')} onClick={() => choose(k)}><span className="opt-key">{k}</span><span className="opt-txt">{q['option_' + k]}</span></button>) : null)}
@@ -303,7 +317,7 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
         <div className="sheet-wrap" onClick={() => setHelp(null)}>
           <div className="sheet help-sheet" role="dialog" aria-label="Buddy help" onClick={e => e.stopPropagation()}>
             <div className="sheet-grab" />
-            <div className="help-buddy"><Mascot colour={buddy.colour} size={92} mood={help.stage === 'revealed' ? 'proud' : 'surprised'} follow interactive enter /></div>
+            <div className="help-buddy"><Mascot colour={buddy.colour} item={buddy.item} size={92} mood={help.stage === 'revealed' ? 'proud' : 'surprised'} follow interactive enter /></div>
             {help.stage === 'ask' ? <>
               <h3 className="help-title">Need help?</h3>
               <p className="muted center">Your Buddy can reveal the answer and explanation for this question.</p>
@@ -322,6 +336,11 @@ export default function Test({ cfg: c0, user, subjects, target, onExit, onStreak
   );
 }
 
+function DevAnswer({ q, customAns }) {
+  const [a, setA] = useState(q.correct || (customAns && customAns[q.id]) || null);
+  useEffect(() => { let off = false; if (!a) helpLocal(q.id).then(r => { if (!off && r) setA(r.answer); }).catch(() => {}); return () => { off = true; }; }, [q.id]);
+  return <p className="dev-ans">Dev answer: <b>{a ? String(a).toUpperCase() + ' — ' + (q['option_' + a] || '') : 'loading…'}</b></p>;
+}
 function Result({ res, cfg, target, user, onReview, onHome, onRetry, mistakes, toast }) {
   const { correct, total, bySubject, timeTaken, streak, pct, jamb } = res;
   const jn = useCountUp(jamb), [rank, setRank] = useState(null);

@@ -13,9 +13,11 @@ import { pct, fmtDate } from '../lib/data';
 import { buildAnalytics } from './Stats';
 import { swr } from '../lib/swr';
 import { wipeChats } from '../lib/chats';
-import { usePoints, spend, SHOP } from '../lib/points';
+import { usePoints, spend, SHOP, setPoints, loadPoints } from '../lib/points';
 import Mascot, { COLOURS } from '../components/Mascot';
-import { SKINS, useBuddy, saveBuddy } from '../lib/buddy';
+import { SKINS, ITEMS, useBuddy, saveBuddy } from '../lib/buddy';
+import { isAdminProfile, useDev, setDev } from '../lib/dev';
+import { Lock } from '../icons';
 
 const FEEL = { proud: 'proud', hype: 'hyped', worried: 'worried', panic: 'panicky', sad: 'sad', sleepy: 'sleepy', focus: 'determined', plain: 'patient' };
 const LABEL = { dark: 'Dark', light: 'Light', auto: 'Match my phone' };
@@ -45,6 +47,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
   const name = profile.name || user.email.split('@')[0], a = buildAnalytics(tests, subjects), ai = accessInfo(access), g = getGoal(profile, user.id);
   const st = notifState(), on = notifOn(), pts = usePoints(user.id), badgeList = badges(profile, tests, pts), earned = badgeList.filter(b => b.on).length;
   const buddy = useBuddy(user.id);
+  useEffect(() => { if (profile.stride_points != null && profile.stride_points > loadPoints(user.id).balance) setPoints(user.id, profile.stride_points); }, [profile.stride_points]);
   const [school, setSchool] = useState(profile.school || ''), [course, setCourse] = useState(profile.course || 'Sciences');
   async function saveSchoolCourse() {
     const changed = course !== (profile.course || 'Sciences');
@@ -55,6 +58,8 @@ export default function Profile({ user, profile, tests, subjects, access, channe
   }
   const stage = useRef(null);
   const pickBuddy = colour => saveBuddy(user.id, { colour });
+  const dev = useDev(user.id, profile), premium = !!(access && access.premium);
+  const pickItem = item => { if (!premium && item !== 'none') { ui.toast('Buddy items are Premium'); ui.openUpgrade(); return; } saveBuddy(user.id, { item }); stage.current && stage.current.play('hop'); };
 
   async function install() {
     if (window.__bip) { window.__bip.prompt(); const { outcome } = await window.__bip.userChoice; if (outcome === 'accepted') setCanInstall(false); window.__bip = null; }
@@ -100,17 +105,18 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={BarChart2} h="Stats" p="Scores, streak and weak areas" onClick={() => ui.go('stats')} />
         <Item I={LifeBuoy} h="Tutorial" p="How Stride and your Buddy work" onClick={() => window.dispatchEvent(new CustomEvent('stride-tutorial'))} />
       </div>
-      {profile.role === 'admin' && <button className="admin-entry" onClick={() => ui.openAdmin()}>
+      {isAdminProfile(profile) && <><button className="admin-entry" onClick={() => ui.openAdmin()}>
         <span className="menu-ic"><Shield size={20} /></span>
         <span className="menu-body"><h4>Admin panel</h4><p>Manage the platform</p></span>
-        <ChevronRight size={18} /></button>}
+        <ChevronRight size={18} /></button>
+      <div className="panel menu"><Item I={Shield} h="Dev mode" p={dev ? 'On — answers, skip, points tools in Practice' : 'Admin tools: see answers, skip, edit points'} tag={dev ? 'On' : 'Off'} onClick={() => { setDev(user.id, !dev); ui.toast(!dev ? 'Dev mode on' : 'Dev mode off'); }} /></div></>}
       <div className="panel menu">
         {canInstall || (ios && !standalone) ? <Item I={Download} h="Install Stride" p="Add to your home screen" onClick={install} /> : null}
         <Item I={MessageCircle} h="Join the channel" p="Updates, tips & new features" href={channelLink || undefined} onClick={e => { if (!channelLink) { e.preventDefault(); ui.toast('Channel link not set yet'); } }} />
         <Item I={LifeBuoy} h="Help & support" p="Reach an admin" onClick={() => setDlg('help')} />
         <Item I={CreditCard} h="Subscription plan" p={ai.sub} tag={ai.tag} onClick={() => ui.openUpgrade()} />
-        <button className="menu-item" onClick={() => setDlg('buddy')}><span className="menu-ic menu-ic-buddy"><Mascot colour={buddy.colour} size={36} mood={buddyState.mood} /></span>
-          <span className="menu-body"><h4>Buddy</h4><p>{SKINS.find(k => k.id === buddy.colour).name} · feeling {FEEL[buddyState.mood] || 'happy'}</p></span><ChevronRight size={18} /></button>
+        <button className="menu-item" onClick={() => setDlg('buddy')}><span className="menu-ic menu-ic-buddy"><Mascot colour={buddy.colour} item={premium ? buddy.item : 'none'} size={36} mood={buddyState.mood} /></span>
+          <span className="menu-body"><h4>Buddy Customisations</h4><p>{SKINS.find(k => k.id === buddy.colour).name} · feeling {FEEL[buddyState.mood] || 'happy'}</p></span><ChevronRight size={18} /></button>
         <Item I={ThemeIcon} h="Appearance" p={LABEL[mode] + ' · ' + (prefs.ui === 'glass' ? 'Liquid glass' : 'Flat')} onClick={() => setDlg('appearance')} />
         <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Allow notifications in browser settings' : 'Daily streak reminders'} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
         <Item I={KeyRound} h="Change password" p="Update your sign-in password" onClick={() => setDlg('pw')} />
@@ -119,7 +125,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.32.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.33.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'school' && <Modal title="Find your school or course" onClose={() => setDlg(null)}
         actions={[{ label: 'Save', style: 'primary', close: false, onClick: saveSchoolCourse }, { label: 'Cancel', style: 'ghost' }]}>
         <p className="muted">Search for your school of choice and your course.</p>
@@ -140,13 +146,22 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <h4 style={{margin:'14px 0 8px'}}>History</h4>
         {pts.history.length ? pts.history.slice(0, 15).map((h, i) => <div className="line" key={i} style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}><span>{h.reason}</span><b style={{color: h.amt > 0 ? 'var(--green,#4caf50)' : 'inherit'}}>{h.amt > 0 ? '+' : ''}{h.amt}</b></div>) : <p className="muted">No points yet. Finish a plan task today.</p>}
       </Modal>}
-      {dlg === 'buddy' && <Modal title="Buddy" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
-        <div className="buddy-stage"><Mascot colour={buddy.colour} size={148} mood={buddyState.mood} follow interactive enter api={stage} /></div>
+      {dlg === 'buddy' && <Modal title="Buddy Customisations" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+        <div className="buddy-stage"><Mascot colour={buddy.colour} item={premium ? buddy.item : 'none'} size={148} mood={buddyState.mood} follow interactive enter api={stage} /></div>
         <p className="buddy-line">{buddyState.line}</p>
+        <h4 className="buddy-sec">Colour</h4>
         <div className="buddy-swatches" role="group" aria-label="Colour">{SKINS.map(sk => (
           <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => { pickBuddy(sk.id); stage.current && stage.current.play('flip'); }} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
             <span style={{ background: 'radial-gradient(circle at 32% 82%, ' + COLOURS[sk.id][0] + ', ' + COLOURS[sk.id][1] + ' 45%, ' + COLOURS[sk.id][2] + ')' }} />
             <small>{sk.name}</small></button>))}</div>
+        <h4 className="buddy-sec">Items {!premium && <span className="tag">Premium</span>}</h4>
+        <div className="buddy-items" role="group" aria-label="Items">{ITEMS.map(it => (
+          <button key={it.id} type="button" className={'buddy-item' + ((premium ? buddy.item : 'none') === it.id ? ' on' : '') + (!premium && it.id !== 'none' ? ' locked' : '')} onClick={() => pickItem(it.id)} aria-pressed={(premium ? buddy.item : 'none') === it.id}>
+            <Mascot colour={buddy.colour} item={it.id} size={52} mood="happy" frozen />
+            <small>{it.name}{!premium && it.id !== 'none' ? ' · Premium' : ''}</small>
+            {!premium && it.id !== 'none' && <span className="buddy-lock"><Lock size={12} /></span>}
+          </button>))}</div>
+        {!premium && <p className="buddy-hint">Caps, glasses and more are for Premium. Tap one to upgrade.</p>}
         <p className="buddy-hint">Tap, double tap, hold, rub or flick him.</p>
       </Modal>}
       {dlg === 'appearance' && <Modal title="Appearance" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
