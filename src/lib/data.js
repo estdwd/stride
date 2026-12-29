@@ -9,7 +9,7 @@ const SAVED = Infinity;
 export function useAppData(user) {
   const uid = user.id;
   const [profile, setProfile] = useState(() => swr.get(uid, 'profile', SAVED) ||
-    { id: uid, name: (user.email || 'student').split('@')[0], course: (user.user_metadata && user.user_metadata.course) || 'Sciences', subjects: user.user_metadata && user.user_metadata.subjects });
+    { id: uid, name: (user.email || 'student').split('@')[0], course: (user.user_metadata && user.user_metadata.course) || 'Sciences', subjects: user.user_metadata && user.user_metadata.subjects, role: user.user_metadata && user.user_metadata.role, is_super: user.user_metadata && user.user_metadata.is_super, is_admin: user.user_metadata && user.user_metadata.is_admin });
   const [tests, setTests] = useState(() => swr.get(uid, 'tests', SAVED) || []);
   const [access, setAccess] = useState(() => swr.get(uid, 'access', SAVED) || { has_access: true });
   const [dyn, setDyn] = useState(() => swr.get(uid, 'dyn', SAVED) || { notes: [], planItems: [], challenges: [], announcements: [] });
@@ -46,7 +46,7 @@ export function useAppData(user) {
     try {
       const dirty = lsGet('stride_tests_dirty');
       const jobs = [
-        swr.age(uid, 'profile') < 300000 ? null : supabase.from('profiles').select('*').eq('id', uid).single().then(r => { if (r.data) { setProfile(r.data); swr.set(uid, 'profile', r.data); } }),
+        (swr.age(uid, 'profile') < 300000 && prof.current && (prof.current.role != null || prof.current.is_super != null || prof.current.is_admin != null)) ? null : supabase.from('profiles').select('*').eq('id', uid).single().then(r => { if (r.data) { setProfile(r.data); swr.set(uid, 'profile', r.data); } }),
         reloadAccess(),
         (!dirty && swr.get(uid, 'tests', 600000)) ? null : supabase.from('tests').select('*').eq('user_id', uid).order('date', { ascending: false })
           .then(r => { if (r.data) { setTests(r.data); swr.set(uid, 'tests', r.data); try { localStorage.removeItem('stride_tests_dirty'); } catch {} } }),

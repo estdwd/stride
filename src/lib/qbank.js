@@ -7,6 +7,7 @@ const merged=rows=>[...rows,...extraQuestions()];
    locally. The database is only re-asked for a cheap count check at most
    once a week (and only re-downloads if the count changed). */
 const DB = 'stride-qbank', STORE = 'bank', KEY = 'all', META = 'meta';
+const BANK_VERSION = 2; // v17.35 questions v2: force one re-download (count stays 8,800)
 let MEM = null, loading = null;
 
 function idb() {
@@ -46,7 +47,7 @@ async function download() {
     from += 1000;
   }
   await put(KEY, rows);
-  await put(META, { count: rows.length, checked: Date.now() });
+  await put(META, { count: rows.length, checked: Date.now(), version: BANK_VERSION });
   MEM = merged(rows);
   return MEM;
 }
@@ -61,11 +62,12 @@ export async function bank(force = false) {
         MEM = merged(cached);
         // once-a-week cheap count check in the background; re-download only if changed
         const meta = await get(META);
-        if (!meta || Date.now() - meta.checked > 7 * 86400000) {
+        if (!meta || meta.version !== BANK_VERSION) return download();
+        if (Date.now() - meta.checked > 7 * 86400000) {
           supabase.from('questions').select('id', { count: 'exact', head: true }).then(async ({ count, error }) => {
             if (error || count == null) return;
             if (count !== cached.length) download().catch(() => {});
-            else put(META, { count, checked: Date.now() });
+            else put(META, { count, checked: Date.now(), version: BANK_VERSION });
           }, () => {});
         }
         return MEM;
