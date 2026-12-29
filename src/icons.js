@@ -18,5 +18,5 @@ export {
   LuActivity as Activity, LuChartColumn as BarChart3, LuBellOff as BellOff, LuCirclePause as CirclePause, LuCirclePlay as CirclePlay,
   LuCrown as Crown, LuEraser as Eraser, LuEye as Eye, LuEyeOff as EyeOff, LuFingerprint as Fingerprint, LuImage as Image,
   LuLayers as Layers, LuMail as Mail, LuPencil as Pencil, LuSearch as Search, LuSettings2 as Settings2, LuShieldCheck as ShieldCheck,
-  LuShieldOff as ShieldOff, LuShieldPlus as ShieldPlus, LuUpload as Upload, LuUserPlus as UserPlus, LuUsers as Users, LuWallet as Wallet
+  LuShieldOff as ShieldOff, LuShieldPlus as ShieldPlus, LuUpload as Upload, LuUserPlus as UserPlus, LuUsers as Users, LuWallet as Wallet, LuArrowRight as ArrowRight, LuGraduationCap as GraduationCap
 } from 'react-icons/lu';
