@@ -13,9 +13,20 @@ DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.s
 export const noteRead = id => !!lsGet('stride_read_' + id);
 const TINTS = ['var(--orange)', 'var(--yellow)', 'var(--cream)', 'var(--green)', 'var(--blue)'], ROTS = [-2.2, 1.8, -1.4, 2.2, -1.8, 1.4];
 
-export default function Notes({ user, notes, subjects, onRead }) {
+export default function Notes({ user, notes: given, subjects, onRead }) {
   const ui = useUI();
-  const [openId, setOpenId] = useState(null), [auto, setAuto] = useState(false), [, tick] = useState(0);
+  /* v17.28: a note opened from Home search arrives once via localStorage and
+     opens straight away; it also joins the list so Back lands somewhere sane. */
+  const [searched] = useState(() => {
+    try {
+      const raw = lsGet('stride_search_note');
+      if (!raw) return null;
+      localStorage.removeItem('stride_search_note');
+      return JSON.parse(raw);
+    } catch { return null; }
+  });
+  const notes = searched && !given.some(x => String(x.id) === String(searched.id)) ? [searched, ...given] : given;
+  const [openId, setOpenId] = useState(searched ? searched.id : null), [auto, setAuto] = useState(false), [, tick] = useState(0);
   const timer = useRef(0), box = useRef(null);
   const n = notes.find(x => String(x.id) === String(openId));
   const html = useMemo(() => n ? DOMPurify.sanitize(marked.parse(n.content || '')) : '', [n]);

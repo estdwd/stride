@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal } from '../icons';
+import { Sparkles, Trophy, Atom, Target, Bell, AlarmClock, Medal, Search, X, BarChart2, Megaphone, BookOpen, LayoutGrid, User, ChevronRight } from '../icons';
 import StreakCard from '../components/StreakCard';
 import Mascot from '../components/Mascot';
 import { Modal, useUI } from '../ui';
@@ -12,7 +12,7 @@ import { useLongPress } from '../lib/longpress';
 import { myLevel, weeklyTests, targetInfo } from '../lib/goal';
 import { getGoal, accessInfo } from '../lib/goal';
 import { seenAnn } from './News';
-import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
+import { dailyPlan, weeklyChallenge, dailyNotes, TOPICS, noteAsDyn } from '../lib/content';
 import { earn, loadPoints } from '../lib/points';
 import { useBuddy, buddyNews } from '../lib/buddy';
 import { confetti, eggTap, EGGS } from '../lib/fx';
@@ -49,6 +49,110 @@ function Leaderboard({ uid, profile, cfg }) {
           <span>{i < 3 ? <Medal size={18} style={{ color: ['#F8CB4A', '#C0C0C0', '#CD7F32'][i], verticalAlign: -4 }} /> : (i + 1) + '.'} {r.name || r.display_name || 'Student'}</span>
           <b>{scoreOf(r)}</b></div>))
       : <div className="lb-empty"><span className="lb-txt"><b>No scores yet</b><span>Finish a test to appear here</span></span></div>}
+    </div>
+  );
+}
+
+/* v17.28 search: subjects, note topics, today's plan and pages, all local —
+   no database call, results as you type, tap goes straight there. */
+const normQ = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function HomeSearch({ subjects, available, todayNotes, tasks, go, toast, openSimulator }) {
+  const [q, setQ] = useState(''), [open, setOpen] = useState(false), [hi, setHi] = useState(0);
+  const boxRef = useRef(null), inputRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = e => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  const pages = [
+    { kind: 'Page', title: 'Practice', sub: 'Questions by subject and year', Icon: LayoutGrid, keys: 'practice questions test drill past', act: () => go('practice') },
+    { kind: 'Page', title: 'Notes', sub: "Today's 5 long notes", Icon: BookOpen, keys: 'notes read study topics', act: () => go('notes') },
+    { kind: 'Page', title: 'Stats', sub: 'Scores, streak and weak areas', Icon: BarChart2, keys: 'stats scores progress streak leaderboard average', act: () => go('stats') },
+    { kind: 'Page', title: 'News', sub: 'Announcements', Icon: Megaphone, keys: 'news announcements updates', act: () => go('announce') },
+    { kind: 'Page', title: 'Profile', sub: 'Points, badges, Buddy colour', Icon: User, keys: 'profile points badges buddy colour settings appearance', act: () => go('profile') },
+    { kind: 'Page', title: 'JAMB Simulator', sub: '180 questions · 2 hours · /400', Icon: AlarmClock, keys: 'simulator jamb mock exam utme cbt', act: openSimulator },
+    { kind: 'Page', title: 'AI tutor', sub: 'Ask anything, get corrected', Icon: Sparkles, keys: 'ai tutor help explain chat', act: () => go('ai') }
+  ];
+  const openNote = note => { lsSet('stride_search_note', JSON.stringify(note)); go('notes'); };
+  const results = useMemo(() => {
+    const query = normQ(q);
+    if (!query) return [];
+    const words = query.split(' ');
+    const score = text => {
+      const t = normQ(text);
+      if (!words.every(w => t.includes(w))) return -1;
+      return (t.startsWith(query) ? 4 : 0) + (t.includes(' ' + query) ? 2 : 0) + words.reduce((a, w) => a + (t.startsWith(w) ? 1 : 0), 0);
+    };
+    const out = [];
+    const subjNames = [...new Set([...subjects, ...available])];
+    subjNames.forEach(s => {
+      const sc = score(s + ' practice questions');
+      if (sc >= 0 && score(s) >= 0) out.push({ sc: sc + 3, kind: 'Practice', title: s, sub: 'Practice ' + s + ' questions', Icon: LayoutGrid,
+        act: () => { lsSet('stride_practice_subject', s); go('practice'); } });
+    });
+    todayNotes.forEach(n => {
+      const sc = score(n.title + ' ' + (n.subject || ''));
+      if (sc >= 0) out.push({ sc: sc + 2, kind: 'Note · today', title: n.title, sub: n.subject || 'General', Icon: BookOpen, act: () => openNote(n) });
+    });
+    TOPICS.forEach(t => {
+      const sc = score(t.topic + ' ' + t.subject);
+      if (sc >= 0) out.push({ sc, kind: 'Note', title: t.topic, sub: t.subject + ' note', Icon: BookOpen,
+        act: () => openNote(noteAsDyn({ id: 'search-' + t.subject + '-' + t.topic, subject: t.subject, topic: t.topic, title: t.topic, tip: '', simple: t.simple, question: t.q, answer: t.a })) });
+    });
+    tasks.forEach(t => {
+      const sc = score(t.label);
+      if (sc >= 0) out.push({ sc: sc + 1, kind: "Today's plan", title: shortTask(t.label), sub: t.done ? 'Done ✓' : 'In your plan for today', Icon: Target,
+        act: () => { const el = document.querySelector('.card.tall'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(t.done ? 'Already done ✓' : 'In your plan for today'); } });
+    });
+    pages.forEach(p => {
+      const sc = score(p.title + ' ' + p.keys);
+      if (sc >= 0) out.push({ sc: sc + 2, kind: p.kind, title: p.title, sub: p.sub, Icon: p.Icon, act: p.act });
+    });
+    return out.sort((a, b) => b.sc - a.sc).slice(0, 8);
+  }, [q, subjects.join('|'), available.join('|')]);
+  const pick = r => { setOpen(false); setQ(''); if (inputRef.current) inputRef.current.blur(); r.act(); };
+  const quick = !q.trim() && open;
+  return (
+    <div className="home-search" ref={boxRef}>
+      <div className={'hs-bar' + (open ? ' on' : '')}>
+        <Search size={19} aria-hidden="true" />
+        <input ref={inputRef} value={q} type="search" enterKeyHint="search" autoComplete="off"
+          placeholder="Search subjects, topics, pages…" aria-label="Search Stride"
+          role="combobox" aria-expanded={open} aria-controls="hs-results"
+          onFocus={() => setOpen(true)}
+          onChange={e => { setQ(e.target.value); setOpen(true); setHi(0); }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(results.length - 1, h + 1)); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)); }
+            else if (e.key === 'Enter' && results[hi]) pick(results[hi]);
+          }} />
+        {q && <button type="button" className="hs-clear" aria-label="Clear search" onClick={() => { setQ(''); inputRef.current && inputRef.current.focus(); }}><X size={16} /></button>}
+      </div>
+      {open && (quick || results.length > 0 || q.trim()) && (
+        <div className="hs-results" id="hs-results" role="listbox">
+          {quick && <>
+            <p className="hs-head">Jump to</p>
+            <div className="hs-quick">
+              {pages.slice(2, 6).map(p => <button key={p.title} type="button" onClick={() => pick(p)}><p.Icon size={16} />{p.title}</button>)}
+            </div>
+            <p className="hs-head">Your subjects</p>
+            <div className="hs-quick">
+              {subjects.map(s => <button key={s} type="button" onClick={() => pick({ act: () => { lsSet('stride_practice_subject', s); go('practice'); } })}>{s}</button>)}
+            </div>
+          </>}
+          {results.map((r, i) => (
+            <button key={r.kind + r.title + i} type="button" role="option" aria-selected={i === hi}
+              className={'hs-item' + (i === hi ? ' hi' : '')} onMouseEnter={() => setHi(i)} onClick={() => pick(r)}>
+              <span className="hs-ic"><r.Icon size={17} /></span>
+              <span className="hs-text"><b>{r.title}</b><small>{r.sub}</small></span>
+              <span className="hs-kind">{r.kind}</span>
+            </button>
+          ))}
+          {!!q.trim() && !results.length && <p className="hs-none">Nothing for “{q.trim()}”. Try a subject or topic, like Physics or quadratics.</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -129,6 +233,12 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
           <button className="round-btn glass-btn" onClick={() => anns.length ? setBell(true) : go('news')} aria-label="Notifications"><Bell size={20} />{anns.some(a => !seen.includes(a.id)) && <span className="badge-dot" />}</button>
         </div>
       </header>
+
+      <HomeSearch subjects={subjects} available={available} todayNotes={[...notes, ...autoNotes]} tasks={tasks} go={go} toast={toast} openSimulator={() => ui.openSimulator()} />
+      <div className="home-links">
+        <button type="button" data-go="stats" onClick={() => go('stats')}><BarChart2 size={17} /><span>Stats</span><ChevronRight size={15} /></button>
+        <button type="button" data-go="announce" onClick={() => go('announce')}><Megaphone size={17} /><span>News</span>{anns.some(a => !seen.includes(a.id)) && <span className="badge-dot" />}<ChevronRight size={15} /></button>
+      </div>
 
       {ai.show && <button className={'trial-banner ' + ai.cls} onClick={() => ui.openUpgrade()}><span className="tb-ic"><Sparkles size={18} /></span><span className="tb-text">{ai.text}</span><span className="tb-cta">{ai.cta}</span></button>}
 

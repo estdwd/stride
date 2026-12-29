@@ -1,7 +1,7 @@
 import { confetti, eggTap, EGGS } from '../lib/fx';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid, Settings2 } from '../icons';
+import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid, Settings2, BarChart2, Megaphone } from '../icons';
 import { Modal, useUI } from '../ui';
 import { nextMode, useTheme, usePrefs, setPref } from '../lib/theme';
 import { accessInfo, getGoal } from '../lib/goal';
@@ -87,6 +87,8 @@ export default function Profile({ user, profile, tests, subjects, access, channe
       <div className="panel menu">
         <Item I={Sparkles} h="Stride Points" p={pts.balance + ' points · earn from plans, challenges, tests'} tag={String(pts.balance)} onClick={() => setDlg('points')} />
         <Item I={Trophy} h="Badges" p={earned + ' of ' + badgeList.length + ' earned'} tag={earned + '/' + badgeList.length} onClick={() => setDlg('badges')} />
+        <Item I={BarChart2} h="Stats" p="Scores, streak and weak areas" onClick={() => ui.go('stats')} />
+        <Item I={Megaphone} h="News" p="Announcements and updates" onClick={() => ui.go('announce')} />
       </div>
       {profile.role === 'admin' && <button className="admin-entry" onClick={() => ui.openAdmin()}>
         <span className="menu-ic"><Shield size={20} /></span>
@@ -107,7 +109,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.27.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.28.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
         <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}

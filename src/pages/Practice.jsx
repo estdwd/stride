@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { lsGet } from '../lib/swr';
 import { Target, AlarmClock, RotateCcw, Play, Lock, Minus, Plus } from '../icons';
 import { Modal } from '../ui';
 import { useUI } from '../ui';
@@ -16,7 +17,9 @@ export function weakSubjects(tests, subjects) {
 export default function Practice({ user, profile, tests, meta, available, subjects, access }) {
   const ui = useUI();
   const info = courseInfo(profile, user);
-  const [sel, setSel] = useState([]), [count, setCount] = useState(20), [diff, setDiff] = useState('medium');
+  /* v17.28: Home search can land here with a subject already picked */
+  const [sel, setSel] = useState(() => { const s = lsGet('stride_practice_subject'); return s ? [s] : []; }), [count, setCount] = useState(20), [diff, setDiff] = useState('medium');
+  useEffect(() => { try { localStorage.removeItem('stride_practice_subject'); } catch {} }, []);
   const [mode, setMode] = useState('practice'), [time, setTime] = useState(15), [year, setYear] = useState('all');
   const [showAll, setShowAll] = useState(true), [review, setReview] = useState(null), [yearOpen, setYearOpen] = useState(false);
 
