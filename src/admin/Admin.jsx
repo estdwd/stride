@@ -16,7 +16,7 @@ const TABS = [['overview', 'Overview', BarChart3], ['users', 'Users', Users], ['
 const PERIODS = [['today', 'Today'], ['week', 'This week'], ['month', 'This month']];
 const PLABEL = { today: 'today', week: 'this week', month: 'this month' };
 
-export default function Admin({ me, onClose, toast }) {
+export default function Admin({ me, profile, onClose, toast }) {
   const [gate, setGate] = useState({ state: 'checking', msg: '' });
   const [tab, setTab] = useState('overview');
   const [data, setData] = useState({ users: [], stats: null, act: null });
@@ -43,8 +43,24 @@ export default function Admin({ me, onClose, toast }) {
   useEffect(() => {
     (async () => {
       try {
-        const ok = await rpc('is_admin');
-        if (ok !== true) return setGate({ state: 'denied', msg: 'This account does not have access to the admin console.' });
+        let ok = false, fresh = null;
+        try { ok = await rpc('is_admin'); } catch {}
+        /* Fresh profile, explicit columns only — live profiles has NO email
+           column (email comes from the auth user, me.email). Admin is
+           role='admin' OR is_super OR is_admin, however it was recorded. */
+        try {
+          const { data } = await supabase.from('profiles')
+            .select('id,name,role,is_super,is_admin').eq('id', me.id).single();
+          fresh = data;
+        } catch {}
+        if (ok !== true && (isAdminProfile(fresh) || isAdminProfile(profile))) ok = true;
+        if (ok !== true) {
+          const who = ((fresh && fresh.name) || (profile && profile.name) || 'This account') +
+            (me && me.email ? ' (' + me.email + ')' : '');
+          return setGate({ state: 'denied', who,
+            msg: 'You are signed in as ' + who + ', and this account is not an admin. ' +
+              'Sign in with the admin account, or run sql/RUN_THIS_v13_admin_restore.sql in Supabase to sync role/is_admin/is_super, then reopen.' });
+        }
         setGate({ state: 'ok', msg: '' });
         await load();
         // housekeeping, same as the classic console: drop expired notes/announcements, old logs
@@ -77,7 +93,7 @@ export default function Admin({ me, onClose, toast }) {
         </header>
 
         {gate.state === 'checking' && <div className="adm-gate"><p className="muted">Checking access…</p></div>}
-        {gate.state !== 'checking' && gate.state !== 'ok' && <div className="adm-gate"><h2>{gate.state === 'denied' ? 'Admins only' : 'Setup needed'}</h2><p className="muted">{gate.msg}</p><button className="start-btn" onClick={onClose}>Close</button></div>}
+        {gate.state !== 'checking' && gate.state !== 'ok' && <div className="adm-gate"><h2>{gate.state === 'denied' ? 'Admins only' : 'Setup needed'}</h2>{gate.who && <p className="adm-who">Signed in as <b>{gate.who}</b></p>}<p className="muted">{gate.msg}</p><button className="start-btn" onClick={onClose}>Close</button></div>}
 
         {gate.state === 'ok' && <>
           <nav className="adm-tabs" aria-label="Admin sections">

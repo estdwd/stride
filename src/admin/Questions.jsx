@@ -1,3 +1,4 @@
+import Md from '../components/Md';
 import { CSelect } from '../ui';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
@@ -62,7 +63,7 @@ export default function Questions() {
         {list.slice(0, shown).map(x => (
           <div className="qrow" key={x.id}>
             <div className="qrow-top"><span className="q-chip sub">{x.subject}</span>{x.year ? <span className="q-chip">{x.year}</span> : null}<span className={'q-chip diff ' + x.difficulty}>{x.difficulty}</span><span className="q-chip">ans {String(x.answer || '').toUpperCase()}</span></div>
-            <p className="qrow-q">{x.question}</p>
+            <div className="qrow-q"><Md text={x.question} /></div>
             <div className="qrow-act"><button className="mini" onClick={() => setEdit({ ...x, year: x.year || '', section: x.section || '', image_url: x.image_url || '', explanation: x.explanation || '', _new: false })}><Pencil size={14} /> Edit</button><button className="mini del" onClick={() => remove(x.id)}><Trash2 size={14} /> Delete</button></div>
           </div>))}
         {list.length > shown && <button className="more-btn" onClick={() => setShown(s => s + 60)}>Show more ({list.length - shown} left)</button>}
