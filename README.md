@@ -1,4 +1,9 @@
-# Stride (React) v17.29.0
+# Stride (React) v17.30.0
+
+## v17.30.0 Stats button, search only in school/course pickers
+
+- Home search bar removed. Search now lives only where you find a school or course: signup step 2, Profile school/course, and the target-course picker all filter as you type.
+- Dock is Home, Notes, News, Profile + plus (Practice). Stats is a clear button under the Home greeting and a Profile row.
 
 ## v17.29.0 Old dock back, tutorial for new users, tidy top menu
 - Dock: the old five links return (Home, Notes, News, Stats, Profile) with the expanding lens; the Practice button is gone and the plus outside the pill takes you to Practice (active ring while there). Hold-plus 6s angry Buddy, glass/flat, dark shadow and plus outline kept. The v17.28 Home Stats/News link row and Profile Stats/News rows are removed as duplicates.
