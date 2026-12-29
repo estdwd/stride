@@ -1,4 +1,10 @@
-# Stride (React) v17.32.0
+# Stride (React) v17.33.0
+
+## v17.33.0 Buddy items/moods, admin+dev, note submit fix
+- Buddy: smoother/cuter animation; Premium items (cap, glasses, beanie, bow, headphones, crown) in Profile > Buddy Customisations > Items, worn on Home/Profile/AI; cry mood on low score/streak lost/challenge failed.
+- Admin: Edit user now course/school/subjects/plan/points/streak; run `sql/RUN_THIS_v12_admin_dev.sql` in Supabase SQL Editor (re-runnable).
+- Dev mode (admins): Profile/Admin Dev console toggle; Practice see/fill/skip/all answers + points, Home complete plan/challenge.
+- Questions cache count-check weekly; notifications every 4 hours daytime; note questions submit graded locally (custom ids no longer sent to submit_test).
 
 ## v17.32.0 Original homepage back, slight polish
 - Home restored to the original structure: Buddy + greeting + AI/bell, tall orange Today (exactly 3 plans) beside yellow Day Streak, blue Weekly challenge, cream Study, green Full mock, orange JAMB Simulator, countdown, one-line notes, leaderboard (empty state / max 5). Reference hero/minis/progress-performance/my-subjects sections removed; no Stats button on Home (Stats stays in the dock).

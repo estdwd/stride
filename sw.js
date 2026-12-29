@@ -1,4 +1,4 @@
-const V='stride-r247f01d3117e4a4f',SHELL=["./","./index.html","./stride.js?v=247f01d3","./stride.css?v=117e4a4f","./manifest.webmanifest","./icons/apple-touch-icon.png","./icons/badge-96.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png","./icons/screenshot-home.png"];
+const V='stride-r34f521554692f7a1',SHELL=["./","./index.html","./stride.js?v=34f52155","./stride.css?v=4692f7a1","./manifest.webmanifest","./icons/apple-touch-icon.png","./icons/badge-96.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png","./icons/screenshot-home.png"];
 try{importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js')}catch(e){}
 // Install fetches the shell fresh (cache:'reload'), so a new deploy can never
 // save the previous build's files under the new build's cache name.
@@ -59,5 +59,5 @@ self.addEventListener('notificationclick',e=>{e.notification.close();
     for(const c of l){if(new URL(c.url).origin===location.origin){try{await c.focus()}catch(_){}
       if(c.url!==url&&'navigate' in c){try{await c.navigate(url)}catch(_){}}return}}
     return clients.openWindow(url)}))});
-self.addEventListener('periodicsync',e=>{if(e.tag==='stride-daily-reminder')e.waitUntil(
-  self.registration.showNotification('Your streak is on the line',{body:'Take a quick test to keep your streak alive.',icon:'icons/icon-192.png',badge:'icons/badge-96.png',tag:'streak',data:{url:'./'}}))});
+self.addEventListener('periodicsync',e=>{if(e.tag==='stride-4h-reminder'||e.tag==='stride-daily-reminder'){const h=new Date().getHours();if(h<7||h>=22)return;e.waitUntil(
+  self.registration.showNotification('Your streak is on the line',{body:'Take a quick test to keep your streak alive.',icon:'icons/icon-192.png',badge:'icons/badge-96.png',tag:'stride-4h',data:{url:'./'}}))}});
