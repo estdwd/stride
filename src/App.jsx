@@ -10,6 +10,7 @@ import { loadPush, osLink, scheduleReminder, armPeriodicReminder, showNote, noti
 import { UI } from './ui';
 import GlowBg from './components/GlowBg';
 import Dock from './components/Dock';
+import Tutorial from './components/Tutorial';
 import AIChat from './components/AIChat';
 import { SubjectPicker, GoalPicker } from './components/Pickers';
 import Login from './pages/Login';
@@ -122,6 +123,19 @@ function Shell({ user, online, onLogout }) {
   const [page, setPage] = useState(()=>{const q=new URLSearchParams(location.search).get('page');return ORDER.includes(q)?q:'home'}), [msg, setMsg] = useState(''), [vig, setVig] = useState(0), [readTick, setReadTick] = useState(0), [, annTick] = useState(0);
   const [admin, setAdmin] = useState(false);
   const [upg, setUpg] = useState(false), [sim, setSim] = useState(false), [picker, setPicker] = useState(false), [goal, setGoal] = useState(false), [testCfg, setTestCfg] = useState(null), [aiSeen, setAiSeen] = useState(false);
+  /* Tutorial: once per NEW account, keyed by uid. Accounts older than 7 days
+     never get interrupted by it (replay lives in Profile > Tutorial). */
+  const tutKey = 'stride_tutorial_' + user.id;
+  const [tut, setTut] = useState(false), [tutDone, setTutDone] = useState(() => !!lsGet(tutKey));
+  useEffect(() => {
+    if (tutDone) return;
+    const created = user.created_at ? Date.parse(user.created_at) : NaN;
+    if (created && Date.now() - created > 7 * 864e5) { lsSet(tutKey, '1'); setTutDone(true); return; }
+    const t = setTimeout(() => setTut(true), 900);
+    return () => clearTimeout(t);
+  }, [tutDone]);
+  useEffect(() => { const f = () => setTut(true); addEventListener('stride-tutorial', f); return () => removeEventListener('stride-tutorial', f); }, []);
+  const endTut = () => { lsSet(tutKey, '1'); setTut(false); setTutDone(true); };
   const tt = useRef(0), scroller = useRef(null), ctx = useRef({ user, profile });
   ctx.current = { user, profile };
   const toast = useCallback(m => { setMsg(m); clearTimeout(tt.current); tt.current = setTimeout(() => setMsg(''), 2300); }, []);
@@ -144,7 +158,7 @@ function Shell({ user, online, onLogout }) {
   // subject combo: repair if it drifted from the stream, then ask once if never chosen
   const { key: ckey } = courseInfo(profile, user);
   useEffect(() => {
-    if (!synced) return;
+    if (!synced || !tutDone) return;
     if (hasCombo(profile)) {
       const fixed = sanitizeCombo(profile.subjects, ckey);
       if (JSON.stringify(fixed) !== JSON.stringify(profile.subjects)) { patchProfile({ subjects: fixed }); supabase.from('profiles').update({ subjects: fixed }).eq('id', user.id).then(() => {}, () => {}); }
@@ -153,7 +167,7 @@ function Shell({ user, online, onLogout }) {
     if (!hasCombo(profile) && Date.now() - (+lsGet('stride_subj_skip', '0')) > 3 * 864e5) t = setTimeout(() => setPicker(true), 2200);
     else if (!getGoal(profile, user.id) && (+lsGet('stride_goal_snooze', '0')) < Date.now()) t = setTimeout(() => setGoal(true), 3000);
     return () => clearTimeout(t);
-  }, [synced]);
+  }, [synced, tutDone]);
 
   async function saveSubjects(list) {
     list = sanitizeCombo(list, ckey); patchProfile({ subjects: list }); lsSet('stride_subjects_' + user.id, JSON.stringify(list));
@@ -227,6 +241,7 @@ function Shell({ user, online, onLogout }) {
         {upg && <Upgrade user={user} access={access} setAccess={setAccess} reload={reloadAccess} onClose={() => setUpg(false)} toast={toast} />}
         {picker && <SubjectPicker profile={profile} user={user} available={available} onSave={saveSubjects} onClose={() => setPicker(false)} />}
         {goal && <GoalPicker profile={profile} user={user} onSave={saveGoal} onClose={() => setGoal(false)} />}
+        {tut && !testCfg && !sim && <Tutorial uid={user.id} onDone={endTut} />}
         <div className={'toast' + (msg ? ' show' : '')} role="status" aria-live="polite">{msg}</div>
       </div>
     </UI.Provider>
