@@ -136,7 +136,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <div className="hm">
       <header className="hm-head">
-        <span className="buddy-home"><Mascot colour={buddy.colour} item={access.premium ? buddy.item : 'none'} size={52} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} /></span>
+        <span className="buddy-home"><Mascot colour={buddy.colour} size={52} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} /></span>
         <div className="hm-who">
           <h1 onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}><span className="hm-hi">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, </span>{name}</h1>
           {say ? <span className="buddy-say" key={say.id} role="status">{say.text}</span>

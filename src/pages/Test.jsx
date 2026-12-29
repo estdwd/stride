@@ -317,7 +317,7 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
         <div className="sheet-wrap" onClick={() => setHelp(null)}>
           <div className="sheet help-sheet" role="dialog" aria-label="Buddy help" onClick={e => e.stopPropagation()}>
             <div className="sheet-grab" />
-            <div className="help-buddy"><Mascot colour={buddy.colour} item={buddy.item} size={92} mood={help.stage === 'revealed' ? 'proud' : 'surprised'} follow interactive enter /></div>
+            <div className="help-buddy"><Mascot colour={buddy.colour} size={92} mood={help.stage === 'revealed' ? 'proud' : 'surprised'} follow interactive enter /></div>
             {help.stage === 'ask' ? <>
               <h3 className="help-title">Need help?</h3>
               <p className="muted center">Your Buddy can reveal the answer and explanation for this question.</p>
