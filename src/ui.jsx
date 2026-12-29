@@ -26,14 +26,26 @@ export const Portal = ({ children }) => createPortal(children, document.body);
 
 import { useState } from 'react';
 /* Custom in-app picker menu — never the system dropdown. options: [[value,label],...] */
-export function CSelect({ value, onChange, options, placeholder }) {
-  const [open, setOpen] = useState(false);
+export function CSelect({ value, onChange, options, placeholder, search }) {
+  const [open, setOpen] = useState(false), [q, setQ] = useState('');
   const cur = options.find(o => String(o[0]) === String(value));
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = norm(q).split(' ').filter(Boolean);
+  const shown = words.length ? options.filter(([v, l]) => words.every(w => norm(l + ' ' + v).includes(w))) : options;
+  const close = () => { setOpen(false); setQ(''); };
   return <>
     <button type="button" className="field sel csel" onClick={() => setOpen(true)}>{cur ? cur[1] : (placeholder || 'Choose')}</button>
-    {open && <Modal title={placeholder || 'Choose'} onClose={() => setOpen(false)} actions={[{ label: 'Cancel', style: 'ghost' }]}>
-      <div className="menu">{options.map(([v, l]) => <button key={String(v)} className="menu-item" onClick={() => { onChange(v); setOpen(false); }}>
-        <span className="menu-body"><h4>{l}</h4></span>{String(v) === String(value) ? <span className="tag">Selected</span> : null}</button>)}</div>
+    {open && <Modal title={placeholder || 'Choose'} onClose={close} actions={[{ label: 'Cancel', style: 'ghost' }]}>
+      {search && <div className="csel-search">
+        <input type="search" enterKeyHint="search" autoComplete="off" autoFocus value={q}
+          placeholder={search} aria-label={search} onChange={e => setQ(e.target.value)} />
+        {q && <button type="button" aria-label="Clear search" onClick={() => setQ('')}>✕</button>}
+      </div>}
+      <div className="menu csel-menu">{shown.map(([v, l]) => <button key={String(v)} className="menu-item" onClick={() => { onChange(v); close(); }}>
+        <span className="menu-body"><h4>{l}</h4></span>{String(v) === String(value) ? <span className="tag">Selected</span> : null}</button>)}
+        {!shown.length && <p className="csel-none">Nothing matches “{q.trim()}”. Try a shorter name.</p>}
+      </div>
+      {search && <p className="csel-count">{shown.length} of {options.length}</p>}
     </Modal>}
   </>;
 }

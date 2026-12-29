@@ -583,40 +583,58 @@ html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0
 @keyframes introIn{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.page,.page-enter,.stagger>*,.sheet,.modal-card,.angry-buddy,.intro img{animation:none!important}}
 
-/* ===== v17.28 Home search + compact Stats/News links ===== */
-.home-search{position:relative;z-index:30;margin-bottom:12px}
-.hs-bar{display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;height:54px;border-radius:999px;
-  background:var(--panel);border:1px solid var(--line);color:var(--muted);
-  transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
-.hs-bar.on{border-color:var(--accent);box-shadow:0 0 0 3px rgb(235 118 80/.16);color:var(--text)}
-.hs-bar input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);
-  font:inherit;font-size:1rem;-webkit-appearance:none;appearance:none}
-.hs-bar input::placeholder{color:var(--muted)}
-.hs-bar input::-webkit-search-cancel-button{display:none}
-.hs-clear{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:rgb(var(--fg)/.07)}
-.hs-results{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:min(58dvh,460px);overflow-y:auto;
-  background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:8px;
-  box-shadow:0 28px 55px -22px rgb(0 0 0/.55);animation:riseIn .3s var(--ease) both}
-html[data-ui="glass"] .hs-results{background:var(--glass-fill);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5)}
-.hs-head{font-size:.72rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 8px 6px}
-.hs-quick{display:flex;flex-wrap:wrap;gap:7px;padding:0 4px 6px}
-.hs-quick button{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;
-  background:rgb(var(--fg)/.07);color:var(--text);font:inherit;font-size:.86rem;font-weight:550;transition:transform .18s var(--ease)}
-.hs-quick button:active{transform:scale(.96)}
-.hs-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px;border-radius:16px;color:var(--text);font:inherit}
-.hs-item.hi{background:rgb(var(--fg)/.07)}
-.hs-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgb(235 118 80/.16);color:var(--orange)}
-.hs-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.hs-text b{font-size:.94rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hs-text small{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hs-kind{flex:none;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
-  padding:4px 8px;border-radius:999px;background:rgb(var(--fg)/.06)}
-.hs-none{padding:14px 12px;color:var(--muted);font-size:.9rem;line-height:1.45}
-.home-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.home-links button{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:999px;
-  background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:.92rem;font-weight:600;
+/* ===== v17.30 Stats button on Home; search lives in school/course pickers ===== */
+.home-stats{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 14px;margin-bottom:14px;
+  border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;text-align:left;
   transition:transform .18s var(--ease)}
-.home-links button:active{transform:scale(.98)}
-.home-links button span{flex:1;text-align:left}
-.home-links .badge-dot{position:static;flex:none}
-@media (prefers-reduced-motion:reduce){.hs-results{animation:none}}
+.home-stats:active{transform:scale(.985)}
+.home-stats .hs-ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgb(235 118 80/.16);color:var(--orange)}
+.home-stats-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.home-stats-text b{font-size:.98rem;font-weight:650}
+.home-stats-text small{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csel-search{display:flex;align-items:center;gap:8px;height:50px;padding:0 8px 0 16px;margin-bottom:10px;border-radius:999px;
+  background:rgb(var(--fg)/.06);border:1px solid var(--line)}
+.csel-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgb(235 118 80/.16)}
+.csel-search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.csel-search input::-webkit-search-cancel-button{display:none}
+.csel-search button{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:rgb(var(--fg)/.07)}
+.csel-menu{max-height:min(46dvh,380px);overflow-y:auto}
+.csel-none{padding:14px 12px;color:var(--muted);font-size:.9rem;line-height:1.45}
+.csel-count{margin:8px 4px 0;color:var(--muted);font-size:.78rem}
+.school-val{max-width:58%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+
+/* top menu arranged: Buddy | greeting | AI/bell one aligned row,
+   name truncates instead of shoving the buttons, Stats button below */
+.top-header{align-items:center;margin-bottom:28px} /* room for Buddy speech bubble */
+.greet-wrap{flex:1;min-width:0}
+.greet-wrap>div{min-width:0}
+.greet-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:10px;flex:none;align-items:center}
+.top-actions .round-btn{position:relative}
+
+/* plus is Practice: active ring while on the Practice page */
+.dock-plus.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--orange),0 14px 28px -10px rgb(0 0 0/.55)}
+
+/* v17.29 first-run tutorial */
+.tut-wrap{position:fixed;inset:0;z-index:80;background:rgb(0 0 0/.5);display:grid;place-items:end center;
+  padding:18px calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  animation:scrim .25s both}
+.tut-card{position:relative;width:min(430px,100%);background:var(--surface);color:var(--text);border:1px solid var(--line);
+  border-radius:30px;padding:26px 24px 22px;text-align:center;box-shadow:0 30px 70px -25px rgb(0 0 0/.6);
+  animation:fadeUp .35s var(--ease)}
+.tut-skip{position:absolute;top:12px;right:14px;padding:8px 12px;border-radius:999px;color:var(--muted);
+  font:inherit;font-size:.86rem;font-weight:600}
+.tut-skip:active{transform:scale(.96)}
+.tut-buddy{display:grid;place-items:center;min-height:112px;margin-bottom:6px}
+.tut-card h2{font-size:1.45rem;letter-spacing:-.02em;margin-bottom:8px}
+.tut-card p{color:var(--muted);line-height:1.55;font-size:.97rem;max-width:36ch;margin:0 auto}
+.tut-dots{display:flex;gap:7px;justify-content:center;margin:20px 0 18px}
+.tut-dots span{width:8px;height:8px;border-radius:999px;background:rgb(var(--fg)/.18);transition:width .3s var(--ease),background .3s}
+.tut-dots span.on{width:24px;background:var(--orange)}
+.tut-actions{display:flex;gap:10px}
+.tut-back{flex:none;padding:0 20px;height:52px;border-radius:999px;background:rgb(var(--fg)/.07);color:var(--text);
+  font:inherit;font-weight:600;transition:transform .18s var(--ease)}
+.tut-next{flex:1;height:52px;border-radius:999px;background:var(--orange);color:#fff;font:inherit;font-weight:700;
+  transition:transform .18s var(--ease)}
+.tut-back:active,.tut-next:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.tut-wrap,.tut-card{animation:none}.tut-dots span{transition:none}}

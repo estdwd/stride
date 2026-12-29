@@ -88,20 +88,15 @@
   html{font-size:15px}
   .scroll{padding:calc(18px + env(safe-area-inset-top)) 16px calc(102px + env(safe-area-inset-bottom))}
   /* header + greeting */
-  .top-header{margin-bottom:26px;gap:10px} /* room for the Buddy speech bubble above search */
-  .buddy-say{left:34px;top:56px}
+  .top-header{margin-bottom:26px;gap:10px;align-items:center} /* bubble clears the Stats button */
+  .buddy-say{left:34px;top:58px;z-index:6}
   .top-header h1{font-size:1.95rem}
   .greet-name{font-size:2.05rem}
   .eyebrow{font-size:.7rem;margin-bottom:3px}
   .greet-wrap{gap:9px}
   .buddy-home .mascot{width:54px!important;height:54px!important}
   .round-btn{width:42px;height:42px}
-  /* search + links */
-  .home-search{margin-bottom:10px}
-  .hs-bar{height:48px;padding-left:14px}
-  .hs-bar input{font-size:16px} /* 16px stops iOS zooming in on focus */
-  .home-links{gap:8px;margin-bottom:12px}
-  .home-links button{height:44px;font-size:.88rem;padding:0 12px}
+  .home-stats{min-height:52px;margin-bottom:12px}
   .trial-banner,.resume-card{padding:10px 12px;margin-bottom:10px;gap:10px}
   /* cards */
   .grid{gap:10px}
