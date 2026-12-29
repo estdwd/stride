@@ -14,20 +14,16 @@ export const SKINS = [
   { id: 'teal',   name: 'Teal' },
   { id: 'gold',   name: 'Gold' },
 ];
-export const ITEMS = [
-  { id: 'none', name: 'None' }, { id: 'cap', name: 'Cap' }, { id: 'glasses', name: 'Glasses' },
-  { id: 'beanie', name: 'Beanie' }, { id: 'bow', name: 'Bow' }, { id: 'headphones', name: 'Headphones' }, { id: 'crown', name: 'Crown' },
-];
 const key = uid => 'stride_buddy_' + (uid || 'guest');
 export function loadBuddy(uid) {
   try {
     const b = JSON.parse(localStorage.getItem(key(uid)) || 'null');
-    if (b && SKINS.some(s => s.id === b.colour)) return { colour: b.colour, item: ITEMS.some(i => i.id === b.item) ? b.item : 'none' };
+    if (b && SKINS.some(s => s.id === b.colour)) return { colour: b.colour };
   } catch {}
-  return { colour: 'orange', item: 'none' };
+  return { colour: 'orange' };
 }
 export function saveBuddy(uid, b) {
-  const cur = loadBuddy(uid); const next = { colour: SKINS.some(s => s.id === (b && b.colour)) ? b.colour : cur.colour, item: ITEMS.some(i => i.id === (b && b.item)) ? b.item : cur.item };
+  const cur = loadBuddy(uid); const next = { colour: SKINS.some(s => s.id === (b && b.colour)) ? b.colour : cur.colour };
   try { localStorage.setItem(key(uid), JSON.stringify(next)); } catch {}
   window.dispatchEvent(new CustomEvent('stride-buddy'));
   return next;
