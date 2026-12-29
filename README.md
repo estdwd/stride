@@ -1,9 +1,14 @@
-# Stride (React) v17.27.0
+# Stride (React) v17.28.0
 
 **Run:** open `index.html` in the project folder. It is already built (`stride.js`, `stride.css`). No install, no JSX in the browser.
 
 **Rebuild after editing `src/`:** `npm install && npm run build` (esbuild; rewrites `index.html`, `stride.js`, `stride.css`, `sw.js`, `manifest.webmanifest`).
 The build stamps `stride.js?v=…` and `stride.css?v=…` into `index.html` and the service worker from the real file contents, so the page can never load an old bundle with a new `index.html`. If the build fails it says so and leaves the previous files untouched. Supabase is bundled (no runtime download from esm.sh, which the CSP in `_headers` did not allow).
+
+## v17.28.0 Search bar, mobile scale, 4-link dock
+- Home search under the greeting: subjects, note topics (all 220), today's plan and pages, local only (no database call). Tap a subject to land in Practice with it picked; tap a topic to open that note; empty search shows jump-to links and your subjects.
+- Mobile has its own scale at 480px and below: 15px base type, smaller headings, cards (tall 320 to 248px, wide rows 98 to 72px), buttons, panels and dock (64 to 58px). Desktop and tablet unchanged.
+- Dock is 4 links (Home, Practice, Notes, Profile) with the plus outside it; hold-plus angry Buddy, glass/flat, dark shadow and plus outline kept. News and Stats are compact links on Home and rows in Profile; on those pages no dock item is highlighted. No database changes.
 
 ## v17.27.0 Smooth motion + forgot password fixed
 - Buddy: shake/jump/flip removed or halved; critically-damped face/gaze springs, gentle bob, smooth cubic-bezier(.22,1,.36,1) everywhere, angry buddy slides without shaking.
