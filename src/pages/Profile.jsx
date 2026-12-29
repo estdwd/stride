@@ -1,8 +1,9 @@
 import { confetti, eggTap, EGGS } from '../lib/fx';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid, Settings2, BarChart2, Megaphone } from '../icons';
-import { Modal, useUI } from '../ui';
+import { Sun, Moon, SunMoon, LogOut, ChevronRight, Download, Shield, MessageCircle, LifeBuoy, CreditCard, Bell, KeyRound, Trash2, Flame, Zap, CalendarCheck, Calculator, BookOpen, Timer, Trophy, Sparkles, Image, LayoutGrid, Settings2, BarChart2 } from '../icons';
+import { Modal, CSelect, useUI } from '../ui';
+import { SCHOOLS } from '../lib/schools';
 import { nextMode, useTheme, usePrefs, setPref } from '../lib/theme';
 import { accessInfo, getGoal } from '../lib/goal';
 import { effStreak } from '../lib/streak';
@@ -44,6 +45,14 @@ export default function Profile({ user, profile, tests, subjects, access, channe
   const name = profile.name || user.email.split('@')[0], a = buildAnalytics(tests, subjects), ai = accessInfo(access), g = getGoal(profile, user.id);
   const st = notifState(), on = notifOn(), pts = usePoints(user.id), badgeList = badges(profile, tests, pts), earned = badgeList.filter(b => b.on).length;
   const buddy = useBuddy(user.id);
+  const [school, setSchool] = useState(profile.school || ''), [course, setCourse] = useState(profile.course || 'Sciences');
+  async function saveSchoolCourse() {
+    const changed = course !== (profile.course || 'Sciences');
+    const { error } = await supabase.from('profiles').update({ school, course }).eq('id', user.id);
+    if (error) return ui.toast(error.message);
+    setDlg(null); ui.toast('School and course saved');
+    if (changed) ui.openSubjects();
+  }
   const stage = useRef(null);
   const pickBuddy = colour => saveBuddy(user.id, { colour });
 
@@ -78,7 +87,8 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <div className="p-stats"><div><div className="v">{tests.length}</div><div className="k">Tests</div></div><div><div className="v">{effStreak(profile)}</div><div className="k">Streak</div></div><div><div className="v">{a.overall}%</div><div className="k">Average</div></div></div>
         <div className="info">
           <div className="line"><span>Unique ID</span><span>{'STR-' + user.id.replace(/-/g, '').slice(0, 5).toUpperCase()}</span></div>
-          <div className="line"><span>Course</span><span>{profile.course || 'Sciences'}</span></div>
+          <button className="line tap" onClick={() => setDlg('school')}><span>Course</span><span className="accent">{course}</span></button>
+          <button className="line tap" onClick={() => setDlg('school')}><span>School of choice</span><span className="accent school-val">{school || 'Set'}</span></button>
           <button className="line tap" onClick={() => ui.openSubjects()}><span>My subjects</span><span className="accent">{hasCombo(profile) ? '4 chosen' : 'Set'}</span></button>
           <button className="line tap" onClick={() => ui.openGoal()}><span>Target course</span><span className="accent">{g ? g.course : 'Set'}</span></button>
           <div className="line"><span>Member since</span><span>{user.created_at ? fmtDate(user.created_at) : '—'}</span></div>
@@ -88,7 +98,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Sparkles} h="Stride Points" p={pts.balance + ' points · earn from plans, challenges, tests'} tag={String(pts.balance)} onClick={() => setDlg('points')} />
         <Item I={Trophy} h="Badges" p={earned + ' of ' + badgeList.length + ' earned'} tag={earned + '/' + badgeList.length} onClick={() => setDlg('badges')} />
         <Item I={BarChart2} h="Stats" p="Scores, streak and weak areas" onClick={() => ui.go('stats')} />
-        <Item I={Megaphone} h="News" p="Announcements and updates" onClick={() => ui.go('announce')} />
+        <Item I={LifeBuoy} h="Tutorial" p="How Stride and your Buddy work" onClick={() => window.dispatchEvent(new CustomEvent('stride-tutorial'))} />
       </div>
       {profile.role === 'admin' && <button className="admin-entry" onClick={() => ui.openAdmin()}>
         <span className="menu-ic"><Shield size={20} /></span>
@@ -109,7 +119,13 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.28.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.30.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      {dlg === 'school' && <Modal title="Find your school or course" onClose={() => setDlg(null)}
+        actions={[{ label: 'Save', style: 'primary', close: false, onClick: saveSchoolCourse }, { label: 'Cancel', style: 'ghost' }]}>
+        <p className="muted">Search for your school of choice and your course.</p>
+        <label>School of choice<CSelect search="Search schools…" value={school} onChange={setSchool} placeholder="Select your school" options={SCHOOLS.map(x => [x, x])} /></label>
+        <label>Course<CSelect search="Search courses…" value={course} onChange={setCourse} placeholder="Course" options={['Sciences','Arts','Commerce'].map(x => [x, x])} /></label>
+      </Modal>}
       {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
         <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}
