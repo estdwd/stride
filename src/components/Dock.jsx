@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Home, BookOpen, Megaphone, Plus, BarChart2, User } from '../icons';
+import { Home, BookOpen, Megaphone, Plus, BarChart2 } from '../icons';
 import LiquidGlass from './LiquidGlass';
 import Mascot from './Mascot';
 
@@ -8,16 +8,16 @@ import Mascot from './Mascot';
    lens with its label, and the + action as its own circle beside it.
    No liquid glass / blur here — it lagged on phones. The spring, drag-preview
    and expanding-label animation stay; only the material changed. */
-/* v17.31: BIG dock again. Five links in the pill (Home, Notes, News, Stats,
-   Profile). Practice is the plus outside the pill: tap it and you land there
+/* v17.36: BIG dock, four links in the pill (Home, Notes, News, Stats).
+   Profile lives on the Home top profile icon button, not in the nav.
+   Practice is the plus outside the pill: tap it and you land there
    (onAction), hold it 6s for the angry Buddy. On the Practice page the plus
    wears the active ring instead of the lens. */
 const ITEMS = [
   { id: 'home', Icon: Home, label: 'Home' },
   { id: 'notes', Icon: BookOpen, label: 'Notes' },
   { id: 'announce', Icon: Megaphone, label: 'News' },
-  { id: 'stats', Icon: BarChart2, label: 'Stats' },
-  { id: 'profile', Icon: User, label: 'Profile' }
+  { id: 'stats', Icon: BarChart2, label: 'Stats' }
 ];
 const N = ITEMS.length;
 export default function Dock({ page, onNav, onAction, unread }) {
@@ -48,13 +48,13 @@ export default function Dock({ page, onNav, onAction, unread }) {
     // springs: loose while the finger drags (liquid lag), bouncy when it lands.
     // The target itself is still expanding/contracting (flex transition), so the
     // lens chases a moving pill and stretches with it — that is the liquid part.
-    const k = S.drag ? 380 : 240, c = S.drag ? 28 : 17;
+    const k = S.drag ? 300 : 210, c = S.drag ? 34 : 29; // near critically damped: smooth graph, no wobble
     if (tg) {
       S.vx += (-k * (S.x - tg.x) - c * S.vx) * dt; S.x += S.vx * dt;
       S.vw += (-k * (S.w - tg.w) - c * S.vw) * dt; S.w += S.vw * dt;
     }
     const pt = S.drag ? 1 : 0;
-    S.pv += (-320 * (S.press - pt) - 22 * S.pv) * dt; S.press += S.pv * dt;
+    S.pv += (-260 * (S.press - pt) - 32 * S.pv) * dt; S.press += S.pv * dt;
 
     const speed = Math.min(Math.abs(S.vx) / 1300, 1);
     const sx = (1 + 0.05 * S.press) * (1 + 0.1 * speed), sy = (1 + 0.1 * S.press) * (1 - 0.08 * speed);

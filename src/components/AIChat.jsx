@@ -5,6 +5,7 @@ import { streamChat, localReply, fallbackReply } from '../lib/gemini';
 import { loadChats, saveChats, newChat } from '../lib/chats';
 import Md from './Md';
 import Mascot from './Mascot';
+import AiLogo from './AiLogo';
 import { useBuddy } from '../lib/buddy';
 import { Portal } from '../ui';
 
@@ -133,7 +134,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
     <div className="ai">
       <header className="ai-head">
         {onBack && <button className="round-btn glass-btn ai-back" onClick={onBack} aria-label="Back to Home"><ArrowLeft size={20} /></button>}
-        <Mascot colour={buddy.colour} size={56} mood={busy ? 'think' : mood} follow interactive enter />
+        <span className="ai-head-logo"><AiLogo size={52} /></span>
         <div style={{ minWidth: 0, flex: 1 }}>
           <p className="eyebrow">Premium</p>
           <h1 className="greet-name">AI tutor</h1>
@@ -149,7 +150,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
 
       {!premium ? (
         <div className="panel ai-gate">
-          <Sparkles size={22} />
+          <AiLogo size={44} />
           <p>The AI tutor is part of Premium: {LIMIT} questions a day, with answers that stay on your JAMB subjects. Your chats are saved on this device.</p>
           <button className="start-btn" onClick={onUpgrade}>Unlock Premium</button>
         </div>
@@ -166,7 +167,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             )}
             {msgs.map((m, i) => (
               <div key={i} className={'ai-row ' + m.role}>
-                {m.role === 'assistant' && <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} size={34} mood="happy" frozen={busy || i !== msgs.length - 1} /></span>}
+                {m.role === 'assistant' && <span className="ai-av ai-av-logo"><AiLogo size={34} /></span>}
                 <div className="ai-col">
                   <div className={'ai-b ' + m.role}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
                   {m.role === 'assistant' && (
@@ -181,7 +182,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             ))}
             {busy && (
               <div className="ai-row assistant">
-                <span className="ai-av ai-av-buddy"><Mascot colour={buddy.colour} size={34} mood="think" /></span>
+                <span className="ai-av ai-av-logo"><AiLogo size={34} /></span>
                 <div className="ai-col">
                   <div className="ai-b assistant">{stream ? <><Md text={stream} /><span className="caret" /></> : <span className="ai-typing" aria-label="Tutor is thinking"><i /><i /><i /></span>}</div>
                   {!stream && <span className="ai-note">Thinking…</span>}

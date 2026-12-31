@@ -1,4 +1,4 @@
-/* Slow, moving colour glow behind the whole app. Pure transforms on gradient circles (no blur filter),
+/* Slow, moving flat colour shapes behind the whole app. Pure transforms on solid circles (no blur filter),
    so it stays smooth on phones. Colours come from the theme tokens in styles.css (dark and light differ). */
 export default function GlowBg({ pageIndex = 0 }) {
   return (
