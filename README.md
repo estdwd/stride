@@ -1,19 +1,8 @@
-# Stride (React) v17.39.0
+# Stride (React) v17.40.0
 
-## v17.39.0 Profile icon only
-- Home top profile control is now an icon/avatar button only, with no “Profile” text or name label; accessible label kept and tap still opens Profile.
+## v17.40.0 Payment screen + Profile up top
+Back to the v17.35 base. Only: payment revamp (Lifetime ₦1,500 once, copy bank details, steps, receipt upload, pending; premium users get a lifetime screen with no form) and Profile removed from the dock — same User icon at the top of Home, not coloured, icon only. Dock: Home, Notes, News, Stats + plus = Practice.
 
-## v17.37.0 Buddy greetings, no countdown, flat colours
-- New Year countdown banner, fireworks and confetti removed entirely.
-- Buddy greetings fixed: Lagos time-of-day heading, rotating mood/time lines instead of the same hello, bubble wraps without clipping/overlap, auto-dismisses, manual dismiss button, tap Buddy for a new greeting; hold still opens his full page.
-- Gradients removed app-wide: flat solid colours for background shapes, dock/lens/plus, payment/admin/AI surfaces, login peach, charts, streak flame, Buddy body and colour swatches. Dot grid/select chevron/resume ring now use SVG shapes, not gradient functions.
-- Profile out of dock, payment lifetime/premium screens, notifications and Buddy-spark AI logo kept.
-
-## v17.36.0 Dock/UI/payment/notifications
-- Profile icon removed from dock: big dock Home, Notes, News, Stats + plus=Practice; Profile is the clear avatar button at top of Home.
-- Modern fine-tune of original Home (structure kept): alignment/offset-text audit, flat solid surfaces, smooth critically-damped dock spring, cheaper glass (scene texture cached, DPR cap 1.25, panel blur cut, lite mode no blur).
-- Payment revamp: Lifetime ₦1,500 once prominent, copy buttons bank/account/name/reference, numbered steps, pending state. Premium/lifetime users get a different thank-you screen with benefits, no payment form.
-- Notifications: first 4h slot checked shortly after open (was after 4h), wakes on 4h boundaries + visibility, SW registered before OneSignal with root scope, Profile Test notification button + clear enable/blocked copy. Closed-app delivery still depends on periodic sync/OneSignal/installed PWA.
 
 ## v17.35.0 Mega fix + questions v2
 AI local fallback (walai/7-day plan), flat Practice subject rows, streak divider removed, dock hidden in AI, test submit local grading for extra/custom ids, KaTeX everywhere, admin gate role/is_super/is_admin + sql/RUN_THIS_v13_admin_restore.sql, hold Buddy full sheet, floating Notes cards. New original JAMB-style 8,800 bank v2 in sql/ (JSON, csv-by-year-v2, RUN_THIS_restart_questions_v2.sql): 27/27/26 difficulty per group, English comprehension->novel->cloze/lexis order, 567 SVG diagrams. Run SQL v13 + questions v2 restart, then ship so qbank cache v2 downloads new bank.
