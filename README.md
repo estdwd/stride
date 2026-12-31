@@ -1,4 +1,11 @@
-# Stride (React) v17.35.0
+# Stride (React) v17.36.0
+
+## v17.36.0 Dock/UI/payment/notifications/New Year
+- Profile icon removed from dock: big dock Home, Notes, News, Stats + plus=Practice; Profile is the clear avatar button at top of Home.
+- Modern fine-tune of original Home (structure kept): alignment/offset-text audit, flat solid surfaces (Buddy/login gradients kept), smooth critically-damped dock spring, cheaper glass (scene texture cached, DPR cap 1.25, panel blur cut, lite mode no blur).
+- Payment revamp: Lifetime ₦1,500 once prominent, copy buttons bank/account/name/reference, numbered steps, pending state. Premium/lifetime users get a different thank-you screen with benefits, no payment form.
+- Notifications: first 4h slot checked shortly after open (was after 4h), wakes on 4h boundaries + visibility, SW registered before OneSignal with root scope, Profile Test notification button + clear enable/blocked copy. Closed-app delivery still depends on periodic sync/OneSignal/installed PWA.
+- New Year banner Dec 31 countdown to 2027 + fireworks/Buddy, Happy New Year Jan 1, auto-hides Jan 2, dismissible.
 
 ## v17.35.0 Mega fix + questions v2
 AI local fallback (walai/7-day plan), flat Practice subject rows, streak divider removed, dock hidden in AI, test submit local grading for extra/custom ids, KaTeX everywhere, admin gate role/is_super/is_admin + sql/RUN_THIS_v13_admin_restore.sql, hold Buddy full sheet, floating Notes cards. New original JAMB-style 8,800 bank v2 in sql/ (JSON, csv-by-year-v2, RUN_THIS_restart_questions_v2.sql): 27/27/26 difficulty per group, English comprehension->novel->cloze/lexis order, 567 SVG diagrams. Run SQL v13 + questions v2 restart, then ship so qbank cache v2 downloads new bank.
