@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sparkles, Trophy, Atom, Target, User, AlarmClock, BookOpen, Check, Lock, ChevronRight, X } from '../icons';
+import { Sparkles, Trophy, Atom, Target, AlarmClock, BookOpen, Check, Lock, ChevronRight, X, User } from '../icons';
 import StreakCard from '../components/StreakCard';
 import PlanCard from '../components/PlanCard';
 import Mascot, { COLOURS } from '../components/Mascot';
+import AiLogo from '../components/AiLogo';
 import { Modal, Portal, useUI } from '../ui';
 import { effStreak, doneToday, weekDots, ymd, useLagosDay } from '../lib/streak';
 import { challengeProgress, startTest, dueMistakes } from '../lib/data';
@@ -14,7 +15,7 @@ import { myLevel, weeklyTests, targetInfo } from '../lib/goal';
 import { getGoal, accessInfo } from '../lib/goal';
 import { dailyPlan, weeklyChallenge, dailyNotes } from '../lib/content';
 import { earn, loadPoints } from '../lib/points';
-import { useBuddy, buddyNews, SKINS, saveBuddy } from '../lib/buddy';
+import { useBuddy, buddyNews, buddyGreeting, greetingHeading, SKINS, saveBuddy } from '../lib/buddy';
 import { useDev } from '../lib/dev';
 import { confetti, eggTap, EGGS } from '../lib/fx';
 
@@ -58,13 +59,7 @@ function Leaderboard({ uid, profile, cfg }) {
   );
 }
 
-const AiMark = () => (
-  <svg className="hm-ai" viewBox="0 0 24 24" aria-hidden="true">
-    <defs><linearGradient id="aiG" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stopColor="#ffc56b" /><stop offset=".48" stopColor="#ff6a3d" /><stop offset="1" stopColor="#a86bff" /></linearGradient></defs>
-    <path className="a" fill="url(#aiG)" d="M10.5 3c.9 5.4 3.6 8.1 9 9-5.4.9-8.1 3.6-9 9-.9-5.4-3.6-8.1-9-9 5.4-.9 8.1-3.6 9-9z" />
-    <path className="b" fill="url(#aiG)" d="M19 1.5c.35 2.1 1.4 3.15 3.5 3.5-2.1.35-3.15 1.4-3.5 3.5-.35-2.1-1.4-3.15-3.5-3.5 2.1-.35 3.15-1.4 3.5-3.5z" />
-  </svg>
-);
+
 
 export default function Home({ user, profile, tests, dyn, cfg, access, available, subjects, go, toast, vignette, readTick, buddyState }) {
   const ui = useUI(), uid = user.id;
@@ -83,7 +78,9 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
     if (today && lsGet(gk) !== t) { lsSet(gk, t); if (!reduced()) vignette(); }
   }, [streak, today, uid]);
 
-  const h = new Date().getHours(), name = (profile.name || user.email.split('@')[0]).split(' ')[0];
+  const hour = buddyState && buddyState.hour != null ? buddyState.hour : new Date().getHours();
+  const rawName = (profile && profile.name) || (user && user.email ? user.email.split('@')[0] : '') || 'there';
+  const name = String(rawName).trim().split(/\s+/)[0].replace(/[^\p{L}\p{N}'-]/gu, '') || 'there';
   const auto = dailyPlan(subjects).tasks;
   const tasks = [...(dyn.planItems || []).map(label => ({ label, points: 10 })), ...auto].slice(0, 3).map((t, i) => ({ ...t, done: done.includes(i) })), left = tasks.filter(t => !t.done).length;
   const toggle = i => { const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i]; setDone(next); lsSet(planKey(), JSON.stringify(next)); if (!done.includes(i)) { const got = earn(uid, tasks[i].points || 10, 'Plan task done', planKey() + ':' + tasks[i].label); if (got) { toast('+' + got + ' Stride Points'); floatPts(got); if (next.length===tasks.length) confetti(90); } } };
@@ -110,13 +107,27 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   const [info, setInfo] = useState(null);
   const buddy = useBuddy(uid); const dev = useDev(uid, profile);
   // Buddy: mood follows the streak and overall score; the hello shows once a day, news shows once each
-  const buddyApi = useRef(null), sayQ = useRef([]), sayT = useRef(0), [say, setSay] = useState(null);
-  const nextSay = () => { const n = sayQ.current.shift(); setSay(n ? { ...n, id: Date.now() } : null); if (!n) { sayT.current = 0; return; } if (n.act && buddyApi.current) buddyApi.current.play(n.act); sayT.current = setTimeout(nextSay, 3200); };
+  const buddyApi = useRef(null), sayQ = useRef([]), sayT = useRef(0), greetSeed = useRef(0), [say, setSay] = useState(null);
+  const showNextSay = () => {
+    clearTimeout(sayT.current); sayT.current = 0;
+    const n = sayQ.current.shift();
+    setSay(n ? { ...n, id: Date.now() + Math.random() } : null);
+    if (!n) return;
+    if (n.act && buddyApi.current) buddyApi.current.play(n.act);
+    sayT.current = setTimeout(showNextSay, 3800);
+  };
   useEffect(() => {
-    const news = buddyNews(uid, buddyState, day, name); if (!news.length) return;
-    sayQ.current.push(...news); if (!sayT.current) sayT.current = setTimeout(nextSay, 450);
-  }, [buddyState.key, buddyState.streak, buddyState.count, buddyState.overall, day]);
-  useEffect(() => () => { clearTimeout(sayT.current); sayT.current = 0; }, []);
+    const news = buddyNews(uid, buddyState, day, name, hour); if (!news.length) return;
+    sayQ.current.push(...news);
+    if (!sayT.current) sayT.current = setTimeout(showNextSay, 450);
+  }, [uid, buddyState.key, buddyState.streak, buddyState.count, buddyState.overall, day, name, hour]);
+  useEffect(() => () => { clearTimeout(sayT.current); sayT.current = 0; sayQ.current = []; }, []);
+  const dismissSay = () => showNextSay();
+  const tapBuddy = () => {
+    greetSeed.current += 1;
+    sayQ.current = [buddyGreeting(buddyState, day, name, hour, greetSeed.current)];
+    showNextSay();
+  };
   const ti = targetInfo(profile, uid, cfg), lvl = myLevel(tests), wk = weeklyTests(tests);
   const [planOpen, setPlanOpen] = useState(false);
   const [buddyOpen, setBuddyOpen] = useState(false);
@@ -139,14 +150,16 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
   return (
     <div className="hm">
       <header className="hm-head">
-        <span className="buddy-home" title="Hold your Buddy" {...lpBuddy}><Mascot colour={buddy.colour} size={52} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} label="Your Stride Buddy. Tap to play, hold to open his page" /></span>
+        <span className="buddy-home" title="Tap Buddy for a greeting · hold for his page" onClick={tapBuddy} {...lpBuddy}><Mascot colour={buddy.colour} size={52} mood={buddyState.mood} follow interactive enter="soft" api={buddyApi} label="Your Stride Buddy. Tap to play, hold to open his page" /></span>
         <div className="hm-who">
-          <h1 onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}><span className="hm-hi">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, </span>{name}</h1>
-          {say ? <span className="buddy-say" key={say.id} role="status">{say.text}</span>
+          <h1 onClick={() => eggTap('floyd', 7, () => { confetti(90); setInfo({ title: EGGS.floyd.title, body: EGGS.floyd.body, mascot: true }); })}>{greetingHeading(hour, name)}</h1>
+          {say ? <span className="buddy-say" key={say.id} role="status" aria-live="polite"><span>{say.text}</span><button type="button" className="buddy-say-x" aria-label="Dismiss Buddy message" onClick={dismissSay}><X size={12} strokeWidth={3} /></button></span>
             : trial && <button className="hm-trial" onClick={() => ui.openUpgrade()}>{chip}<b>Upgrade</b></button>}
         </div>
-        <button className="round-btn hm-spark" onClick={() => go('ai')} aria-label="AI tutor"><AiMark /></button>
-        <button className="round-btn glass-btn" onClick={() => go('profile')} aria-label="Profile"><User size={20} /></button>
+        <button className="round-btn hm-spark" onClick={() => go('ai')} aria-label="AI tutor" title="AI tutor"><AiLogo size={30} /></button>
+        <button className="hm-profile" onClick={() => go('profile')} aria-label={'Open profile for ' + name} title="Profile">
+          <span className="hm-avatar" aria-hidden="true"><User size={21} strokeWidth={2.4} /></span>
+        </button>
       </header>
 
       {ai.show && !trial && <button className={'trial-banner ' + ai.cls} onClick={() => ui.openUpgrade()}><span className="tb-ic"><Sparkles size={18} /></span><span className="tb-text">{ai.text}</span><span className="tb-cta">{ai.cta}</span></button>}
@@ -155,7 +168,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
         const total = resume.questions.length, n = Object.keys(resume.answers || {}).length, p = total ? Math.round(n / total * 100) : 0, r = resume.cfg;
         const label = r.retry ? 'Retry' : ({ mock: 'Mock test', timed: 'Timed test' }[r.mode] || 'Practice');
         let lf = ''; if (resume.endsAt && resume.endsAt > 1e12) { const m = Math.round((resume.endsAt - Date.now()) / 60000); lf = m > 0 ? ' · ' + m + ' min left' : ' · time is up'; }
-        return <div className="resume-card"><div className="rc-ring" style={{ '--p': p }}><span>{p}%</span></div><div className="rc-body"><b>{label} in progress</b><small>{n} of {total} answered{lf}</small></div>
+        return <div className="resume-card"><div className="rc-ring" aria-label={p + '% answered'}><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="rc-track" cx="22" cy="22" r="19" /><circle className="rc-prog" cx="22" cy="22" r="19" strokeDasharray={(p * 1.194) + ' 119.4'} /></svg><span>{p}%</span></div><div className="rc-body"><b>{label} in progress</b><small>{n} of {total} answered{lf}</small></div>
           <button className="rc-go" onClick={() => { lsSet('stride_test_config', JSON.stringify(r)); window.dispatchEvent(new CustomEvent('stride-start-test', { detail: r })); }}>Resume</button>
           <button className="rc-x" aria-label="Discard" onClick={() => { if (!armed) { setArmed(true); toast('Tap again to discard this test.'); setTimeout(() => setArmed(false), 3000); return; } try { localStorage.removeItem('stride_test_resume'); } catch {} setResume(null); }}>✕</button></div>;
       })()}

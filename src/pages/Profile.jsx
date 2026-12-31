@@ -8,7 +8,7 @@ import { nextMode, useTheme, usePrefs, setPref } from '../lib/theme';
 import { accessInfo, getGoal } from '../lib/goal';
 import { effStreak } from '../lib/streak';
 import { hasCombo } from '../lib/subjects';
-import { notifState, notifOn, toggleNotifications } from '../lib/notify';
+import { notifState, notifOn, toggleNotifications, sendTestNotification } from '../lib/notify';
 import { pct, fmtDate } from '../lib/data';
 import { buildAnalytics } from './Stats';
 import { swr } from '../lib/swr';
@@ -116,14 +116,15 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <button className="menu-item" onClick={() => setDlg('buddy')}><span className="menu-ic menu-ic-buddy"><Mascot colour={buddy.colour} size={36} mood={buddyState.mood} /></span>
           <span className="menu-body"><h4>Buddy Customisations</h4><p>{SKINS.find(k => k.id === buddy.colour).name} · feeling {FEEL[buddyState.mood] || 'happy'}</p></span><ChevronRight size={18} /></button>
         <Item I={ThemeIcon} h="Appearance" p={LABEL[mode] + ' · ' + (prefs.ui === 'glass' ? 'Liquid glass' : 'Flat')} onClick={() => setDlg('appearance')} />
-        <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Allow notifications in browser settings' : 'Daily streak reminders'} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
+        <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Blocked — allow Stride in phone/browser settings, then tap Test' : st === 'unsupported' ? 'Not supported in this browser — install Stride to your home screen' : on ? 'On · every 4 hours in the daytime (7am–10pm)' : 'Tap Enable, allow the prompt, then tap Test'} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
+        <Item I={Bell} h="Test notification" p="Send one now to check this phone receives them" tag="Test" onClick={async () => { ui.toast(await sendTestNotification()); tick(v => v + 1); }} />
         <Item I={KeyRound} h="Change password" p="Update your sign-in password" onClick={() => setDlg('pw')} />
       </div>
       <div className="panel menu">
         <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
         <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.35.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.38.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
       {dlg === 'school' && <Modal title="Find your school or course" onClose={() => setDlg(null)}
         actions={[{ label: 'Save', style: 'primary', close: false, onClick: saveSchoolCourse }, { label: 'Cancel', style: 'ghost' }]}>
         <p className="muted">Search for your school of choice and your course.</p>
@@ -150,7 +151,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <h4 className="buddy-sec">Colour</h4>
         <div className="buddy-swatches" role="group" aria-label="Colour">{SKINS.map(sk => (
           <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => { pickBuddy(sk.id); stage.current && stage.current.play('flip'); }} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
-            <span style={{ background: 'radial-gradient(circle at 32% 82%, ' + COLOURS[sk.id][0] + ', ' + COLOURS[sk.id][1] + ' 45%, ' + COLOURS[sk.id][2] + ')' }} />
+            <span style={{ background: COLOURS[sk.id][1] }} />
             <small>{sk.name}</small></button>))}</div>
         <p className="buddy-hint">Tap, double tap, hold, rub or flick him.</p>
       </Modal>}
