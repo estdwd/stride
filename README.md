@@ -1,6 +1,6 @@
-# Stride (React) v17.38.0
+# Stride (React) v17.39.0
 
-## v17.38.0 Profile icon only
+## v17.39.0 Profile icon only
 - Home top profile control is now an icon/avatar button only, with no “Profile” text or name label; accessible label kept and tap still opens Profile.
 
 ## v17.37.0 Buddy greetings, no countdown, flat colours
