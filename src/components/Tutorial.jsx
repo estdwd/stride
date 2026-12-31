@@ -11,7 +11,7 @@ const STEPS = [
   { mood: 'proud', title: 'Your day, already planned',
     body: 'Every day you get 3 plans and 5 long notes for your subjects — no setup. Stats lives in the big dock below whenever you want scores and weak areas.' },
   { mood: 'focus', title: 'The plus button is Practice',
-    body: 'The big dock takes you Home, Notes, News and Stats. Your profile is the avatar button at the top of Home. The orange plus beside the dock is Practice — tap it whenever you want questions.' },
+    body: 'The big dock takes you Home, Notes, News and Stats. The orange plus beside it is Practice — tap it whenever you want questions. Your Profile is the person icon at the top of Home.' },
   { mood: 'happy', title: 'Make him yours',
     body: 'Change your Buddy\u2019s colour in Profile \u2192 Buddy Customisations. Tap him and he reacts — and his mood follows your streak and scores, so keep that streak alive.' },
   { mood: 'surprised', title: 'Two Buddy secrets',
