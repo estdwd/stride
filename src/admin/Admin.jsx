@@ -8,6 +8,7 @@ import AdminContent from './Content';
 import AdminPayments from './Payments';
 import AdminSettings from './Settings';
 import { ToastCtx } from './ctx';
+import { isAdminProfile } from '../lib/dev';
 import { Panel } from './parts';
 import { friendly } from './common';
 export { friendly };
