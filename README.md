@@ -1,4 +1,6 @@
-# Stride (React) v17.40.0
+# Stride (React) v17.41.0
+
+## v17.41.0 JAMB target icon + Home font fix
 
 ## v17.40.0 Payment screen + Profile up top
 Back to the v17.35 base. Only: payment revamp (Lifetime ₦1,500 once, copy bank details, steps, receipt upload, pending; premium users get a lifetime screen with no form) and Profile removed from the dock — same User icon at the top of Home, not coloured, icon only. Dock: Home, Notes, News, Stats + plus = Practice.
