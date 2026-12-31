@@ -1,5 +1,5 @@
-/* v17.36 modern fine-tune: alignment, flat solids, smooth/cheap motion.
-   Loaded last. Buddy + login gradients stay (Nadia's designs). */
+/* v17.36 modern fine-tune + v17.37 flat/greeting fixes.
+   Loaded last. Flat solid colours throughout; no decorative gradients. */
 :root{--ease:cubic-bezier(.22,1,.36,1)}
 *{-webkit-tap-highlight-color:transparent}
 button,a{-webkit-tap-highlight-color:transparent}
@@ -7,7 +7,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 h1,h2,h3,h4,p,small,b,span{min-width:0}
 .panel,.menu,.tile,.wk,.count,.lb,.pay-card,.upg-hero,.upg-head h2{text-wrap:balance}
 .prem-hero{border-radius:26px}
-.menu-body,.menu-body h4,.menu-body p,.tile b,.tile small,.wk-body,.count-t,.ny-body{text-align:left;overflow:hidden;text-overflow:ellipsis}
+.menu-body,.menu-body h4,.menu-body p,.tile b,.tile small,.wk-body,.count-t{text-align:left;overflow:hidden;text-overflow:ellipsis}
 .menu-body p{white-space:normal;line-height:1.35}
 .menu-item{align-items:center}
 .menu-ic{flex:none;display:grid;place-items:center}
@@ -18,12 +18,12 @@ button{transition:transform .18s var(--ease),opacity .18s var(--ease)}
 button:active{transform:scale(.985)}
 .tile:active{transform:scale(.97)}
 
-/* Home header: Buddy | greeting | AI | Profile (Profile left the dock) */
+/* Home header: Buddy | greeting | AI | profile icon (Profile left the dock) */
 .hm-head{align-items:center}
 .hm-who h1{line-height:1.18;padding-bottom:1px}
-.hm-profile{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--text,inherit);font:inherit;font-size:.82rem;font-weight:600}
+.hm-profile{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--text,inherit)}
 .hm-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--orange,#f26b3a);color:#fff;font-weight:700;font-size:.95rem}
-@media(max-width:350px){.hm-profile span:last-child{display:none}.hm-profile{padding-right:4px}}
+@media(max-width:430px){.hm-profile{width:44px;height:44px}.hm-avatar{width:36px;height:36px}.hm-who h1{font-size:1.18rem;white-space:normal;overflow:visible;text-overflow:clip}}
 .tile b,.tile small{max-width:100%}
 .wk,.count{align-items:center}
 .lb-head{align-items:baseline}
@@ -67,23 +67,8 @@ html.lite .sheet-wrap,html.lite .modal-back{-webkit-backdrop-filter:none;backdro
 .prem-check{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--green,#7ed957);color:#10240a}
 .prem-foot{text-align:center;margin-top:12px}
 
-/* New Year banner + fireworks (transform/opacity only) */
-.newyear{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:14px 44px 14px 14px;border-radius:26px;background:#17171a;color:#fff;border:1px solid rgb(255 255 255/.14)}
-html[data-theme="light"] .newyear{background:#201713}
-.newyear .ny-body{flex:1;display:flex;flex-direction:column;gap:2px}
-.newyear .ny-body b{font-size:1.02rem;line-height:1.2}
-.newyear .ny-body small{opacity:.75;line-height:1.3;white-space:normal}
-.ny-clock{flex:none;font-variant-numeric:tabular-nums;font-weight:800;font-size:1.05rem;padding:9px 11px;border-radius:14px;background:rgb(255 255 255/.12)}
-.ny-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.12);color:#fff}
-.ny-sparks{position:absolute;inset:0;pointer-events:none}
-.ny-sparks i{position:absolute;left:calc(6% + var(--i)*5.2%);top:82%;width:5px;height:5px;border-radius:50%;
-  background:hsl(calc(var(--i)*37) 95% 68%);opacity:0;animation:nySpark 2.6s var(--ease) infinite;animation-delay:calc(var(--i)*.14s)}
-@keyframes nySpark{0%{opacity:0;transform:translate3d(0,0,0) scale(.5)}18%{opacity:1}
-  55%{opacity:1;transform:translate3d(calc((var(--i) - 9)*3px),-58px,0) scale(1)}
-  100%{opacity:0;transform:translate3d(calc((var(--i) - 9)*5px),-30px,0) scale(.4)}}
-@media(max-width:430px){.ny-clock{font-size:.92rem;padding:8px}.newyear{gap:9px;padding-right:40px}}
 @media(prefers-reduced-motion:reduce){
-  .page-enter,.ny-sparks i{animation:none!important}
+  .page-enter{animation:none!important}
   button{transition:none}
 }
 
@@ -93,4 +78,11 @@ html[data-theme="light"] .newyear{background:#201713}
 .ai-head-logo{flex:none;width:56px;height:56px;border-radius:19px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line)}
 .ai-av-logo{background:transparent!important;border:0!important;box-shadow:none!important}
 .ai-gate .ai-logo{margin:0 auto}
-.buddy-say{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem}
+.hm-who{min-height:60px;justify-content:center}
+.buddy-say{max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;font-size:.8rem}
+.buddy-say>span{min-width:0;overflow-wrap:anywhere}
+.buddy-say-x{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgb(var(--fg)/.14);color:inherit}
+.buddy-say-x:active{transform:scale(.94)}
+
+/* Plain flat background: dot grid only, no glow blobs. */
+.glow-bg .gb{display:none}

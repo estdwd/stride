@@ -310,8 +310,8 @@ html[data-theme="light"] body .dock.dock-lg .dock-plus{border-color:#fff!importa
 @keyframes ptsFloat{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-56px) scale(1.15)}}
 .pts-float{position:fixed;left:50%;bottom:130px;z-index:90;font-weight:700;font-size:1.3rem;color:var(--orange);pointer-events:none;animation:ptsFloat 1.4s ease-out both;text-shadow:0 2px 12px rgb(0 0 0/.35)}
 .confetti-canvas{position:fixed;inset:0;z-index:120;pointer-events:none}
-@keyframes shimmer{from{background-position:-400px 0}to{background-position:400px 0}}
-.skeleton{border-radius:20px;min-height:90px;background:linear-gradient(90deg,rgb(var(--fg)/.05),rgb(var(--fg)/.12),rgb(var(--fg)/.05));background-size:800px 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{0%,100%{opacity:.55}50%{opacity:1}}
+.skeleton{border-radius:20px;min-height:90px;background:rgb(var(--fg)/.09);animation:shimmer 1.4s ease-in-out infinite}
 .page-enter{animation:riseIn .32s ease both}
 .install-bar{position:fixed;left:14px;right:14px;bottom:104px;z-index:60;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px -18px rgb(0 0 0/.6)}
 .install-bar span{flex:1;display:flex;flex-direction:column}.install-bar small{opacity:.65}
@@ -361,8 +361,8 @@ html[data-theme="light"] body .dock.dock-lg .dock-plus{border-color:#fff!importa
 .login2-wrap{min-width:0}.login2-card{overflow:hidden}.login2-head h1{font-size:clamp(1.7rem,8vw,2.05rem)}
 
 /* v17.20.2 login: moimoi-style floating maths symbols */
-.login3{position:relative;z-index:1;height:100%;overflow-y:auto;background:linear-gradient(180deg,#eaf4fb 0%,#f7fbff 55%,#fff8ec 100%);color:#121214}
-html[data-theme="dark"] .login3{background:linear-gradient(180deg,#10151d 0%,#0c0c0e 60%,#151310 100%);color:#f4f4f5}
+.login3{position:relative;z-index:1;height:100%;overflow-y:auto;background:#f4f7fb;color:#121214}
+html[data-theme="dark"] .login3{background:#0c0e12;color:#f4f4f5}
 .login3-wrap{width:100%;max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;animation:riseIn .45s cubic-bezier(.2,.9,.25,1) both}
 .login3-hero{position:relative;padding:34px 18px 0;flex:1;display:flex;flex-direction:column}
 .login3-word{font-size:clamp(4.2rem,19vw,6.2rem);font-weight:800;letter-spacing:-.055em;line-height:.95;text-align:center}
@@ -407,7 +407,7 @@ html[data-theme="dark"] .login3-email-btn{background:#f4f4f5!important;color:#12
 .home-hello{flex:1;min-width:0}.home-hello p{font-size:1.28rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-hello small{color:var(--muted);font-size:.85rem}
 .home2{display:flex;flex-direction:column;gap:16px}
-.home-hero{background:linear-gradient(135deg,var(--orange),#d94f22);color:#fff;border-radius:32px;padding:24px 20px 20px;box-shadow:0 24px 44px -24px rgb(0 0 0/.55)}
+.home-hero{background:var(--orange);color:#fff;border-radius:32px;padding:24px 20px 20px;box-shadow:0 24px 44px -24px rgb(0 0 0/.55)}
 .hh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
 .hh-top h3{font-size:1.45rem;font-weight:700;letter-spacing:-.02em}.hh-top p{opacity:.85;font-size:.88rem;margin-top:4px}
 .hh-trophy{width:58px;height:58px;flex:none;border-radius:50%;background:rgb(255 255 255/.2);display:grid;place-items:center}
@@ -494,9 +494,9 @@ html[data-theme="dark"] .login3-email-btn{background:#f4f4f5!important;color:#12
 .offline-pill .mascot{vertical-align:-6px;margin-right:6px}
 
 /* v17.23 Stride Buddy + professional login background */
-/* professional login: clean gradient + dot grid, neutral panel (no peach back) */
-.login3{background:radial-gradient(circle,rgb(20 20 20/.14) 1.3px,transparent 1.4px) 0 0/22px 22px,linear-gradient(180deg,#f4f7fb 0%,#eef2f7 55%,#e8edf3 100%)}
-html[data-theme="dark"] .login3{background:radial-gradient(circle,rgb(255 255 255/.13) 1.3px,transparent 1.4px) 0 0/22px 22px,linear-gradient(180deg,#14181f 0%,#0c0e12 60%,#101318 100%)}
+/* professional login: flat colour + dot grid, neutral panel (no peach back) */
+.login3{background-color:#eef2f7;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1.3' fill='rgb(20,20,20)' fill-opacity='.14'/%3E%3C/svg%3E");background-size:22px 22px}
+html[data-theme="dark"] .login3{background-color:#0c0e12;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1.3' fill='white' fill-opacity='.13'/%3E%3C/svg%3E");background-size:22px 22px}
 .login3-panel{background:#ffffff;box-shadow:0 -18px 44px -28px rgb(20 30 50/.35)}
 html[data-theme="dark"] .login3-panel{background:#171a20}
 .login4-logo{width:84px;height:84px;border-radius:24px}
@@ -504,7 +504,7 @@ html[data-theme="dark"] .login3-panel{background:#171a20}
 .login3.compact .login3-scene{height:92px;min-height:92px}
 
 /* v17.24 Buddy colour only + Nadia login composition */
-.login-shot{position:relative;z-index:1;height:100%;min-height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#f0b57f 0%,#f6cf9f 45%,#f9e7d2 100%);color:#121214}
+.login-shot{position:relative;z-index:1;height:100%;min-height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#f6cf9f;color:#121214}
 .login-shot-stage{position:relative;flex:1 1 auto;min-height:540px;background:#fff;border-radius:0 0 46px 46px;overflow:hidden;box-shadow:0 18px 38px -28px rgb(120 62 10/.45)}
 .login-shot-logo{position:absolute;top:max(24px,env(safe-area-inset-top));left:50%;translate:-50% 0;width:68px;height:68px;border-radius:18px;z-index:4}
 .login-shot-theme{position:absolute;top:max(18px,env(safe-area-inset-top));right:16px;z-index:6;opacity:.72}
@@ -519,13 +519,13 @@ html[data-theme="dark"] .login3-panel{background:#171a20}
 .login-shot-btn:active{transform:scale(.975)}
 .login-shot-switch{margin:0;font-size:.92rem;color:#5b4632}
 .login-shot-switch button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#121214;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-html[data-theme="dark"] .login-shot{background:linear-gradient(180deg,#4a2c17 0%,#33200f 52%,#211710 100%);color:#f4f4f5}
+html[data-theme="dark"] .login-shot{background:#33200f;color:#f4f4f5}
 html[data-theme="dark"] .login-shot-stage{background:#101216;box-shadow:0 18px 38px -28px rgb(0 0 0/.8)}
 html[data-theme="dark"] .login-shot-btn{background:#f4f4f5;color:#121214}
 html[data-theme="dark"] .login-shot-switch{color:#d8c3ab}
 html[data-theme="dark"] .login-shot-switch button{color:#fff}
-.login-email{background:linear-gradient(180deg,#fff 0%,#fff 58%,#f7e3cb 100%)}
-html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0%,#101216 58%,#2a1c11 100%)}
+.login-email{background:#f8dcbb}
+html[data-theme="dark"] .login-email{background:#2a1c11}
 .login-email-head{display:flex;flex-direction:column;align-items:center;gap:2px;padding:34px 18px 18px;text-align:center}
 .login-email-logo{width:58px;height:58px;border-radius:16px}
 .login-email-head h1{font-size:2.2rem;font-weight:800;letter-spacing:-.05em;line-height:1;margin-top:2px}
@@ -668,7 +668,7 @@ html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0
 .ref-perf .perf-segs span.on.tone2{background:var(--green)}
 .ref-perf .perf-col b{font-size:.92rem}
 .ref-courses{position:relative;overflow:hidden;border-radius:34px;padding:26px 22px 20px;margin-bottom:14px;
-  background:linear-gradient(140deg,#f6a05c,var(--orange) 55%,#d94f22);color:#fff;box-shadow:0 24px 44px -24px rgb(0 0 0/.55)}
+  background:var(--orange);color:#fff;box-shadow:0 24px 44px -24px rgb(0 0 0/.55)}
 .ref-courses h1{font-size:2.3rem;letter-spacing:-.03em;line-height:1.05;max-width:7ch}
 .ref-cap{position:absolute;right:8px;top:2px;opacity:.9;transform:rotate(10deg);color:rgb(255 255 255/.92)}
 .ref-course-pills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 14px}
@@ -690,8 +690,8 @@ html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0
 .rsc-text span{font-size:.84rem;opacity:.72}
 .ref-progress-head{align-items:center}
 .ref-allsubj{flex:none;width:158px}
-.ref-chart{background:linear-gradient(160deg,rgb(246 160 92/.28),rgb(246 160 92/.08));border:1px solid rgb(246 160 92/.35)}
-html[data-theme="light"] .ref-chart{background:linear-gradient(160deg,#fde8d7,#fdf3e7)}
+.ref-chart{background:rgb(246 160 92/.16);border:1px solid rgb(246 160 92/.35)}
+html[data-theme="light"] .ref-chart{background:#fde8d7}
 .ref-chart-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .ref-chart-ic{width:42px;height:42px;border-radius:50%;background:#17171a;color:#fff;display:grid;place-items:center}
 .ref-range{flex:none}
@@ -699,7 +699,7 @@ html[data-theme="light"] .ref-chart{background:linear-gradient(160deg,#fde8d7,#f
 .ref-chart-nums b{font-size:1.7rem;color:var(--text);letter-spacing:-.02em}
 .ref-bars{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:148px}
 .ref-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px}
-.ref-bar{width:min(38px,100%);border-radius:12px 12px 8px 8px;background:linear-gradient(180deg,#f6a05c,var(--orange));
+.ref-bar{width:min(38px,100%);border-radius:12px 12px 8px 8px;background:var(--orange);
   color:#fff;font-size:.78rem;font-weight:750;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;
   transition:height .5s var(--ease)}
 .ref-bar-col small{color:var(--muted);font-size:.76rem;font-weight:600}

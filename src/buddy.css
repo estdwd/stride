@@ -11,8 +11,8 @@
 
 /* Home */
 .buddy-home{position:relative;display:inline-block;flex:none}
-.buddy-say{position:absolute;left:40px;top:66px;white-space:nowrap;background:var(--text);color:var(--on-text);font-size:.74rem;font-weight:600;line-height:1;padding:7px 12px;border-radius:4px 999px 999px 999px;box-shadow:0 10px 22px -10px rgb(0 0 0/.5);animation:buddySay 3.4s cubic-bezier(.22,1,.36,1) both;pointer-events:none;z-index:5}
-@keyframes buddySay{0%{opacity:0;transform:translateY(-4px) scale(.94)}10%,88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+.buddy-say{position:absolute;left:40px;top:66px;white-space:nowrap;background:var(--text);color:var(--on-text);font-size:.74rem;font-weight:600;line-height:1;padding:7px 12px;border-radius:4px 999px 999px 999px;box-shadow:0 10px 22px -10px rgb(0 0 0/.5);animation:buddySayIn .28s cubic-bezier(.22,1,.36,1) both;pointer-events:auto;z-index:5}
+@keyframes buddySayIn{from{opacity:0;transform:translateY(-3px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.buddy-say{animation:none}}
 
 /* Profile > Buddy */
@@ -32,8 +32,8 @@
 .login-buddy{position:fixed;right:-46px;z-index:1;pointer-events:none;transition:width .6s var(--ease),height .6s var(--ease),bottom .6s var(--ease),opacity .35s,right .6s var(--ease)}
 .login-buddy .mascot{width:100%!important;height:100%!important}
 .login-buddy.away{opacity:0;visibility:hidden;width:120px;height:120px;bottom:-120px}
-.login-email{background:linear-gradient(180deg,#fff 0%,#fff 46%,#f8dcbb 100%)}
-html[data-theme="dark"] .login-email{background:linear-gradient(180deg,#101216 0%,#101216 46%,#3a2413 100%)}
+.login-email{background:#f8dcbb}
+html[data-theme="dark"] .login-email{background:#3a2413}
 .login-email .login-email-panel,html[data-theme="dark"] .login-email .login-email-panel{background:none;box-shadow:none;position:relative;z-index:2}
 .login-email .login3-wrap{position:relative;z-index:2;pointer-events:none}
 .login-email .login3-wrap :is(input,button,a,label,.field,.login2-form){pointer-events:auto}

@@ -22,7 +22,7 @@
 /* ---------- streak ---------- */
 .sk{position:relative;border-radius:32px;padding:18px 18px 14px;background:var(--card);border:1px solid var(--edge);color:var(--text);overflow:hidden;isolation:isolate;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:color .5s,border-color .5s}
-.sk::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 100% at 85% 15%,#ffc14d,#ff7a1f 48%,#e8450f);opacity:0;transition:opacity .7s var(--ease)}
+.sk::before{content:"";position:absolute;inset:0;z-index:-1;background:#ff7a1f;opacity:0;transition:opacity .7s var(--ease)}
 .sk.lit{color:#1b0b02;border-color:transparent}
 .sk.lit::before{opacity:1}
 .sk-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -40,8 +40,8 @@
 .sk-state{background:rgb(255 255 255/.45);color:#1b0b02}
 
 .sk-fire{position:relative;width:136px;height:152px;flex:none;display:grid;place-items:center;cursor:pointer}
-.sk-halo{position:absolute;inset:4px -8px;border-radius:50%;background:radial-gradient(closest-side,rgb(255 130 40/.32),transparent);opacity:.45}
-.lit .sk-halo{background:radial-gradient(closest-side,rgb(255 250 210/.85),rgb(255 250 210/0));opacity:1;animation:skHalo 2.4s ease-in-out infinite}
+.sk-halo{position:absolute;inset:4px -8px;border-radius:50%;background:rgb(255 130 40/.16);opacity:.45}
+.lit .sk-halo{background:rgb(255 250 210/.28);opacity:1;animation:skHalo 2.4s ease-in-out infinite}
 @keyframes skHalo{50%{transform:scale(1.14);opacity:.7}}
 .sk-puff{display:block;width:112px;height:132px;position:relative;transform-origin:50% 92%}
 .sk-puff.a{animation:skPuffA .6s var(--spring)}
@@ -50,8 +50,8 @@
 @keyframes skPuffB{25%{transform:scale(1.18,.82)}55%{transform:scale(.9,1.14)}}
 .sk-flame{width:100%;height:100%;overflow:visible}
 .sk-f{transform-box:fill-box;transform-origin:50% 100%;transition:fill .6s}
-.sk-f.out{fill:url(#skOut)}
-.sk-f.mid{fill:url(#skIn)}
+.sk-f.out{fill:#ff5a0a}
+.sk-f.mid{fill:#ffb51f}
 .sk-f.core{fill:#fff8d6}
 /* not lit yet: the same fire, banked down and barely moving */
 .sk:not(.lit) .sk-body{opacity:.78;filter:saturate(.8);transform-box:fill-box;transform-origin:50% 100%;animation:skEmber 2.8s ease-in-out infinite}
@@ -84,7 +84,7 @@
 /* the streak just grew: the flame squashes and leaps, sparks fly, the number rolls, today ticks */
 .sk.celebrate .sk-puff{animation:skIgnite 1.2s var(--ease) both}
 @keyframes skIgnite{0%{transform:scale(.55,.4)}22%{transform:scale(1.3,.75)}45%{transform:scale(.82,1.34)}68%{transform:scale(1.08,.94)}100%{transform:none}}
-.sk.celebrate::after{content:"";position:absolute;top:-20%;bottom:-20%;width:45%;left:0;background:linear-gradient(100deg,transparent,rgb(255 255 255/.6),transparent);animation:skSheen 1.1s ease-in-out .35s both;pointer-events:none}
+.sk.celebrate::after{content:"";position:absolute;top:-20%;bottom:-20%;width:45%;left:0;background:rgb(255 255 255/.32);animation:skSheen 1.1s ease-in-out .35s both;pointer-events:none}
 @keyframes skSheen{from{transform:translateX(-160%) skewX(-12deg)}to{transform:translateX(340%) skewX(-12deg)}}
 .sk.celebrate .sk-week .today b{animation:skTick .7s var(--spring) .9s both}
 @keyframes skTick{0%{transform:scale(.2)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
@@ -240,7 +240,7 @@
 .lite .sk-embers{display:none}
 @media (prefers-reduced-motion:reduce){.sk-embers,.sk-burst,.sk-plus,.sk.celebrate::after{display:none}}
 /* what the mascot says takes the line under your name for a moment, so it covers nothing */
-.hm .buddy-say{position:static;display:inline-flex;align-items:center;min-height:24px;padding:0 11px;border-radius:4px 999px 999px 999px;box-shadow:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hm .buddy-say{position:static;display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:4px 5px 4px 11px;border-radius:4px 999px 999px 999px;box-shadow:none;max-width:100%;white-space:normal;line-height:1.25;text-align:left}
 
 /* ---------- dock: four tabs, a much softer shadow ---------- */
 html body nav.dock.dock .dock-track{box-shadow:0 8px 20px -12px rgb(0 0 0/.45),0 0 0 1px rgb(var(--fg)/.08)!important;filter:none!important}
@@ -251,7 +251,7 @@ html body nav.dock.dock .lens{box-shadow:0 3px 8px -4px rgb(0 0 0/.3)!important}
 .nav-dot{position:absolute;top:-1px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--orange)}
 
 /* ---------- AI button ---------- */
-.hm .hm-spark{position:relative;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,#ffc56b,#ff6a3d 45%,#a86bff) border-box}
+.hm .hm-spark{position:relative;border:1px solid var(--line);background:var(--surface)}
 .hm-ai{width:25px;height:25px;overflow:visible}
 .hm-ai path{transform-box:fill-box;transform-origin:center}
 .hm-ai .a{animation:aiTurn 5s var(--ease) infinite}
