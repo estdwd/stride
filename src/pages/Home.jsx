@@ -187,7 +187,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
               <span className="count-t"><b>{days > 0 ? 'days left' : days === 0 ? 'Exam day' : 'Exam passed'}</b><small>{cfg.cfg_exam_name || 'Your exam'}</small></span>
               <button className="count-goal" onClick={() => ui.openGoal()}><Target size={15} />{g ? 'Target' : 'Set target'}</button>
             </section>
-          ) : <button className="count empty" onClick={() => ui.openGoal()}><Target size={20} /><b>Set your JAMB target</b><ChevronRight size={18} /></button>}
+          ) : <button className="count empty" onClick={() => ui.openGoal()}><b>Set your JAMB target</b><span className="count-ic" aria-hidden="true"><Target size={22} /></span></button>}
 
           <section className={'wk' + (chDone ? ' full' : '')} {...lpCh}>
             <button className="wk-hit" onClick={() => go('stats')} aria-label={`Weekly challenge, ${prog} of ${weekly.target}`} />
