@@ -107,3 +107,19 @@ html[data-ui="flat"] .note-float{box-shadow:0 22px 34px -18px rgb(0 0 0/.55),0 6
    never show beside the rendered maths (that was the duplicated text). */
 .katex-mathml{position:absolute!important;clip:rect(1px,1px,1px,1px);padding:0;border:0;height:1px;width:1px;overflow:hidden}
 .katex-display{display:block;text-align:center;margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+
+/* v17.40 — Profile up top (same User icon as the old nav, not coloured),
+   dock back to four links, payment screen only. Nothing else changed. */
+.hm-profile{background:var(--panel);border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none}
+.hm-profile svg{color:inherit}
+.upg-hero{background:var(--orange)}
+.uh-price{font-size:2.6rem;font-weight:600;letter-spacing:-.04em;line-height:1;margin-top:14px}
+.uh-price span{font-size:1rem;font-weight:600;letter-spacing:0;opacity:.75}
+.uh-sub{font-weight:600;margin-top:6px}
+.pc-row b.pc-bank{font-size:1.05rem;letter-spacing:0}
+.prem-screen{padding:22px;border-radius:34px;background:var(--panel);border:1px solid var(--line)}
+.prem-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:var(--orange);color:#1a0d06;font-weight:750;font-size:.78rem;letter-spacing:.08em}
+.prem-screen h3{font-size:1.55rem;letter-spacing:-.03em;margin:16px 0 6px}
+.prem-perks{list-style:none;display:flex;flex-direction:column;gap:12px;margin:20px 0 22px}
+.prem-perks li{display:flex;align-items:center;gap:10px;font-size:.95rem}
+.prem-check{width:24px;height:24px;flex:none;border-radius:50%;background:var(--green);color:var(--ink);display:grid;place-items:center}
