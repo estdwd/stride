@@ -180,7 +180,7 @@ function Shell({ user, online, onLogout }) {
 
   // reminders + push
   useEffect(() => { loadPush(ctx); armPeriodicReminder(); }, []);
-  useEffect(() => { osLink(ctx.current); const id = scheduleReminder(profile, cfg); return () => clearTimeout(id); }, [profile.last_login_date, profile.course, cfg]);
+  useEffect(() => { osLink(ctx.current); const stop = scheduleReminder(profile, cfg); return () => { if (typeof stop === 'function') stop(); }; }, [profile.last_login_date, profile.course, cfg]);
   // announcement marked Push -> local notification once per device when it arrives
   useEffect(() => {
     if (!notifOn()) return;
