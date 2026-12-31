@@ -123,3 +123,24 @@ html[data-ui="flat"] .note-float{box-shadow:0 22px 34px -18px rgb(0 0 0/.55),0 6
 .prem-perks{list-style:none;display:flex;flex-direction:column;gap:12px;margin:20px 0 22px}
 .prem-perks li{display:flex;align-items:center;gap:10px;font-size:.95rem}
 .prem-check{width:24px;height:24px;flex:none;border-radius:50%;background:var(--green);color:var(--ink);display:grid;place-items:center}
+
+/* v17.41 — JAMB target icon right-centre + Home font fix.
+   One family (Outfit), consistent weights/baselines; v35 look kept. */
+.hm,.hm button,.hm input,.hm select,.hm textarea{font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.hm-who h1{font-size:1.42rem;font-weight:600;letter-spacing:-.025em;line-height:1.15}
+.hm .buddy-say{font-size:.78rem;font-weight:600;line-height:1.2}
+.sk-label{font-size:.95rem;font-weight:500;line-height:1.25}
+.sk-state,.sk-keep{font-size:.86rem;font-weight:600;line-height:1}
+.plan-text b{font-size:1.06rem;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.plan-text small{font-size:.82rem;font-weight:500;line-height:1.25}
+.tile b{font-size:.94rem;font-weight:600;line-height:1.2}
+.tile small{font-size:.75rem;font-weight:500;line-height:1.25}
+.count-t b,.wk-body b,.lb-head h3{font-size:.94rem;font-weight:600;line-height:1.25}
+.count-t small,.lb-head small{font-size:.76rem;font-weight:500;line-height:1.3}
+.count-goal{font-weight:600;line-height:1}
+.count.empty{align-items:center;justify-content:space-between}
+.count.empty b{flex:1;min-width:0;font-size:.96rem;font-weight:600;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count-ic{margin-left:auto;flex:none;width:40px;height:40px;display:grid;place-items:center;align-self:center;color:var(--muted)}
+.count-ic svg{display:block}
+.wk-n{font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+@media (max-width:480px){.hm-who h1{font-size:1.3rem}.tile b{font-size:.88rem}}
