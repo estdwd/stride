@@ -1,0 +1,63 @@
+/* v17.43 — flat colours (gradient ONLY on streak card), pro type, calmer radii */
+:root{--bg:#0e1013;--surface:#171a1f;--surface-2:#1f232a;--panel:#171a1f;--text:#f5f6f8;--muted:#9aa3af;--line:rgba(255,255,255,.09);--orange:#f26b3a;--accent:#f26b3a;--yellow:#f2c94c;--green:#58c472;--blue:#5b9bd5;--glass-fill:#1c2027;--glass-line:rgba(255,255,255,.1)}
+html[data-theme="light"]{--bg:#f4f2ee;--surface:#fffdf9;--surface-2:#ece8e0;--panel:#fffdf9;--text:#191b1f;--muted:#68707c;--line:rgba(25,27,31,.1);--orange:#df5a28;--accent:#df5a28;--glass-fill:#fffdf9;--glass-line:rgba(25,27,31,.1)}
+body{font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-.01em}
+h1,h2,h3,.hm-name,.nf-title{font-weight:700;letter-spacing:-.025em}
+button,input,select,textarea{font-family:inherit}
+.glow-bg{background:var(--bg)} .glow-bg .gb{display:none} .glow-bg::after{background:none}
+.glow-bg::before{background-image:none;opacity:0}
+/* kill gradients everywhere except .sk streak card */
+.dock-track,.lens,.dock-plus,.ai-mark,.admin-entry,.upg-hero,.home-hero,.ref-chart,.ref-bar,.login3,.login-shot,.login-email,.skeleton,.hm .hm-spark,.nav-bar,html[data-theme="light"] .dock-track,html[data-theme="light"] .lens,html[data-theme="dark"] .login-email,html[data-theme="dark"] .login3,html[data-theme="dark"] .login-shot{background-image:none}
+.dock-track{background-color:#1b1f26} html[data-theme="light"] .dock-track{background-color:#fffdf9}
+.lens{background-color:#f5f6f8} html[data-theme="light"] .lens{background-color:#191b1f}
+.dock-plus{background-color:var(--orange)}
+.ai-mark,.upg-hero,.home-hero{background-color:var(--orange)}
+.admin-entry,.ref-chart{background-color:var(--surface-2)}
+.ref-bar{background-color:var(--orange)}
+.login3,.login-shot{background-color:#f7e8d5} html[data-theme="dark"] .login3,html[data-theme="dark"] .login-shot{background-color:#17130f}
+.login-email{background-color:#fffdf9} html[data-theme="dark"] .login-email{background-color:#14161a}
+.skeleton{background-color:rgb(var(--fg)/.08);animation:skeletonPulse 1.2s ease-in-out infinite alternate}
+@keyframes skeletonPulse{from{opacity:.55}to{opacity:1}}
+.nav-bar{background-color:var(--bg)}
+select.field,.field.sel{background-image:none}
+/* reduced roundedness */
+.panel,.pr-subjects,.note-container,.modal,.sheet{border-radius:18px}
+.tile,.hm-tile,.drill-btn,.pr-row,.menu-row,.stat{border-radius:14px}
+.start-btn,.field,.seg{border-radius:14px}
+.upg-hero,.home-hero{border-radius:20px}
+/* pro AI icon */
+.ai-pro{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#191b1f;color:#ffb27a;border:1px solid rgba(255,255,255,.14)}
+html[data-theme="light"] .ai-pro{background:#191b1f;color:#ffb27a}
+.ai-pro.big{width:52px;height:52px;border-radius:16px;margin:0 auto 10px}
+.hm .hm-spark{background:transparent;border:0;padding:0;width:44px;height:44px;display:grid;place-items:center}
+.hm-spark:active .ai-pro{transform:scale(.94)} .ai-pro{transition:transform .18s var(--ease)}
+/* mobile positioning */
+.scroll{padding-left:16px;padding-right:16px}
+.pr-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 2px 14px}
+.pr-top h1{font-size:1.7rem} .pr-top p{color:var(--muted);font-size:.88rem;font-weight:500;white-space:nowrap}
+.top-header h1{font-size:1.7rem}
+/* animations: page, cards, press */
+.page{animation:pageIn .34s var(--ease) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.panel,.tile,.drill-btn,.pr-row{transition:transform .18s var(--ease),background-color .18s}
+.drill-btn:active,.pr-row:active,.tile:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){.page,.note-float,.mascot svg{animation:none!important}}
+/* Notes: actual floating cards (stacked paper) */
+.note-floats{display:grid;gap:18px;padding:6px 4px 10px}
+.note-float{position:relative;text-align:left;width:100%;border-radius:16px;padding:18px 18px 16px;color:#191b1f;
+  box-shadow:0 18px 34px -18px rgb(0 0 0/.55),0 3px 8px rgb(0 0 0/.18);
+  transform:rotate(var(--rot,0deg));transition:transform .25s var(--spring),box-shadow .25s;animation:noteFloat 5s ease-in-out infinite;animation-delay:calc(var(--n,0)*.45s)}
+.note-float::before,.note-float::after{content:"";position:absolute;inset:0;border-radius:16px;background:inherit;z-index:-1}
+.note-float::before{transform:rotate(1.6deg) translateY(4px);opacity:.55}
+.note-float::after{transform:rotate(-1.4deg) translateY(7px);opacity:.35}
+.note-float:active{transform:rotate(0) scale(.985)}
+@keyframes noteFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.nf-title{font-size:1.22rem;line-height:1.2}
+.note-float.hero .nf-title{font-size:1.45rem}
+/* JAMB calendar */
+/* buddy slight revamp: softer shadow, smoother */
+.mascot{filter:drop-shadow(0 10px 14px rgb(0 0 0/.28))}
+.buddy-say{border-radius:14px 14px 14px 4px;font-weight:600}
+.buddy-stage{border-radius:20px;background:var(--surface-2)}
+.panel,.pr-subjects,.count,.wk,.lb{border-radius:18px!important}
+.tile,.hm-tile,.pr-row,.drill-btn{border-radius:14px!important}

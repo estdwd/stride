@@ -1,0 +1,85 @@
+/* v17.49 — less text, cleaner type.
+   One family (Outfit), one scale: huge greeting, small clean body.
+   Weight does the hierarchy, not size everywhere. */
+:root{--fs-body:.9375rem;--fs-small:.8125rem;--fs-label:.875rem;--fs-title:1.0625rem}
+html{font-size:16px}
+body{font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size:var(--fs-body);font-weight:400;line-height:1.45;letter-spacing:-.006em;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,select,textarea{font-family:inherit;letter-spacing:inherit}
+p{line-height:1.5}
+small,.muted{font-size:var(--fs-small);font-weight:400;line-height:1.4}
+b,strong{font-weight:600}
+
+/* headings: fewer sizes, tighter */
+.page h1,.pr-top h1,.top-header h1,.ez-head h1{font-size:2rem;font-weight:600;letter-spacing:-.032em;line-height:1.05;margin:0}
+h2{font-size:1.375rem;font-weight:600;letter-spacing:-.025em;line-height:1.15}
+h3,.panel-head h3{font-size:1rem;font-weight:600;letter-spacing:-.015em;line-height:1.25}
+h4{font-size:.9375rem;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.panel-head small{font-size:var(--fs-small)}
+
+/* Home: greeting stays huge, everything under it calms down */
+.hm-who h1{font-size:2.75rem;font-weight:600;letter-spacing:-.038em;line-height:1.02}
+.hm .buddy-say,.hm-trial{font-size:.875rem;font-weight:550;min-height:32px;padding:5px 14px}
+.sk-num{font-size:5.5rem;font-weight:600;letter-spacing:-.045em;line-height:.95}
+.sk-label{font-size:.9375rem;font-weight:450}
+.sk-state,.sk-keep{font-size:.9375rem;font-weight:600}
+.plan-text b{font-size:1.0625rem;font-weight:600;letter-spacing:-.015em}
+.plan-text small{font-size:var(--fs-small);font-weight:450}
+.plan-hold{font-size:.875rem;font-weight:600}
+.tile b{font-size:1.0625rem;font-weight:600;letter-spacing:-.015em}
+.tile small{font-size:var(--fs-small);font-weight:450}
+.count-t b,.wk-body b,.lb-head h3{font-size:.9375rem;font-weight:600}
+.count-t small,.lb-head small,.lb-none{font-size:var(--fs-small);font-weight:450}
+.count-n{font-size:2rem;font-weight:600;letter-spacing:-.03em}
+.wk-n{font-size:1rem;font-weight:600}
+
+/* rows, menus, chips: label 550, sub 400 small */
+.menu-body h4,.ez-row b,.ez-chip-main b,.test-body h4{font-size:.9375rem;font-weight:550;letter-spacing:-.01em}
+.menu-body p,.ez-row small,.ez-chip-main small,.test-body p{font-size:var(--fs-small);font-weight:400;color:var(--muted)}
+.ez-label,.sim-pick-label{font-size:.9375rem;font-weight:600;letter-spacing:-.01em}
+.ez-count,.sim-pick-count{font-size:var(--fs-small);font-weight:600}
+.ez-field>span{font-size:var(--fs-label);font-weight:500}
+.seg button,.chip,.ai-chip{font-size:.875rem;font-weight:550}
+.ez-year{font-size:.875rem;font-weight:550}
+.link-btn{font-size:.875rem;font-weight:600}
+.line{font-size:.9375rem}
+.line>span:first-child{font-weight:450;color:var(--muted)}
+.line .accent{font-weight:550}
+.tag{font-size:.75rem;font-weight:600}
+
+/* buttons: one voice */
+.start-btn,.ghost-btn,.nav-btn{font-size:.9688rem;font-weight:600;letter-spacing:-.01em}
+.field{font-size:.9375rem;font-weight:450}
+label{font-size:var(--fs-label);font-weight:500}
+
+/* profile + stats numbers */
+.profile-card h2{font-size:1.375rem}
+.profile-card .mail{font-size:var(--fs-small)}
+.p-stats .v{font-size:1.5rem;font-weight:600;letter-spacing:-.03em}
+.p-stats .k,.stat .k{font-size:.75rem;font-weight:500;letter-spacing:.02em}
+.stat .v{font-size:1.625rem;font-weight:600;letter-spacing:-.03em}
+.foot-note{font-size:.75rem;font-weight:450}
+
+/* dock label */
+.nav-item{font-size:.8125rem;font-weight:600;letter-spacing:-.01em}
+
+/* notes / ai / misc titles */
+.nf-title{font-size:1.0625rem;font-weight:600;line-height:1.25}
+.ai .ai-title{font-size:1.25rem;font-weight:600;letter-spacing:-.02em}
+.ai-intro h2{font-size:1.5rem}
+.ai-b{font-size:.9375rem;line-height:1.55}
+.ann-card h4{font-size:.9375rem}
+.eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.08em}
+.buddy-sheet-mood{font-size:1.625rem;font-weight:600;letter-spacing:-.03em}
+.buddy-hint{font-size:var(--fs-small)}
+.toast{font-size:.875rem;font-weight:550}
+
+/* a touch less air between text blocks */
+.ez{gap:20px}
+.ez-sec{gap:9px}
+.menu-body{gap:1px}
+.panel-head{margin-bottom:10px}
+
+@media (max-width:370px){.hm-who h1{font-size:2.4rem}.sk-num{font-size:4.8rem}.page h1,.top-header h1,.ez-head h1{font-size:1.8rem}}
+@media (min-width:700px){.hm-who h1{font-size:3.2rem}}

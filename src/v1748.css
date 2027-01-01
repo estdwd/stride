@@ -1,0 +1,46 @@
+/* v17.48 — Practice simple + Simulator English+3. Black/white/orange, light anims. */
+.ez{display:flex;flex-direction:column;gap:22px}
+.ez-head h1{font-size:2.2rem;font-weight:650;letter-spacing:-.03em;margin:0}
+.ez-head p{color:var(--muted);margin:4px 0 0}
+.ez-sec{display:flex;flex-direction:column;gap:10px;animation:cardIn .45s var(--spring,ease) both}
+.ez-label{display:flex;align-items:center;gap:10px;font-weight:650}
+.ez-label .link-btn{margin-left:auto}
+.ez-count{color:var(--orange,#ff6a00);font-size:.85rem;font-weight:650}
+.ez-chips{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ez-chip{display:flex;align-items:center;gap:10px;text-align:left;padding:13px 14px;border-radius:18px;
+  background:var(--surface);border:1.5px solid var(--line);color:var(--text);cursor:pointer;
+  transition:transform .15s ease,border-color .15s ease,background .15s ease;-webkit-tap-highlight-color:transparent}
+.ez-chip:active{transform:scale(.97)}
+.ez-chip .ez-tick{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);
+  display:grid;place-items:center;color:#fff;transition:background .15s ease,border-color .15s ease}
+.ez-chip.on{border-color:var(--orange,#ff6a00)}
+.ez-chip.on .ez-tick{background:var(--orange,#ff6a00);border-color:var(--orange,#ff6a00)}
+.ez-chip.off{opacity:.45;cursor:default}
+.ez-chip.locked{cursor:default}
+.ez-chip-main{display:flex;flex-direction:column;min-width:0}
+.ez-chip-main b{font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ez-chip-main small{color:var(--muted);font-size:.78rem}
+.ez-note{color:var(--muted);font-size:.88rem;margin:0}
+.ez-field{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ez-field>span{font-weight:600;color:var(--muted)}
+.ez-seg{flex:0 1 auto}
+.ez-year{display:flex;align-items:center;gap:4px;background:var(--surface);border:1.5px solid var(--line);
+  color:var(--text);border-radius:999px;padding:9px 14px;font-weight:600;cursor:pointer}
+.ez-start{width:100%}
+.ez-start:disabled{opacity:.45;cursor:default}
+.ez-rows{display:flex;flex-direction:column}
+.ez-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 4px;background:none;
+  border:0;border-bottom:1px solid var(--line);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease}
+.ez-row:last-child{border-bottom:0}
+.ez-row:active{transform:scale(.985)}
+.ez-row>svg:first-child{color:var(--orange,#ff6a00);flex:0 0 auto}
+.ez-row>span{flex:1;display:flex;flex-direction:column;min-width:0}
+.ez-row b{font-weight:620}
+.ez-row small{color:var(--muted);font-size:.82rem}
+.sim-pick-label{display:flex;justify-content:space-between;align-items:center;font-weight:650;margin-top:4px}
+.sim-pick-count{color:var(--orange,#ff6a00);font-size:.88rem}
+.sim-chips{margin:2px 0}
+.sim-intro .start-btn:disabled{opacity:.45;cursor:default}
+@media (max-width:340px){.ez-chips{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ez-sec{animation:none}.ez-chip,.ez-row{transition:none}}

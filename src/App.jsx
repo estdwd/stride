@@ -115,7 +115,7 @@ function InstallPrompt(){const[ev,setEv]=useState(null);
   useEffect(()=>{if(lsGet('stride_install_dismissed')||matchMedia('(display-mode: standalone)').matches)return;
     const f=e=>{e.preventDefault();setEv(e)};addEventListener('beforeinstallprompt',f);return()=>removeEventListener('beforeinstallprompt',f)},[]);
   if(!ev)return null;
-  return <div className="install-bar"><span><b>Install Stride</b><small>Offline, faster, home-screen app</small></span>
+  return <div className="install-bar"><span><b>Install</b><small>Faster · offline</small></span>
     <button className="rc-go" onClick={async()=>{ev.prompt();await ev.userChoice.catch(()=>{});setEv(null)}}>Install</button>
     <button className="rc-x" aria-label="Dismiss" onClick={()=>{lsSet('stride_install_dismissed','1');setEv(null)}}>✕</button></div>}
 function Shell({ user, online, onLogout }) {
@@ -180,7 +180,7 @@ function Shell({ user, online, onLogout }) {
 
   // reminders + push
   useEffect(() => { loadPush(ctx); armPeriodicReminder(); }, []);
-  useEffect(() => { osLink(ctx.current); const stop = scheduleReminder(profile, cfg); return () => { if (typeof stop === 'function') stop(); }; }, [profile.last_login_date, profile.course, cfg]);
+  useEffect(() => { osLink(ctx.current); const id = scheduleReminder(profile, cfg); return () => clearTimeout(id); }, [profile.last_login_date, profile.course, cfg]);
   // announcement marked Push -> local notification once per device when it arrives
   useEffect(() => {
     if (!notifOn()) return;
@@ -229,7 +229,7 @@ function Shell({ user, online, onLogout }) {
     <UI.Provider value={ui}>
       <div className="app">
         <GlowBg pageIndex={Math.max(0, ORDER.indexOf(page))} />
-        {!online && <div className="offline-pill" role="status">Offline · showing saved data</div>}
+        {!online && <div className="offline-pill" role="status">Offline</div>}
         <main ref={scroller} className={'scroll' + (page === 'ai' ? ' ai-mode' : '')}>
           {page !== 'ai' && <div className="page page-enter" key={page} data-page={page}>{body}</div>}
           {aiSeen && !suspended && <div className="page" hidden={page !== 'ai'}><AIChat mood={mood.mood} user={user} premium={premium} subjects={subjects} online={online} toast={toast} onUpgrade={() => setUpg(true)} onBack={() => go('home')} /></div>}

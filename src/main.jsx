@@ -9,7 +9,11 @@ import './round.css';   // v17.26 softer corners across the app
 import './buddy.css';   // Stride Buddy: Home bubble, Buddy sheet, sign-in buddy
 import './responsive.css';   // phone, tablet, laptop and large screens
 import './home.css';   // Home page: phone layout first, then a two-column desktop layout
-import './fixes.css';  // v17.35 fixes, loaded last
+import './fixes.css';
+import './v1743.css';
+import './v1745.css'; // v17.45 reference style
+import './v1748.css'; // v17.48 Practice simple + Simulator English+3
+import './v1749.css'; // v17.49 less text, cleaner type — loaded last
 import { initTheme } from './lib/theme';
 import App from './App';
 

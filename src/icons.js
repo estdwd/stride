@@ -3,7 +3,7 @@ export {
   LuHouse as Home, LuLayoutGrid as LayoutGrid, LuBookOpen as BookOpen, LuPlus as Plus, LuMegaphone as Megaphone,
   LuChartNoAxesColumn as BarChart2, LuUser as User, LuHistory as History, LuSquarePen as SquarePen, LuArrowUp as ArrowUp,
   LuSquare as Square, LuCopy as Copy, LuCheck as Check, LuRotateCcw as RotateCcw, LuTrash2 as Trash2, LuX as X,
-  LuSparkles as Sparkles, LuWifiOff as WifiOff, LuTrophy as Trophy, LuAtom as Atom, LuTarget as Target, LuSun as Sun,
+  LuSparkles as Sparkles, LuBrainCircuit as BrainCircuit, LuWifiOff as WifiOff, LuTrophy as Trophy, LuAtom as Atom, LuTarget as Target, LuSun as Sun,
   LuMoon as Moon, LuSunMoon as SunMoon, LuLogOut as LogOut, LuExternalLink as ExternalLink, LuChevronRight as ChevronRight
 } from 'react-icons/lu';
 export {
