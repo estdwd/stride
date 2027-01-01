@@ -22,6 +22,10 @@ const IN = 'M225.7 416c25.3 0 47.7-7 68.8-21c42.1-29.4 53.4-88.2 28.1-134.4c-4.5
 function Flame() {
   return (
     <svg className="sk-flame" viewBox="0 0 448 512" aria-hidden="true">
+      <defs>
+        <linearGradient id="skOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff9d1c" /><stop offset=".55" stopColor="#ff5a0a" /><stop offset="1" stopColor="#e0280c" /></linearGradient>
+        <linearGradient id="skIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffb51f" /><stop offset="1" stopColor="#ffe45c" /></linearGradient>
+      </defs>
       <g className="sk-body">
         <path className="sk-f out" d={OUT} /><path className="sk-f mid" d={IN} />
         <g transform="translate(224 416) scale(.5) translate(-224 -416)"><path className="sk-f core" d={IN} /></g>

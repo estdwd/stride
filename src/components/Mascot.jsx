@@ -1,7 +1,7 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { Buddy, reduced } from '../lib/buddyEngine';
 
-/* Stride Buddy — Nadia's blob guy: flat solid circle, dot eyes, tiny smile.
+/* Stride Buddy — Nadia's blob guy: gradient circle, dot eyes, tiny smile.
    This file is only the drawing and the wiring. Expressions, movement, tap reactions and pausing live in lib/buddyEngine.js.
    mood: resting expression · interactive: can be tapped, held, rubbed, flicked · follow: eyes follow the pointer
    lookAt: function returning {x,y} on screen, null (nothing special) or false (busy, ignore the pointer) · frozen: a plain picture, no timers · api: ref with play(), face(), look(), gaze() */
@@ -23,7 +23,7 @@ const PARTS = ['float', 'act', 'fx', 'eyes', 'eL', 'eR', 'aL', 'aR', 'gl', 'gr',
 
 
 export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', follow = false, delay = 0, className = '', style, interactive = false, enter = false, label, lookAt = null, frozen = false, api }) {
-  const ref = useRef(null), eng = useRef(null), first = useRef(mood);
+  const id = useId().replace(/[:]/g, ''), ref = useRef(null), eng = useRef(null), first = useRef(mood);
   const parts = useRef({}), set = useRef(null);
   if (!set.current) set.current = Object.fromEntries(PARTS.map(k => [k, el => { if (el) parts.current[k] = el; }]));
   const s = set.current, looks = useRef(lookAt); looks.current = lookAt;
@@ -49,13 +49,18 @@ export default function Mascot({ colour = 'orange', size = 72, mood = 'happy', f
     return () => { removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onMove); if (raf) cancelAnimationFrame(raf); };
   }, [follow, frozen]);
 
-  const mid = (COLOURS[colour] || COLOURS.orange)[1];
+  const [hi, mid, deep] = COLOURS[colour] || COLOURS.orange;
   const line = { stroke: '#141414', strokeWidth: 3.4, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' };
   const inner = (
     <span className="m-layer" ref={s.float}>
       <span className="m-layer" ref={s.act}>
         <svg viewBox="0 0 100 100" width="100%" height="100%">
-          <circle cx="50" cy="52" r="46" fill={mid} />
+          <defs>
+            <radialGradient id={'mg' + id} cx="32%" cy="82%" r="95%">
+              <stop offset="0%" stopColor={hi} /><stop offset="45%" stopColor={mid} /><stop offset="100%" stopColor={deep} />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="52" r="46" fill={`url(#mg${id})`} />
           <g ref={s.cheeks} fill={colour === 'red' || colour === 'orange' ? '#ff5a36' : '#ff8a5c'}><ellipse cx="24" cy="57" rx="7" ry="4.4" /><ellipse cx="76" cy="57" rx="7" ry="4.4" /></g>
           <path ref={s.brows} {...line} strokeWidth="3.2" />
           <g ref={s.eyes}>

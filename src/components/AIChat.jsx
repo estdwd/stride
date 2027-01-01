@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { History, SquarePen, ArrowUp, ArrowLeft, Square, Copy, Check, RotateCcw, Trash2, X, Sparkles, WifiOff } from '../icons';
+import { History, SquarePen, ArrowUp, ArrowLeft, Square, Copy, Check, RotateCcw, Trash2, X, WifiOff } from '../icons';
+import AiMark from './AiMark';
 import { supabase } from '../lib/supabase';
 import { streamChat, localReply, fallbackReply } from '../lib/gemini';
 import { loadChats, saveChats, newChat } from '../lib/chats';
 import Md from './Md';
 import Mascot from './Mascot';
-import AiLogo from './AiLogo';
 import { useBuddy } from '../lib/buddy';
 import { Portal } from '../ui';
 
@@ -134,10 +134,10 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
     <div className="ai">
       <header className="ai-head">
         {onBack && <button className="round-btn glass-btn ai-back" onClick={onBack} aria-label="Back to Home"><ArrowLeft size={20} /></button>}
-        <span className="ai-head-logo"><AiLogo size={52} /></span>
+        <Mascot colour={buddy.colour} size={56} mood={busy ? 'think' : mood} follow interactive enter />
         <div style={{ minWidth: 0, flex: 1 }}>
           <p className="eyebrow">Premium</p>
-          <h1 className="greet-name">AI tutor</h1>
+          <h1 className="greet-name ai-title"><AiMark size={22} className="ai-head-mark" />AI tutor</h1>
           <p className="greet-sub">{!premium ? 'Premium feature' : out ? 'Limit reached for today' : left == null ? LIMIT + ' questions a day' : left + ' of ' + LIMIT + ' left today'}</p>
         </div>
         {premium && (
@@ -150,7 +150,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
 
       {!premium ? (
         <div className="panel ai-gate">
-          <AiLogo size={44} />
+          <AiMark size={28} className="big" />
           <p>The AI tutor is part of Premium: {LIMIT} questions a day, with answers that stay on your JAMB subjects. Your chats are saved on this device.</p>
           <button className="start-btn" onClick={onUpgrade}>Unlock Premium</button>
         </div>
@@ -160,14 +160,13 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             {!msgs.length && !busy && (
               <div className="ai-intro">
                 <Mascot colour={buddy.colour} size={84} mood="hype" follow interactive enter />
-                <h2>What are we studying?</h2>
-                <p>Ask for an explanation, check your working, get quizzed, or plan your week.</p>
+                <h2>Ask anything</h2>
                 <div className="ai-chips">{chips.map(c => <button key={c} className="ai-chip" onClick={() => send(c)}>{c}</button>)}</div>
               </div>
             )}
             {msgs.map((m, i) => (
               <div key={i} className={'ai-row ' + m.role}>
-                {m.role === 'assistant' && <span className="ai-av ai-av-logo"><AiLogo size={34} /></span>}
+                {m.role === 'assistant' && <span className="ai-av ai-av-search"><AiMark size={17} /></span>}
                 <div className="ai-col">
                   <div className={'ai-b ' + m.role}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
                   {m.role === 'assistant' && (
@@ -182,7 +181,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             ))}
             {busy && (
               <div className="ai-row assistant">
-                <span className="ai-av ai-av-logo"><AiLogo size={34} /></span>
+                <span className="ai-av ai-av-search"><AiMark size={17} /></span>
                 <div className="ai-col">
                   <div className="ai-b assistant">{stream ? <><Md text={stream} /><span className="caret" /></> : <span className="ai-typing" aria-label="Tutor is thinking"><i /><i /><i /></span>}</div>
                   {!stream && <span className="ai-note">Thinking…</span>}
@@ -198,7 +197,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
           </div>
 
           <div className="ai-dockpad">
-            {!online && <p className="ai-offline"><WifiOff size={14} /> Offline. You can read your saved chats.</p>}
+            {!online && <p className="ai-offline"><WifiOff size={14} /> Offline — saved chats only.</p>}
             <div className={'composer' + (out ? ' off' : '')}>
               <textarea ref={taRef} rows={1} value={input} maxLength={2000} enterKeyHint="send"
                 disabled={busy} aria-label="Message the tutor"
@@ -220,7 +219,7 @@ export default function AIChat({ mood = 'happy', user, premium, subjects, online
             <div className="sheet-head"><h3>Saved chats</h3><button className="round-btn sm" onClick={() => setSheet(false)} aria-label="Close"><X size={18} /></button></div>
             <button className="sheet-new" onClick={startNew}><SquarePen size={18} /> New chat</button>
             <div className="sheet-list">
-              {!sorted.length && <p className="sheet-empty">No saved chats yet. Ask something and it appears here.</p>}
+              {!sorted.length && <p className="sheet-empty">No saved chats.</p>}
               {sorted.map(c => {
                 const last = c.messages[c.messages.length - 1];
                 return (
