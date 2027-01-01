@@ -36,39 +36,7 @@ export function useBuddy(uid) {
 
 /* ---------- mood: read from the streak and the overall score, never random ----------
    Returns { key, mood, line }. `key` names the situation (used so each message shows once a day), `line` explains it in plain words. */
-export const lagosHour = () => +new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', hour12: false }) % 24;
-export const dayPart = (hour = lagosHour()) => hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 22 ? 'evening' : 'night';
-export const greetingHeading = (hour, name) => {
-  const who = String(name || '').trim().split(/\s+/)[0] || 'there';
-  return dayPart(hour) === 'night' ? 'Still up, ' + who + '?' : 'Good ' + dayPart(hour) + ', ' + who;
-};
-/* One short line at a time. The day + seed rotate the wording, so tapping
-   Buddy does not repeat the same greeting back-to-back. Mood still wins
-   when there is something real to react to. */
-export function buddyGreeting(st, day, firstName, hour = lagosHour(), seed = 0) {
-  const name = String(firstName || '').trim().split(/\s+/)[0];
-  const moodLines = {
-    cry: ['I am here. One small step?', 'We can climb back, gently.', 'No pressure. Start tiny.'],
-    sad: ['One step at a time.', 'I have got you. Small first.', 'We go again, slowly.'],
-    worried: ['One test settles this.', 'Still time. Let us lock it in.', 'Small session, big relief.'],
-    panic: ['Quick one now — streak first!', 'One test before midnight.', 'Let us save the streak.'],
-    sleepy: ['Streak safe. Rest well.', 'Quiet finish today.', 'Time to recharge.'],
-    proud: ['Look at you go.', 'That is proper work.', 'Proud of this run.'],
-    hype: ['We are moving!', 'Keep that fire going.', 'Strong run. More?'],
-    focus: ['Locked in with you.', 'Steady reps win.', 'One clean session?'],
-  };
-  const partLines = {
-    morning: ['Morning! One small win first?', 'Fresh day, fresh reps.', name ? 'Morning, ' + name + '. Ready?' : 'Morning. Ready?'],
-    afternoon: ['Afternoon check-in. How far today?', 'A short session still counts.', name ? 'Back again, ' + name + '? Good.' : 'Back again? Good.'],
-    evening: [name ? 'Evening, ' + name + '. One more rep?' : 'Evening. One more rep?', 'Good to see you tonight.', 'Let us finish today well.'],
-    night: ['Still up? Keep it light.', 'Late one. Small steps only.', 'Rest counts too.'],
-  };
-  const lines = moodLines[st && st.mood] || partLines[dayPart(hour)];
-  const daySeed = String(day || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const text = lines[Math.abs(daySeed + seed) % lines.length];
-  const act = { cry: 'slump', sad: 'slump', worried: 'shiver', panic: 'nope', sleepy: null, proud: 'yay', hype: 'hype', focus: 'hop' }[st && st.mood] || (seed ? 'hop' : null);
-  return { text, act, hello: true };
-}
+const lagosHour = () => +new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', hour12: false }) % 24;
 const dayGap = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(String(a).slice(0, 10) + 'T00:00:00Z')) / 864e5);
 const score = list => { const m = list.reduce((a, t) => a + (t.total || 0), 0); return m ? list.reduce((a, t) => a + (t.score || 0), 0) / m * 100 : null; };
 export const overallOf = tests => { const s = score(tests || []); return s == null ? null : Math.round(s); };
@@ -79,7 +47,7 @@ export function buddyState(profile, tests, day, hour = lagosHour(), extra = {}) 
   const list = [...(tests || [])].filter(t => t.total).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   const overall = overallOf(list), known = list.length >= 3;
   const trend = list.length >= 8 ? score(list.slice(0, 4)) - score(list.slice(4)) : 0;
-  const S = (key, mood, line, say) => ({ key, mood, line, say: say || null, streak, today, overall, count: list.length, hour });
+  const S = (key, mood, line, say) => ({ key, mood, line, say: say || null, streak, today, overall, count: list.length });
 
   // 0. tears first: very low scores, a failed/expired challenge
   if (extra.challengeFailed) return S('ch-fail', 'cry', 'He is crying. The weekly challenge slipped away. A new one starts now — go again.', 'Challenge slipped…');
@@ -116,10 +84,10 @@ function sayOnce(uid, day, key) {
   lsSet(saidKey(uid), JSON.stringify({ day, keys: [...keys, key] })); return true;
 }
 /* Compares now with the last time he looked, so real changes get a real reaction. Returns a queue of { text, act }. */
-export function buddyNews(uid, st, day, firstName, hour = st && st.hour != null ? st.hour : lagosHour()) {
+export function buddyNews(uid, st, day, firstName) {
   const out = [], old = lsJson(snapKey(uid), null);
   lsSet(snapKey(uid), JSON.stringify({ streak: st.streak, overall: st.overall, count: st.count }));
-  if (sayOnce(uid, day, 'hello')) out.push(buddyGreeting(st, day, firstName, hour));
+  if (sayOnce(uid, day, 'hello')) out.push({ text: ['sad', 'cry', 'worried', 'panic'].includes(st.mood) ? 'Hey!' : 'Happy to see you!', act: null, hello: true });
   if (old && st.streak > old.streak && st.today) { if (sayOnce(uid, day, 'up')) { sayOnce(uid, day, st.key); out.push({ text: st.streak === 1 ? 'New streak started!' : days(st.streak) + ' and counting!', act: 'yay' }); } }
   else if (old && st.streak < old.streak && old.streak > 1) { if (sayOnce(uid, day, 'lost')) out.push({ text: 'We lost our streak…', act: 'slump' }); }
   if (old && old.overall != null && st.overall != null && st.count > old.count && Math.abs(st.overall - old.overall) >= 1) {

@@ -8,7 +8,8 @@ const merged=rows=>[...rows,...extraQuestions()];
    once a week (and only re-downloads if the count changed). */
 const DB = 'stride-qbank', STORE = 'bank', KEY = 'all', META = 'meta';
 const BANK_VERSION = 2; // v17.35 questions v2: force one re-download (count stays 8,800)
-let MEM = null, loading = null;
+let MEM = null, loading = null, BY_SUBJECT = null, BY_ID = null;
+function index(rows){ MEM=rows; BY_SUBJECT=new Map(); BY_ID=new Map(); for(const q of rows){ BY_ID.set(String(q.id),q); const a=BY_SUBJECT.get(q.subject); if(a)a.push(q); else BY_SUBJECT.set(q.subject,[q]); } return MEM; }
 
 function idb() {
   return new Promise((res, rej) => {
@@ -48,8 +49,8 @@ async function download() {
   }
   await put(KEY, rows);
   await put(META, { count: rows.length, checked: Date.now(), version: BANK_VERSION });
-  MEM = merged(rows);
-  return MEM;
+  try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch{}
+  return index(merged(rows));
 }
 
 export async function bank(force = false) {
@@ -59,7 +60,7 @@ export async function bank(force = false) {
     if (!force) {
       const cached = await get(KEY);
       if (cached && cached.length) {
-        MEM = merged(cached);
+        index(merged(cached));
         // once-a-week cheap count check in the background; re-download only if changed
         const meta = await get(META);
         if (!meta || meta.version !== BANK_VERSION) return download();
@@ -83,8 +84,8 @@ const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i-
 /* Local pick_questions replacement: no DB call once the bank is cached.
    Answers are stripped so test screens never hold them. */
 export async function pickLocal(subjects, year, count, difficulty) {
-  const all = await bank();
-  let pool = all.filter(q => subjects.includes(q.subject) && (!year || year === 'all' || String(q.year) === String(year)));
+  await bank();
+  let pool = subjects.flatMap(s => BY_SUBJECT.get(s) || []).filter(q => !year || year === 'all' || String(q.year) === String(year));
   if (difficulty && difficulty !== 'all') {
     const d = pool.filter(q => q.difficulty === difficulty);
     if (d.length >= count) pool = d;
@@ -101,14 +102,12 @@ export async function pickLocal(subjects, year, count, difficulty) {
 }
 
 export async function explanationsLocal(ids) {
-  const all = await bank();
-  const want = new Set(ids.map(String)), out = {};
-  all.forEach(q => { if (want.has(String(q.id)) && q.explanation) out[String(q.id)] = q.explanation; });
+  await bank(); const out = {};
+  ids.forEach(id => { const q = BY_ID.get(String(id)); if (q && q.explanation) out[String(id)] = q.explanation; });
   return out;
 }
 
 export async function helpLocal(id) {
-  const all = await bank();
-  const q = all.find(x => String(x.id) === String(id));
+  await bank(); const q = BY_ID.get(String(id));
   return q ? { answer: q.answer || q.correct || null, explanation: q.explanation || '' } : null;
 }

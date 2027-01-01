@@ -50,7 +50,7 @@ export function useAppData(user) {
         reloadAccess(),
         (!dirty && swr.get(uid, 'tests', 600000)) ? null : supabase.from('tests').select('*').eq('user_id', uid).order('date', { ascending: false })
           .then(r => { if (r.data) { setTests(r.data); swr.set(uid, 'tests', r.data); try { localStorage.removeItem('stride_tests_dirty'); } catch {} } }),
-        swr.get(uid, 'meta', 6 * 3600e3) ? null : supabase.rpc('question_meta').then(async r => { if (r.data && r.data.length) { setMeta(r.data); swr.set(uid, 'meta', r.data); } else if (!swr.get(uid, 'avail', 1800000)) { const a = await supabase.rpc('subjects_with_questions'); if (!a.error && Array.isArray(a.data)) { const list = a.data.map(x => x.subject).filter(Boolean); setAvail(list); swr.set(uid, 'avail', list); } } }),
+        swr.get(uid, 'meta', 7 * 864e5) /* question meta: weekly at most, bank itself is IndexedDB-cached */ ? null : supabase.rpc('question_meta').then(async r => { if (r.data && r.data.length) { setMeta(r.data); swr.set(uid, 'meta', r.data); } else if (!swr.get(uid, 'avail', 7 * 864e5)) { const a = await supabase.rpc('subjects_with_questions'); if (!a.error && Array.isArray(a.data)) { const list = a.data.map(x => x.subject).filter(Boolean); setAvail(list); swr.set(uid, 'avail', list); } } }),
         swr.get(uid, 'dyn', 600000) ? null : fetchDyn(uid, courseKey(prof.current.course)).then(d => { if (d) { setDyn(d); swr.set(uid, 'dyn', d); } }),
         swr.get(uid, 'cfg', 1800000) ? null : supabase.rpc('stride_config').then(r => { if (!r.error && r.data && typeof r.data === 'object') { setCfg(r.data); swr.set(uid, 'cfg', r.data); } })
       ].filter(Boolean).map(p => Promise.resolve(p).catch(() => {}));
