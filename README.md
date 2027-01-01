@@ -1,6 +1,21 @@
-# Stride (React) v17.41.0
+# Stride (React) v17.49.0
 
-## v17.41.0 JAMB target icon + Home font fix
+## v17.49.0 Less text, cleaner type
+
+Copy cut across all screens; Outfit hierarchy tightened (huge greeting, small clean body). Practice simple and Simulator English+3 kept.
+
+## v17.48.0 Practice simple + Simulator English+3
+
+Practice: tap chips to choose subjects, segmented mode/questions/difficulty/time, simple drill rows — no hero/stat/colour-block cards. JAMB Simulator: exactly 4 subjects, English compulsory locked, choose any other 3 (counter, max enforced, start disabled until 3/3), 60 English + 40x3. Preview only, not pushed.
+
+## v17.46.0 AI search mark
+- AI logo/icon is now Lucide Search (orange): Home top thin-circle button, AI header, assistant avatar and premium gate. All v17.45 style/animations kept. Preview, not pushed.
+
+## v17.45.0 reference style
+
+- JAMB calendar in Stats reverted exactly to v17.41; all other v17.43 changes kept.
+
+## v17.43.0 flat colours, pro AI icon, calendar + notes cards
 
 ## v17.40.0 Payment screen + Profile up top
 Back to the v17.35 base. Only: payment revamp (Lifetime ₦1,500 once, copy bank details, steps, receipt upload, pending; premium users get a lifetime screen with no form) and Profile removed from the dock — same User icon at the top of Home, not coloured, icon only. Dock: Home, Notes, News, Stats + plus = Practice.
