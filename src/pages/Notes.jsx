@@ -31,7 +31,7 @@ export default function Notes({ user, notes: given, subjects, onRead }) {
     startTest({ custom, noteId: custom ? n.id : null, subjects: n.subject ? [n.subject] : (custom ? ['Daily note'] : subjects.slice(0, 1)), year: 'all', count: n.short_test_count, difficulty: 'medium', mode: 'practice', time: 0 });
   };
 
-  if (!notes.length) return (<><header className="top-header"><h1>Notes</h1></header><div className="empty"><p>No notes here.<br />Practice now.</p></div></>);
+  if (!notes.length) return (<><header className="top-header"><h1>Notes</h1></header><div className="empty"><p>No notes yet.</p></div></>);
   if (!n) return (
     <><header className="top-header"><h1>Notes</h1></header>
       <p className="notes-sub">{notes.length} note{notes.length === 1 ? '' : 's'} for today — tap one, read it slowly, then take its questions.</p>
@@ -49,7 +49,7 @@ export default function Notes({ user, notes: given, subjects, onRead }) {
           <span className="nf-title">{x.title}</span>
           {preview && <span className="nf-preview">{preview}</span>}
           <span className="nf-foot">
-            <small>{x.short_test_count > 0 ? x.short_test_count + ' questions after' : 'Read only'}</small>
+            <small>{x.short_test_count > 0 ? x.short_test_count + ' Qs' : 'Read'}</small>
             <span className="nf-go">{read ? 'Read again' : 'Start'} <ArrowRight size={15} /></span>
           </span>
         </button>); })}</div></>);
@@ -58,12 +58,12 @@ export default function Notes({ user, notes: given, subjects, onRead }) {
     <>
       <header className="top-header"><h1>Notes</h1></header>
       <div className="note-container">
-        <button className="start-btn" onClick={() => { stop(); setOpenId(null); }}><ArrowLeft size={18} /> All notes</button>
+        <button className="start-btn" onClick={() => { stop(); setOpenId(null); }}><ArrowLeft size={18} /> Notes</button>
         <div className="note-header">{n.subject && <span className="note-subject">{n.subject}</span>}<h2>{n.title}</h2></div>
         <button className="start-btn" onClick={toggleAuto}>{auto ? <><Pause size={18} /> Pause</> : <><Play size={18} /> Auto-scroll</>}</button>
         <div className="markdown-body" ref={box} dangerouslySetInnerHTML={{ __html: html }} />
-        {noteRead(n.id) ? (q > 0 ? <button className="start-btn" onClick={take}><Play size={18} /> Take Short Test ({q} Qs)</button> : <p className="muted center">You have read this note.</p>)
-          : <button className="start-btn" onClick={done}><Check size={18} /> Done reading (+5 pts)</button>}
+        {noteRead(n.id) ? (q > 0 ? <button className="start-btn" onClick={take}><Play size={18} /> Test ({q} Qs)</button> : <p className="muted center">Read ✓</p>)
+          : <button className="start-btn" onClick={done}><Check size={18} /> Done (+5)</button>}
         <button className="start-btn ghost-btn" onClick={() => askAI('Explain this note very simply and correct my understanding. Note: ' + n.title + ' (' + (n.subject || '') + '). ' + String(n.content || '').replace(/[#*]/g, '').slice(0, 900) + ' Then quiz me on it one question at a time.')}><Sparkles size={18} /> Take to AI</button>
       </div>
     </>

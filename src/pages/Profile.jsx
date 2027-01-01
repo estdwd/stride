@@ -79,7 +79,7 @@ export default function Profile({ user, profile, tests, subjects, access, channe
     await onLogout();
   }
   const Item = ({ I, h, p, tag, onClick, danger, href }) => {
-    const inner = <><span className="menu-ic"><I size={20} /></span><span className="menu-body"><h4>{h}</h4><p>{p}</p></span>{tag ? <span className="tag">{tag}</span> : <ChevronRight size={18} />}</>;
+    const inner = <><span className="menu-ic"><I size={20} /></span><span className="menu-body"><h4>{h}</h4>{p ? <p>{p}</p> : null}</span>{tag ? <span className="tag">{tag}</span> : <ChevronRight size={18} />}</>;
     return href ? <a className={'menu-item' + (danger ? ' danger' : '')} href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{inner}</a> : <button className={'menu-item' + (danger ? ' danger' : '')} onClick={onClick}>{inner}</button>;
   };
   return (
@@ -89,62 +89,59 @@ export default function Profile({ user, profile, tests, subjects, access, channe
         <div className="avatar">{name.charAt(0).toUpperCase()}</div><h2>{name}</h2><p className="mail">{user.email}</p>
         <div className="p-stats"><div><div className="v">{tests.length}</div><div className="k">Tests</div></div><div><div className="v">{effStreak(profile)}</div><div className="k">Streak</div></div><div><div className="v">{a.overall}%</div><div className="k">Average</div></div></div>
         <div className="info">
-          <div className="line"><span>Unique ID</span><span>{'STR-' + user.id.replace(/-/g, '').slice(0, 5).toUpperCase()}</span></div>
           <button className="line tap" onClick={() => setDlg('school')}><span>Course</span><span className="accent">{course}</span></button>
-          <button className="line tap" onClick={() => setDlg('school')}><span>School of choice</span><span className="accent school-val">{school || 'Set'}</span></button>
-          <button className="line tap" onClick={() => ui.openSubjects()}><span>My subjects</span><span className="accent">{hasCombo(profile) ? '4 chosen' : 'Set'}</span></button>
-          <button className="line tap" onClick={() => ui.openGoal()}><span>Target course</span><span className="accent">{g ? g.course : 'Set'}</span></button>
-          <div className="line"><span>Member since</span><span>{user.created_at ? fmtDate(user.created_at) : '—'}</span></div>
+          <button className="line tap" onClick={() => setDlg('school')}><span>School</span><span className="accent school-val">{school || 'Set'}</span></button>
+          <button className="line tap" onClick={() => ui.openSubjects()}><span>Subjects</span><span className="accent">{hasCombo(profile) ? '4 chosen' : 'Set'}</span></button>
+          <button className="line tap" onClick={() => ui.openGoal()}><span>Target</span><span className="accent">{g ? g.course : 'Set'}</span></button>
         </div>
       </div>
       <div className="panel menu">
-        <Item I={Sparkles} h="Stride Points" p={pts.balance + ' points · earn from plans, challenges, tests'} tag={String(pts.balance)} onClick={() => setDlg('points')} />
-        <Item I={Trophy} h="Badges" p={earned + ' of ' + badgeList.length + ' earned'} tag={earned + '/' + badgeList.length} onClick={() => setDlg('badges')} />
-        <Item I={BarChart2} h="Stats" p="Scores, streak and weak areas" onClick={() => ui.go('stats')} />
-        <Item I={LifeBuoy} h="Tutorial" p="How Stride and your Buddy work" onClick={() => window.dispatchEvent(new CustomEvent('stride-tutorial'))} />
+        <Item I={Sparkles} h="Points" p="" tag={String(pts.balance)} onClick={() => setDlg('points')} />
+        <Item I={Trophy} h="Badges" p="" tag={earned + '/' + badgeList.length} onClick={() => setDlg('badges')} />
+        <Item I={BarChart2} h="Stats" p="" onClick={() => ui.go('stats')} />
+        <Item I={LifeBuoy} h="Tutorial" p="" onClick={() => window.dispatchEvent(new CustomEvent('stride-tutorial'))} />
       </div>
       {isAdminProfile(profile) && <><button className="admin-entry" onClick={() => ui.openAdmin()}>
         <span className="menu-ic"><Shield size={20} /></span>
-        <span className="menu-body"><h4>Admin panel</h4><p>Manage the platform</p></span>
+        <span className="menu-body"><h4>Admin</h4></span>
         <ChevronRight size={18} /></button>
-      <div className="panel menu"><Item I={Shield} h="Dev mode" p={dev ? 'On — answers, skip, points tools in Practice' : 'Admin tools: see answers, skip, edit points'} tag={dev ? 'On' : 'Off'} onClick={() => { setDev(user.id, !dev); ui.toast(!dev ? 'Dev mode on' : 'Dev mode off'); }} /></div></>}
+      <div className="panel menu"><Item I={Shield} h="Dev mode" p="" tag={dev ? 'On' : 'Off'} onClick={() => { setDev(user.id, !dev); ui.toast(!dev ? 'Dev mode on' : 'Dev mode off'); }} /></div></>}
       <div className="panel menu">
-        {canInstall || (ios && !standalone) ? <Item I={Download} h="Install Stride" p="Add to your home screen" onClick={install} /> : null}
-        <Item I={MessageCircle} h="Join the channel" p="Updates, tips & new features" href={channelLink || undefined} onClick={e => { if (!channelLink) { e.preventDefault(); ui.toast('Channel link not set yet'); } }} />
-        <Item I={LifeBuoy} h="Help & support" p="Reach an admin" onClick={() => setDlg('help')} />
-        <Item I={CreditCard} h="Subscription plan" p={ai.sub} tag={ai.tag} onClick={() => ui.openUpgrade()} />
+        {canInstall || (ios && !standalone) ? <Item I={Download} h="Install" p="" onClick={install} /> : null}
+        <Item I={MessageCircle} h="Channel" p="" href={channelLink || undefined} onClick={e => { if (!channelLink) { e.preventDefault(); ui.toast('Channel link not set yet'); } }} />
+        <Item I={LifeBuoy} h="Help" p="" onClick={() => setDlg('help')} />
+        <Item I={CreditCard} h="Plan" p={ai.sub} tag={ai.tag} onClick={() => ui.openUpgrade()} />
         <button className="menu-item" onClick={() => setDlg('buddy')}><span className="menu-ic menu-ic-buddy"><Mascot colour={buddy.colour} size={36} mood={buddyState.mood} /></span>
-          <span className="menu-body"><h4>Buddy Customisations</h4><p>{SKINS.find(k => k.id === buddy.colour).name} · feeling {FEEL[buddyState.mood] || 'happy'}</p></span><ChevronRight size={18} /></button>
-        <Item I={ThemeIcon} h="Appearance" p={LABEL[mode] + ' · ' + (prefs.ui === 'glass' ? 'Liquid glass' : 'Flat')} onClick={() => setDlg('appearance')} />
-        <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Allow notifications in browser settings' : 'Daily streak reminders'} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
-        <Item I={KeyRound} h="Change password" p="Update your sign-in password" onClick={() => setDlg('pw')} />
+          <span className="menu-body"><h4>Buddy</h4><p>{SKINS.find(k => k.id === buddy.colour).name}</p></span><ChevronRight size={18} /></button>
+        <Item I={ThemeIcon} h="Appearance" p={LABEL[mode]} onClick={() => setDlg('appearance')} />
+        <Item I={Bell} h="Notifications" p={st === 'denied' ? 'Allow in browser settings' : ''} tag={st === 'unsupported' ? 'N/A' : st === 'denied' ? 'Blocked' : on ? 'On' : 'Enable'} onClick={async () => { ui.toast(await toggleNotifications()); tick(v => v + 1); }} />
+        <Item I={KeyRound} h="Password" p="" onClick={() => setDlg('pw')} />
       </div>
       <div className="panel menu">
-        <Item I={Trash2} h="Delete account" p="Erase all data permanently" danger onClick={() => setDlg('del')} />
-        <Item I={LogOut} h="Log out" p="Sign out of this device" onClick={onLogout} />
+        <Item I={Trash2} h="Delete account" p="" danger onClick={() => setDlg('del')} />
+        <Item I={LogOut} h="Log out" p="" onClick={onLogout} />
       </div>
-      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.41.0 &bull; Built for focus<br /><strong>Powered by JVR</strong></p>
-      {dlg === 'school' && <Modal title="Find your school or course" onClose={() => setDlg(null)}
+      <p className="foot-note" onClick={()=>eggTap('floyd',7,()=>{confetti(90);alert(EGGS.floyd.title+"\n"+EGGS.floyd.body)})}>Stride v17.49.0</p>
+      {dlg === 'school' && <Modal title="School & course" onClose={() => setDlg(null)}
         actions={[{ label: 'Save', style: 'primary', close: false, onClick: saveSchoolCourse }, { label: 'Cancel', style: 'ghost' }]}>
-        <p className="muted">Search for your school of choice and your course.</p>
-        <label>School of choice<CSelect search="Search schools…" value={school} onChange={setSchool} placeholder="Select your school" options={SCHOOLS.map(x => [x, x])} /></label>
+        <label>School<CSelect search="Search schools…" value={school} onChange={setSchool} placeholder="Select your school" options={SCHOOLS.map(x => [x, x])} /></label>
         <label>Course<CSelect search="Search courses…" value={course} onChange={setCourse} placeholder="Course" options={['Sciences','Arts','Commerce'].map(x => [x, x])} /></label>
       </Modal>}
       {dlg === 'badges' && <Modal title="Badges" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
-        <p className="muted">{earned} of {badgeList.length} earned. Keep your streak, finish challenges and stack Stride Points.</p>
+        <p className="muted">{earned} of {badgeList.length} earned.</p>
         <div className="badge-grid">{badgeList.map(b => <div key={b.t} className={'badge-card' + (b.on ? '' : ' locked')}><b.I size={20} /><span><b>{b.t}</b><small>{b.s}</small></span></div>)}</div></Modal>}
-      {dlg === 'points' && <Modal title="Stride Points" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
-        <div className="points-hero"><b>{pts.balance}</b><span>Stride Points{pts.owned.freezes ? ' · ' + pts.owned.freezes + ' streak freeze' + (pts.owned.freezes > 1 ? 's' : '') : ''}{pts.owned.doubleUntil > Date.now() ? ' · 2x active' : ''}</span></div>
-        <p className="muted small">Earn: plan task +10 · note read +5 · test +10 and +2 per correct · weekly challenge up to +375.</p>
-        <h4 style={{margin:'14px 0 8px'}}>Spend points</h4>
+      {dlg === 'points' && <Modal title="Points" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+        <div className="points-hero"><b>{pts.balance}</b><span>Points{pts.owned.freezes ? ' · ' + pts.owned.freezes + ' streak freeze' + (pts.owned.freezes > 1 ? 's' : '') : ''}{pts.owned.doubleUntil > Date.now() ? ' · 2x active' : ''}</span></div>
+        <p className="muted small">Plan +10 · Note +5 · Test +10, +2/correct · Weekly up to +375.</p>
+        <h4 style={{margin:'14px 0 8px'}}>Spend</h4>
         <div className="menu">{SHOP.map(item => { const ownedOnce = item.once && pts.owned[item.id === 'notes' ? 'notePack' : 'gold'];
           return <button key={item.id} className="menu-item" disabled={ownedOnce || pts.balance < item.cost} style={{opacity: ownedOnce || pts.balance < item.cost ? .45 : 1}}
             onClick={() => { if (spend(user.id, item.cost, 'Bought ' + item.name, item.apply)) ui.toast(item.name + ' unlocked'); }}>
             <span className="menu-body"><h4>{item.name}</h4><p>{item.desc}</p></span><span className="tag">{ownedOnce ? 'Owned' : item.cost + ' pts'}</span></button>; })}</div>
         <h4 style={{margin:'14px 0 8px'}}>History</h4>
-        {pts.history.length ? pts.history.slice(0, 15).map((h, i) => <div className="line" key={i} style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}><span>{h.reason}</span><b style={{color: h.amt > 0 ? 'var(--green,#4caf50)' : 'inherit'}}>{h.amt > 0 ? '+' : ''}{h.amt}</b></div>) : <p className="muted">No points yet. Finish a plan task today.</p>}
+        {pts.history.length ? pts.history.slice(0, 15).map((h, i) => <div className="line" key={i} style={{display:'flex',justifyContent:'space-between',padding:'7px 0'}}><span>{h.reason}</span><b style={{color: h.amt > 0 ? 'var(--green,#4caf50)' : 'inherit'}}>{h.amt > 0 ? '+' : ''}{h.amt}</b></div>) : <p className="muted">No points yet.</p>}
       </Modal>}
-      {dlg === 'buddy' && <Modal title="Buddy Customisations" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
+      {dlg === 'buddy' && <Modal title="Buddy" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <div className="buddy-stage"><Mascot colour={buddy.colour} size={148} mood={buddyState.mood} follow interactive enter api={stage} /></div>
         <p className="buddy-line">{buddyState.line}</p>
         <h4 className="buddy-sec">Colour</h4>
@@ -152,22 +149,21 @@ export default function Profile({ user, profile, tests, subjects, access, channe
           <button key={sk.id} type="button" className={'buddy-swatch' + (buddy.colour === sk.id ? ' on' : '')} onClick={() => { pickBuddy(sk.id); stage.current && stage.current.play('flip'); }} aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
             <span style={{ background: 'radial-gradient(circle at 32% 82%, ' + COLOURS[sk.id][0] + ', ' + COLOURS[sk.id][1] + ' 45%, ' + COLOURS[sk.id][2] + ')' }} />
             <small>{sk.name}</small></button>))}</div>
-        <p className="buddy-hint">Tap, double tap, hold, rub or flick him.</p>
+        <p className="buddy-hint">Tap or hold him.</p>
       </Modal>}
       {dlg === 'appearance' && <Modal title="Appearance" onClose={() => setDlg(null)} actions={[{ label: 'Done', style: 'primary' }]}>
         <div className="menu">
         <Item I={ThemeIcon} h="Theme" p={LABEL[mode]} tag="Change" onClick={nextMode} />
-        <Item I={Sparkles} h="Interface style" p={prefs.ui === 'glass' ? 'Liquid glass' : 'Flat'} tag={prefs.ui === 'glass' ? 'Glass' : 'Flat'} onClick={() => setPref('ui', prefs.ui === 'glass' ? 'flat' : 'glass')} />
-        <Item I={Image} h="Background" p="Colour glow behind screens" tag={prefs.bg ? 'On' : 'Off'} onClick={() => setPref('bg', !prefs.bg)} />
-        <Item I={LayoutGrid} h="Dot grid" p="Black dots over background" tag={prefs.dots ? 'On' : 'Off'} onClick={() => setPref('dots', !prefs.dots)} />
+        <Item I={Sparkles} h="Interface" p={prefs.ui === 'glass' ? 'Liquid glass' : 'Flat'} tag={prefs.ui === 'glass' ? 'Glass' : 'Flat'} onClick={() => setPref('ui', prefs.ui === 'glass' ? 'flat' : 'glass')} />
+        <Item I={Image} h="Background" p="" tag={prefs.bg ? 'On' : 'Off'} onClick={() => setPref('bg', !prefs.bg)} />
+        <Item I={LayoutGrid} h="Dot grid" p="" tag={prefs.dots ? 'On' : 'Off'} onClick={() => setPref('dots', !prefs.dots)} />
         </div></Modal>}
-      {dlg === 'help' && <Modal title="Help & support" onClose={() => setDlg(null)} actions={[{ label: 'Message Admin', style: 'primary', onClick: () => { location.href = 'https://wa.me/2348129341178'; } }]}><p>Reach an admin for account issues.</p><p><strong>Admin Contact:</strong> 08129341178</p></Modal>}
+      {dlg === 'help' && <Modal title="Help" onClose={() => setDlg(null)} actions={[{ label: 'Message Admin', style: 'primary', onClick: () => { location.href = 'https://wa.me/2348129341178'; } }]}><p><strong>Admin:</strong> 08129341178</p></Modal>}
       {dlg === 'ios' && <Modal title="Install on iPhone/iPad" onClose={() => setDlg(null)} actions={[{ label: 'Got it', style: 'primary' }]}><p>Apple requires you to add the app to your Home Screen manually:</p><ol className="steps-plain"><li>Tap the <b>Share</b> button in Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b> in the top right corner.</li></ol></Modal>}
-      {dlg === 'del' && <Modal title="Delete account?" onClose={() => setDlg(null)} actions={[{ label: 'Yes, delete', style: 'danger', onClick: del }]}><p>This permanently erases your profile and tests.</p></Modal>}
+      {dlg === 'del' && <Modal title="Delete account?" onClose={() => setDlg(null)} actions={[{ label: 'Yes, delete', style: 'danger', onClick: del }]}><p>Erase profile and tests?</p></Modal>}
       {dlg === 'pw' && <Modal title="Change password" onClose={() => setDlg(null)} actions={[{ label: busy ? 'Updating…' : 'Update password', style: 'primary', close: false, onClick: changePw }, { label: 'Cancel', style: 'ghost' }]}>
-        <p>Enter your current password, then choose a new one.</p>
         <input className="field" type="password" placeholder="Current password" autoComplete="current-password" value={pw.cur} onChange={e => setPw({ ...pw, cur: e.target.value })} />
-        <input className="field" type="password" placeholder="New password (at least 6 characters)" autoComplete="new-password" value={pw.nw} onChange={e => setPw({ ...pw, nw: e.target.value })} />
+        <input className="field" type="password" placeholder="New password (6+ characters)" autoComplete="new-password" value={pw.nw} onChange={e => setPw({ ...pw, nw: e.target.value })} />
         <input className="field" type="password" placeholder="Confirm new password" autoComplete="new-password" value={pw.cf} onChange={e => setPw({ ...pw, cf: e.target.value })} /></Modal>}
     </>
   );

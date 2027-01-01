@@ -275,8 +275,8 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
       </header>
 
       <main className="test-main">
-        {phase === 'loading' && <div className="empty-state"><div className="em-ic spin"><Loader size={34} /></div><h2>Loading questions…</h2><p>Hang on a second.</p></div>}
-        {phase === 'empty' && <div className="empty-state"><div className="em-ic"><BookX size={34} /></div><h2>{empty.title}</h2><p>{empty.msg}</p><button className="start-btn" onClick={() => { setPhase('loading'); setAttempt(a => a + 1); }}><RotateCcw size={18} /> Try again</button><button className="start-btn ghost-btn" onClick={() => onExit(false)}><ArrowLeft size={18} /> Back to practice</button></div>}
+        {phase === 'loading' && <div className="empty-state"><div className="em-ic spin"><Loader size={34} /></div><h2>Loading…</h2><p></p></div>}
+        {phase === 'empty' && <div className="empty-state"><div className="em-ic"><BookX size={34} /></div><h2>{empty.title}</h2><p>{empty.msg}</p><button className="start-btn" onClick={() => { setPhase('loading'); setAttempt(a => a + 1); }}><RotateCcw size={18} /> Try again</button><button className="start-btn ghost-btn" onClick={() => onExit(false)}><ArrowLeft size={18} /> Back</button></div>}
 
         {phase === 'quiz' && q && <>
           <div className="q-card" onClick={tapQuestion}>
@@ -311,8 +311,8 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
 
         {phase === 'review' && res && <>
           <header className="rv-head"><h1>Review</h1><button className="round-btn sm" onClick={() => setPhase('result')} aria-label="Back to result"><ArrowLeft size={18} /></button></header>
-          {(() => { const ts = res.review.map(r => r.t).filter(t => t != null); return ts.length ? <p className="muted">Avg time per question: {(ts.reduce((a, b) => a + b, 0) / ts.length).toFixed(1)}s</p> : null; })()}
-          <div className="rv-tabs"><button className={rvOnly ? '' : 'on'} onClick={() => setRvOnly(false)}>All</button><button className={rvOnly ? 'on' : ''} onClick={() => setRvOnly(true)}>Wrong only</button></div>
+          {(() => { const ts = res.review.map(r => r.t).filter(t => t != null); return ts.length ? <p className="muted">Avg: {(ts.reduce((a, b) => a + b, 0) / ts.length).toFixed(1)}s</p> : null; })()}
+          <div className="rv-tabs"><button className={rvOnly ? '' : 'on'} onClick={() => setRvOnly(false)}>All</button><button className={rvOnly ? 'on' : ''} onClick={() => setRvOnly(true)}>Wrong</button></div>
           <div className="review-list">
             {res.review.map((r, i) => ({ r, i })).filter(x => !rvOnly || !x.r.isCorrect).map(({ r, i }, n) => (
               <div key={i} className={'review-item ' + (r.isCorrect ? 'correct' : 'wrong')} style={{ animationDelay: Math.min(n, 12) * 40 + 'ms' }}>
@@ -355,13 +355,13 @@ export default function Test({ cfg: c0, user, profile, subjects, target, onExit,
             <div className="help-buddy"><Mascot colour={buddy.colour} size={92} mood={help.stage === 'revealed' ? 'proud' : 'surprised'} follow interactive enter /></div>
             {help.stage === 'ask' ? <>
               <h3 className="help-title">Need help?</h3>
-              <p className="muted center">Your Buddy can reveal the answer and explanation for this question.</p>
+              <p className="muted center">Buddy reveals the answer.</p>
               <p className="help-cost">500 Stride Points · you have {loadPoints(user.id).balance}</p>
               <button className="start-btn help-pay" onClick={payHelp}>Pay 500 points</button>
               <button className="start-btn ghost-btn" onClick={() => setHelp(null)}>No thanks</button>
             </> : <>
               <h3 className="help-title">Answer: {String(help.answer).toUpperCase()} — <Md inline text={q['option_' + help.answer] || ''} /></h3>
-              {help.explanation ? <div className="muted help-exp" style={{lineHeight:1.55}}><Md text={help.explanation} /></div> : <p className="muted center">That option is now selected for you.</p>}
+              {help.explanation ? <div className="muted help-exp" style={{lineHeight:1.55}}><Md text={help.explanation} /></div> : <p className="muted center">Answer selected.</p>}
               <button className="start-btn help-pay" onClick={() => setHelp(null)}>Got it</button>
             </>}
           </div>
@@ -412,10 +412,10 @@ function Result({ res, cfg, target, user, onReview, onHome, onRetry, mistakes, t
           const wrong = res.review.filter(r => !r.isCorrect).slice(0, 8);
           askAI('Correct my wrong answers very simply, one by one. For each: why my answer is wrong, why the correct one is right, and a memory trick.\n\n' + wrong.map((r, i) => (i + 1) + '. ' + r.q.question + '\nMy answer: ' + (r.chosen ? r.chosen.toUpperCase() + ' — ' + (r.q['option_' + r.chosen] || '') : 'Not answered') + '\nCorrect: ' + (r.correct ? r.correct.toUpperCase() + ' — ' + (r.q['option_' + r.correct] || '') : '?')).join('\n\n'));
           onHome();
-        }}>Correct my wrongs with AI</button>}
+        }}>Fix wrongs with AI</button>}
         <button className="nav-btn next" onClick={share}>Share <Share2 size={18} /></button>
         {mistakes > 0 && !cfg.retry && <button className="nav-btn prev" onClick={onRetry}><RotateCcw size={18} /> Retry missed ({mistakes})</button>}
-        <button className="nav-btn prev" onClick={onHome}><Home size={18} /> Back to app</button>
+        <button className="nav-btn prev" onClick={onHome}><Home size={18} /> Done</button>
       </div>
     </div>
   );

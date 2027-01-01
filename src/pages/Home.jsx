@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Sparkles, Trophy, Atom, Target, User, AlarmClock, BookOpen, Check, Lock, ChevronRight, X } from '../icons';
+import { Search, Trophy, Atom, Target, User, AlarmClock, BookOpen, Check, Lock, ChevronRight, X } from '../icons';
+import AiMark from '../components/AiMark';
 import StreakCard from '../components/StreakCard';
 import PlanCard from '../components/PlanCard';
 import Mascot, { COLOURS } from '../components/Mascot';
@@ -45,7 +46,7 @@ function Leaderboard({ uid, profile, cfg }) {
   const label = (period === 'month' ? '30 days' : period === 'all' ? 'All time' : '7 days') + (subj !== 'all' ? ' · ' + subj : '') + (grp === 'course' ? ' · My course' : '');
   const nm = r => r.id === uid ? 'You' : (r.name || r.display_name || 'Student');
   return (
-    <section className="lb"><div className="lb-head"><h3>Top students</h3><small>{label}</small></div>
+    <section className="lb"><div className="lb-head"><h3>Leaderboard</h3><small>{label}</small></div>
       {scored.length ? <>
         <ol className="podium">{scored.map((r, i) => (
           <li key={r.id || i} className={'p' + (i + 1) + (r.id === uid ? ' me' : '')}>
@@ -53,18 +54,10 @@ function Leaderboard({ uid, profile, cfg }) {
             <b>{nm(r)}</b><small>{scoreOf(r)}</small><span className="pd-step">{i + 1}</span>
           </li>))}</ol>
         {mine > 2 && <div className="pd-you"><span>{mine + 1}</span><b>You</b><small>{scoreOf(all[mine])}</small></div>}
-      </> : <p className="lb-none">Finish a test to join.</p>}
+      </> : <p className="lb-none">No scores yet.</p>}
     </section>
   );
 }
-
-const AiMark = () => (
-  <svg className="hm-ai" viewBox="0 0 24 24" aria-hidden="true">
-    <defs><linearGradient id="aiG" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stopColor="#ffc56b" /><stop offset=".48" stopColor="#ff6a3d" /><stop offset="1" stopColor="#a86bff" /></linearGradient></defs>
-    <path className="a" fill="url(#aiG)" d="M10.5 3c.9 5.4 3.6 8.1 9 9-5.4.9-8.1 3.6-9 9-.9-5.4-3.6-8.1-9-9 5.4-.9 8.1-3.6 9-9z" />
-    <path className="b" fill="url(#aiG)" d="M19 1.5c.35 2.1 1.4 3.15 3.5 3.5-2.1.35-3.15 1.4-3.5 3.5-.35-2.1-1.4-3.15-3.5-3.5 2.1-.35 3.15-1.4 3.5-3.5z" />
-  </svg>
-);
 
 export default function Home({ user, profile, tests, dyn, cfg, access, available, subjects, go, toast, vignette, readTick, buddyState }) {
   const ui = useUI(), uid = user.id;
@@ -149,18 +142,18 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
         <button className="round-btn hm-profile" onClick={() => go('profile')} aria-label="Profile" title="Profile"><User size={26} strokeWidth={1.9} /></button>
       </header>
 
-      {ai.show && !trial && <button className={'trial-banner ' + ai.cls} onClick={() => ui.openUpgrade()}><span className="tb-ic"><Sparkles size={18} /></span><span className="tb-text">{ai.text}</span><span className="tb-cta">{ai.cta}</span></button>}
+      {ai.show && !trial && <button className={'trial-banner ' + ai.cls} onClick={() => ui.openUpgrade()}><span className="tb-ic"><Search size={18} /></span><span className="tb-text">{ai.text}</span><span className="tb-cta">{ai.cta}</span></button>}
 
       {rOk && (() => {
         const total = resume.questions.length, n = Object.keys(resume.answers || {}).length, p = total ? Math.round(n / total * 100) : 0, r = resume.cfg;
         const label = r.retry ? 'Retry' : ({ mock: 'Mock test', timed: 'Timed test' }[r.mode] || 'Practice');
         let lf = ''; if (resume.endsAt && resume.endsAt > 1e12) { const m = Math.round((resume.endsAt - Date.now()) / 60000); lf = m > 0 ? ' · ' + m + ' min left' : ' · time is up'; }
-        return <div className="resume-card"><div className="rc-ring" style={{ '--p': p }}><span>{p}%</span></div><div className="rc-body"><b>{label} in progress</b><small>{n} of {total} answered{lf}</small></div>
+        return <div className="resume-card"><div className="rc-ring" style={{ '--p': p }}><span>{p}%</span></div><div className="rc-body"><b>{label}</b><small>{n}/{total} answered{lf}</small></div>
           <button className="rc-go" onClick={() => { lsSet('stride_test_config', JSON.stringify(r)); window.dispatchEvent(new CustomEvent('stride-start-test', { detail: r })); }}>Resume</button>
           <button className="rc-x" aria-label="Discard" onClick={() => { if (!armed) { setArmed(true); toast('Tap again to discard this test.'); setTimeout(() => setArmed(false), 3000); return; } try { localStorage.removeItem('stride_test_resume'); } catch {} setResume(null); }}>✕</button></div>;
       })()}
 
-      {due > 0 && <button className="trial-banner due" onClick={() => { if (!ui.requireAccess()) return; startTest({ retry: true, dueOnly: true, mode: 'practice', subjects: ['Mistakes'], year: 'all', count: 20 }); }}><span className="tb-ic"><AlarmClock size={18} /></span><span className="tb-text">{due} question{due === 1 ? '' : 's'} due for review</span><span className="tb-cta">Review</span></button>}
+      {due > 0 && <button className="trial-banner due" onClick={() => { if (!ui.requireAccess()) return; startTest({ retry: true, dueOnly: true, mode: 'practice', subjects: ['Mistakes'], year: 'all', count: 20 }); }}><span className="tb-ic"><AlarmClock size={18} /></span><span className="tb-text">{due} to review</span><span className="tb-cta">Review</span></button>}
 
       {floats.map(f => <span key={f.id} className="pts-float">+{f.n}</span>)}
       {dev && <div className="dev-bar"><b>Dev mode</b>
@@ -174,7 +167,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
           <PlanCard total={tasks.length} doneCount={tasks.length - left} onOpen={() => setPlanOpen(true)} />
           <nav className="hm-tiles" aria-label="Practice">
             <button className="tile t-study" onClick={study} {...lpStudy}><span className="tile-ic"><Atom size={22} /></span><b>Study</b><small>{recSub || 'No subject'}</small></button>
-            <button className="tile t-mock" onClick={mock} {...lpMock}><span className="tile-ic"><Target size={22} /></span><b>Full mock</b><small>120 Qs</small></button>
+            <button className="tile t-mock" onClick={mock} {...lpMock}><span className="tile-ic"><Target size={22} /></span><b>Mock</b><small>120 Qs</small></button>
             <button className="tile t-sim" onClick={() => ui.openSimulator()} {...lpSim}><span className="tile-ic"><AlarmClock size={22} /></span><b>Simulator</b><small>{access.premium ? '/400' : <><Lock size={11} /> Premium</>}</small></button>
             <button className="tile t-notes" onClick={() => go('notes')} {...lpNotes}><span className="tile-ic"><BookOpen size={22} /></span><b>Notes</b><small>{autoNotes.length + notes.length} today</small></button>
           </nav>
@@ -192,7 +185,7 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
           <section className={'wk' + (chDone ? ' full' : '')} {...lpCh}>
             <button className="wk-hit" onClick={() => go('stats')} aria-label={`Weekly challenge, ${prog} of ${weekly.target}`} />
             <span className="wk-ic" aria-hidden="true"><Trophy size={20} /></span>
-            <span className="wk-body"><b>Weekly challenge</b><span className="wk-bar"><i style={{ transform: `scaleX(${Math.min(1, weekly.target ? prog / weekly.target : 0)})` }} /></span></span>
+            <span className="wk-body"><b>Weekly</b><span className="wk-bar"><i style={{ transform: `scaleX(${Math.min(1, weekly.target ? prog / weekly.target : 0)})` }} /></span></span>
             {chDone && !chClaimed ? <button className="wk-claim" onClick={claimCh}>Claim {weekly.points || 100}</button>
               : <span className="wk-n">{chClaimed ? <Check size={18} strokeWidth={3} /> : <>{prog}<small>/{weekly.target}</small></>}</span>}
           </section>
@@ -213,8 +206,8 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
           <p className="buddy-sheet-line">{buddyState.line}</p>
           <div className="buddy-sheet-why">
             <div><span>Streak</span><b>{streak} {streak === 1 ? 'day' : 'days'}{today ? ' · done today ✓' : ' · not yet today'}</b></div>
-            <div><span>Average score</span><b>{buddyState.overall == null ? 'No tests yet' : buddyState.overall + '% over ' + buddyState.count + ' tests'}</b></div>
-            <div><span>Weekly challenge</span><b>{prog} of {weekly.target}{chClaimed ? ' · claimed ✓' : chDone ? ' · complete — claim it' : ''}</b></div>
+            <div><span>Average</span><b>{buddyState.overall == null ? 'No tests yet' : buddyState.overall + '% over ' + buddyState.count + ' tests'}</b></div>
+            <div><span>Weekly</span><b>{prog} of {weekly.target}{chClaimed ? ' · claimed ✓' : chDone ? ' · complete — claim it' : ''}</b></div>
           </div>
           <div className="buddy-sheet-play">
             {[['hop', 'Hop'], ['yay', 'Yay'], ['flip', 'Flip'], ['love', 'Love'], ['laugh', 'Laugh']].map(([act, label]) => (
@@ -227,11 +220,11 @@ export default function Home({ user, profile, tests, dyn, cfg, access, available
               aria-label={sk.name} aria-pressed={buddy.colour === sk.id}>
               <span style={{ background: COLOURS[sk.id][1] }} /><small>{sk.name}</small></button>))}
           </div>
-          <p className="buddy-hint">Tap, double tap, hold, rub or flick him. Colour only — no items.</p>
+          <p className="buddy-hint">Tap or hold him.</p>
         </div>
       </Portal>}
       {planOpen && <Modal title="Today's plan" onClose={() => setPlanOpen(false)} actions={[{ label: 'Close', style: 'primary' }]}>
-        {!tasks.length && <p className="muted">No plan set for today.</p>}
+        {!tasks.length && <p className="muted">No plan today.</p>}
         <ul className="ps-list">{tasks.map((t, i) => <li key={i} style={{ animationDelay: 60 + i * 60 + 'ms' }}>
           <button type="button" role="checkbox" aria-checked={t.done} className={'ps-row' + (t.done ? ' done' : '')} onClick={() => toggle(i)}>
             <span className="ps-chk" aria-hidden="true">{t.done && <Check size={15} strokeWidth={3.5} />}</span>

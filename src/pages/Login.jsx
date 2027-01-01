@@ -107,8 +107,8 @@ export default function Login({ recoveryMode = false, onRecoveryDone } = {}) {
         <button type="button" className="login-shot-btn" onClick={() => { setView('email'); setTab('signin'); setMsg(null); }}>Continue with email</button>
         <p className="login-shot-switch">New here? <button type="button" onClick={() => { setView('email'); setTab('signup'); setStep(1); setMsg(null); }}>Create account</button></p>
       </section>
-      {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">Each student gets one device. Ask an admin, or switch accounts to clear the lock.</p>
-        <div className="modal-actions"><button className="m-btn primary" onClick={() => { clearBinding(); setLock(false); }}>Switch account (clear binding)</button></div></div></div>}
+      {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">One device per student.</p>
+        <div className="modal-actions"><button className="m-btn primary" onClick={() => { clearBinding(); setLock(false); }}>Switch account</button></div></div></div>}
     </main>
   );
   return (
@@ -124,7 +124,7 @@ export default function Login({ recoveryMode = false, onRecoveryDone } = {}) {
         <section className="login3-panel login-email-panel">
         <p className="login3-formhead">{head}</p>
       {recovery && !saved && <form onSubmit={saveNewPass} className="login2-form">
-        <p className="login2-help">Choose a new password for your account. At least 6 characters.</p>
+        <p className="login2-help">6+ characters.</p>
         {passField(newPass, e => setNewPass(e.target.value), 'new-password', 'New password')}
         {passField(newPass2, e => setNewPass2(e.target.value), 'new-password', 'Repeat new password')}
         {msg && <p className={'status '+msg.k} role="alert">{msg.t}</p>}
@@ -155,7 +155,7 @@ export default function Login({ recoveryMode = false, onRecoveryDone } = {}) {
         <div className="two"><label>Age<input className="field" type="number" min="10" max="60" value={f.age} onChange={e => set('age', e.target.value)} /></label>
           <label>Course<CSelect search="Search courses…" value={f.course} onChange={v => set('course', v)} placeholder="Course" options={['Sciences','Arts','Commerce'].map(x=>[x,x])} /></label></div>
         <label>Phone<input className="field" type="tel" autoComplete="tel" value={f.phone} onChange={e => set('phone', e.target.value)} /></label>
-        <label>School of choice<CSelect search="Search schools…" value={f.school} onChange={v => set('school', v)} placeholder="Select your school" options={SCHOOLS.map(s=>[s,s])} /></label>
+        <label>School<CSelect search="Search schools…" value={f.school} onChange={v => set('school', v)} placeholder="Pick school" options={SCHOOLS.map(s=>[s,s])} /></label>
         <div className="two"><label>Target score<CSelect value={f.target} onChange={v => set('target', v)} placeholder="Target score" options={['200','250','300','350'].map(v=>[v,v+'+'])} /></label>
           <label>Daily study<CSelect value={f.hours} onChange={v => set('hours', v)} placeholder="Daily study" options={[['<1','Less than 1 hr'],['1-2','1 - 2 hrs'],['3-5','3 - 5 hrs'],['5+','5+ hrs']]} /></label></div>
         <div className="subj-head"><span>{locked.join(' and ')} {locked.length > 1 ? 'are' : 'is'} compulsory</span><small>{picked.size}/4</small></div>
@@ -164,8 +164,8 @@ export default function Login({ recoveryMode = false, onRecoveryDone } = {}) {
         <button className="login2-btn" disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Complete Setup'}</button></div>}
         </section>
       </div>
-      {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">Each student gets one device. Ask an admin, or switch accounts to clear the lock.</p>
-        <div className="modal-actions"><button className="m-btn primary" onClick={() => { clearBinding(); setLock(false); }}>Switch account (clear binding)</button></div></div></div>}
+      {lock && <div className="modal"><div className="modal-back" /><div className="modal-card"><h3>This device belongs to another account</h3><p className="muted">One device per student.</p>
+        <div className="modal-actions"><button className="m-btn primary" onClick={() => { clearBinding(); setLock(false); }}>Switch account</button></div></div></div>}
     </main>
   );
 }

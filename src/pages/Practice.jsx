@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { lsGet } from '../lib/swr';
-import { Target, AlarmClock, RotateCcw, Play, Lock, Minus, Plus, ArrowRight, GraduationCap, Check } from '../icons';
+import { Target, AlarmClock, RotateCcw, Play, Lock, ChevronRight, Check } from '../icons';
 import { Modal } from '../ui';
 import { useUI } from '../ui';
 import { startTest, pct, ownMistakes, dueMistakes } from '../lib/data';
-import { courseInfo, hasCombo, resolveSubject } from '../lib/subjects';
+import { courseInfo, resolveSubject } from '../lib/subjects';
 
-const Q_STEPS = [5, 10, 15, 20, 30, 40, 50], TIMES = [5, 10, 15, 30, 45, 60, 90];
+/* v17.48 — Practice, simple: tap chips to choose, segmented setup, start.
+   No hero, no stat cards, no colour-block drills. */
+const Q_STEPS = [10, 20, 30, 40], TIMES = [5, 10, 15, 30, 60];
 
 export function weakSubjects(tests, subjects) {
   const map = {};
@@ -17,7 +19,6 @@ export function weakSubjects(tests, subjects) {
 export default function Practice({ user, profile, tests, meta, available, subjects, access }) {
   const ui = useUI();
   const info = courseInfo(profile, user);
-  /* v17.28: Home search can land here with a subject already picked */
   const [sel, setSel] = useState(() => { const s = lsGet('stride_practice_subject'); return s ? [s] : []; }), [count, setCount] = useState(20), [diff, setDiff] = useState('medium');
   useEffect(() => { try { localStorage.removeItem('stride_practice_subject'); } catch {} }, []);
   const [mode, setMode] = useState('practice'), [time, setTime] = useState(15), [year, setYear] = useState('all');
@@ -30,7 +31,6 @@ export default function Practice({ user, profile, tests, meta, available, subjec
   const mine = new Set(subjects);
   const rest = [...new Set(info.list.map(s => resolveSubject(s, available)))].filter(x => !mine.has(x));
   const list = showAll ? [...subjects, ...rest] : subjects;
-  const missing = subjects.filter(s => !usable(s));
   const years = useMemo(() => {
     const rows = meta.filter(r => r.year != null && (chosen.length === 0 || chosen.includes(r.subject)));
     return [...new Set(rows.map(d => d.year))].sort((a, b) => b - a);
@@ -44,22 +44,22 @@ export default function Practice({ user, profile, tests, meta, available, subjec
   function pick(s) {
     if (mock || !usable(s)) return;
     if (sel.includes(s)) return setSel(sel.filter(x => x !== s));
-    if (mode === 'timed' && sel.length >= 4) return ui.toast('You can only select up to 4 subjects in Timed mode.');
+    if (mode === 'timed' && sel.length >= 4) return ui.toast('Timed mode: up to 4 subjects.');
     setSel([...sel, s]);
   }
   function changeMode(m) {
     setMode(m);
-    if (m === 'practice') { setTime(0); if (count === 120) setCount(20); }
-    else if (m === 'timed') { if (time === 0) setTime(15); if (sel.length > 4) { setSel(sel.slice(0, 4)); ui.toast('Max 4 subjects in Timed mode'); } if (count === 120) setCount(20); }
+    if (m === 'practice') setTime(0);
+    else if (m === 'timed') { if (time === 0) setTime(15); if (sel.length > 4) { setSel(sel.slice(0, 4)); ui.toast('Max 4 subjects in Timed mode'); } }
   }
   function begin() {
     if (!need()) return;
-    let subjs = chosen, y = yr, c = count, t = time;
-    if (mock) { if (!ready || subjects.some(s => !usable(s))) return ui.toast('Some of your subjects have no questions yet. Change them in Profile.'); y = yr; c = 120; t = 60; }
+    let subjs = chosen, c = count, t = time;
+    if (mock) { if (!ready || subjects.some(s => !usable(s))) return ui.toast('Some of your subjects have no questions yet. Change them in Profile.'); c = 120; t = 60; }
     else if (!ready) return ui.toast('Questions are still loading. Try again in a moment.');
-    else if (!subjs.length) return ui.toast('Pick at least one subject with questions first.');
+    else if (!subjs.length) return ui.toast('Pick at least one subject first.');
     else if (mode === 'timed' && subjs.length > 4) subjs = subjs.slice(0, 4);
-    setReview({ subjs, y, c, t: mode === 'practice' ? 0 : t });
+    setReview({ subjs, y: yr, c, t: mode === 'practice' ? 0 : t });
   }
   const drillWeak = () => { if (!need()) return; if (!w.length) return ui.toast('Take a few tests first so we can find your weak areas.'); startTest({ subjects: w, year: 'all', count: 20, difficulty: diff, mode: 'practice', time: 0 }); };
   const drillDue = () => { if (!need()) return; if (!due.length) return ui.toast('Nothing due for review right now.'); startTest({ retry: true, dueOnly: true, mode: 'practice', subjects: ['Mistakes'], year: 'all', count: 20 }); };
@@ -67,94 +67,82 @@ export default function Practice({ user, profile, tests, meta, available, subjec
 
   const map = {}; tests.forEach(t => { map[t.subject] = map[t.subject] || { s: 0, t: 0 }; map[t.subject].s += t.score; map[t.subject].t += t.total; });
   const keys = Object.keys(map).sort((a, b) => pct(map[b].s, map[b].t) - pct(map[a].s, map[a].t));
+  const seg = (opts, val, set, fmt = x => x) => (
+    <div className="seg ez-seg">{opts.map(o => <button key={o} type="button" aria-pressed={val === o} className={val === o ? 'on' : ''} onClick={() => set(o)}>{fmt(o)}</button>)}</div>
+  );
 
   return (
-    <>
-      <section className="pr-head" aria-label="My subjects">
-        <div className="pr-head-top">
-          <div><h1>My subjects</h1><p>{chosen.length ? chosen.length + ' selected — tap to change' : 'Tap subjects to select them'}</p></div>
-          <span className="pr-count">{subjects.length} subjects</span>
+    <div className="ez">
+      <header className="ez-head">
+        <h1>Practice</h1>
+      </header>
+
+      <section className="ez-sec" aria-label="Choose subjects">
+        <div className="ez-label"><span>Subjects</span>
+          <span className="ez-count">{mock ? 'Mock: your 4' : chosen.length + ' selected'}</span>
+          {rest.length > 0 && <button type="button" className="link-btn" onClick={() => setShowAll(v => !v)}>{showAll ? 'Hide' : 'More'}</button>}
         </div>
-        <div className="pr-chips">{subjects.map(sub => (
-          <button key={sub} type="button" aria-pressed={chosen.includes(sub)} className={'pr-chip' + (chosen.includes(sub) ? ' on' : '') + (!usable(sub) ? ' off' : '')} onClick={() => pick(sub)}>
-            {chosen.includes(sub) && <Check size={14} strokeWidth={3} />}{sub}</button>))}
+        <div className="ez-chips">
+          {list.map(sub => { const m = map[sub], p = m ? pct(m.s, m.t) : null, on = chosen.includes(sub), off = !usable(sub); return (
+            <button key={sub} type="button" aria-pressed={on} disabled={off || mock}
+              className={'ez-chip' + (on ? ' on' : '') + (off ? ' off' : '')} onClick={() => pick(sub)}>
+              <span className="ez-tick" aria-hidden="true">{on && <Check size={14} strokeWidth={3.4} />}</span>
+              <span className="ez-chip-main"><b>{sub}</b><small>{off ? 'No questions' : p === null ? 'New' : p + '%'}</small></span>
+            </button>); })}
+        </div>
+        {mock && <p className="ez-note">Your 4 subjects · 120 Qs · 1 hour</p>}
+      </section>
+
+      <section className="ez-sec" aria-label="Session setup">
+        <div className="ez-label"><span>Session</span></div>
+        <div className="ez-field"><span>Mode</span>{seg(['practice', 'timed', 'mock'], mode, changeMode, m => m[0].toUpperCase() + m.slice(1))}</div>
+        {!mock && <div className="ez-field"><span>Questions</span>{seg(Q_STEPS, count, setCount)}</div>}
+        {mode === 'practice' && <div className="ez-field"><span>Difficulty</span>{seg(['easy', 'medium', 'hard'], diff, setDiff, d => d[0].toUpperCase() + d.slice(1))}</div>}
+        {mode === 'timed' && <div className="ez-field"><span>Time</span>{seg(TIMES, time, setTime, t => t + 'm')}</div>}
+        <div className="ez-field"><span>Year</span>
+          <button type="button" className="ez-year" onClick={() => setYearOpen(true)}>{yr === 'all' ? 'All years' : yr}<ChevronRight size={16} /></button></div>
+      </section>
+
+      <button type="button" className="start-btn ez-start" disabled={!locked && !mock && chosen.length === 0} onClick={begin}>
+        {locked ? <><Lock size={18} /> Unlock to start</> : !mock && chosen.length === 0 ? 'Pick a subject' : <><Play size={18} /> Start {mode === 'practice' ? 'practice' : mode}</>}
+      </button>
+
+      <section className="ez-sec" aria-label="Quick drills">
+        <div className="ez-label"><span>Drills</span></div>
+        <div className="ez-rows">
+          <button type="button" className="ez-row" onClick={drillWeak}><Target size={19} /><span><b>Weak areas</b><small>{w.length ? w.join(' + ') + ' · 20 Qs' : 'Take a test first'}</small></span><ChevronRight size={17} /></button>
+          <button type="button" className="ez-row" onClick={drillDue}><AlarmClock size={19} /><span><b>Review</b><small>{due.length ? due.length + ' due' : 'Nothing due'}</small></span><ChevronRight size={17} /></button>
+          <button type="button" className="ez-row" onClick={drillMiss}><RotateCcw size={19} /><span><b>Missed</b><small>{miss.length ? miss.length + ' saved' : 'None yet'}</small></span><ChevronRight size={17} /></button>
+          <button type="button" className="ez-row" onClick={() => ui.openSimulator()}>{access.premium ? <Play size={19} /> : <Lock size={19} />}<span><b>JAMB Simulator</b><small>English + 3 · 180 Qs · 2h{access.premium ? '' : ' · Premium'}</small></span><ChevronRight size={17} /></button>
         </div>
       </section>
-      <div className="panel pr-subjects">
-        <div className="panel-head"><h3>Subjects</h3>
-          <span className="row-gap"><small>{info.raw + (hasCombo(profile) ? ' · my 4' : '') + (missing.length && available.length ? ' · ' + missing.length + ' without questions' : '')}</small>
-            <button type="button" className="link-btn" onClick={() => setShowAll(v => !v)}>{showAll ? 'Hide others' : 'Show others'}</button></span></div>
-        <div className="pr-list">
-          <div className="sub-label">{hasCombo(profile) ? 'Your 4 subjects' : 'Your ' + info.raw + ' subjects'}</div>
-          {list.map((sub, i) => { const m = map[sub], p = m ? pct(m.s, m.t) : null, on = chosen.includes(sub); return (
-            <span key={sub} style={{ display: 'contents' }}>
-              {showAll && i === subjects.length && rest.length > 0 && <div className="sub-label">Other subjects</div>}
-              <button type="button" className={'pr-row' + (on ? ' on' : '') + (!usable(sub) || mock ? ' disabled' : '')}
-                aria-pressed={on} onClick={() => pick(sub)}>
-                <span className="pr-check" aria-hidden="true">{on && <Check size={15} strokeWidth={3.2} />}</span>
-                <span className="pr-name">{sub}</span>
-                <span className="pr-meta">{!usable(sub) ? 'No questions yet' : p === null ? 'Not practised' : 'Mastery ' + p + '%'}</span>
-              </button>
-            </span>); })}
-        </div>
-        {mock && <p className="notice">Mock uses your 4 subjects automatically.</p>}
-      </div>
 
-      <div className="panel">
-        <div className="panel-head"><h3>Quick drills</h3><small>smart sessions</small></div>
-        <div className="drill-row">
-          <button className="drill-btn" onClick={drillWeak}><Target size={20} /><span><b>Weak-area drill</b><small>{w.length ? w.join(' + ') + ' · 20 Qs' : 'Take a test first'}</small></span></button>
-          <button className="drill-btn" onClick={drillDue}><AlarmClock size={20} /><span><b>Review due ({due.length})</b><small>spaced repetition</small></span></button>
-          <button className="drill-btn" onClick={drillMiss}><RotateCcw size={20} /><span><b>Missed questions</b><small>{miss.length ? miss.length + ' saved' + (due.length ? ' · ' + due.length + ' due' : '') : 'Nothing missed yet'}</small></span></button>
-        </div>
-      </div>
-
-      <div className="panel">
-        <div className="panel-head"><h3>JAMB Simulator</h3><small>{access.premium ? 'premium' : 'premium only'}</small></div>
-        <p className="muted small">The real UTME structure: 180 questions (60 Use of English + 40 x 3), one 2-hour timer, subject tabs, calculator, scored out of 400.</p>
-        <button className="start-btn" style={{ marginTop: 12 }} onClick={() => ui.openSimulator()}>{access.premium ? <><Play size={18} /> Open simulator</> : <><Lock size={18} /> Unlock simulator</>}</button>
-      </div>
-
-      <div className="panel">
-        <h3>Session setup</h3>
-        <div className="field-row"><div className="field-label">Year<small>optional</small></div>
-          <button type="button" className="field sel" style={{ textAlign: 'left', minHeight: 52 }} onClick={() => setYearOpen(true)}>{yr === 'all' ? 'All Years' : yr}</button></div>
-        {mode !== 'mock' && <div className="field-row"><div className="field-label">Questions<small>per session</small></div>
-          <div className="stepper"><button aria-label="Fewer questions" onClick={() => { const i = Q_STEPS.indexOf(count); if (i > 0) setCount(Q_STEPS[i - 1]); }}><Minus size={16} /></button><span className="val">{count}</span><button aria-label="More questions" onClick={() => { const i = Q_STEPS.indexOf(count); if (i < Q_STEPS.length - 1) setCount(Q_STEPS[i + 1]); }}><Plus size={16} /></button></div></div>}
-        {mode === 'practice' && <div className="field-col"><div className="field-label">Difficulty</div><div className="seg">{['easy', 'medium', 'hard'].map(d => <button key={d} className={diff === d ? 'on' : ''} onClick={() => setDiff(d)}>{d[0].toUpperCase() + d.slice(1)}</button>)}</div></div>}
-        <div className="field-col"><div className="field-label">Mode</div><div className="seg">{['practice', 'timed', 'mock'].map(m => <button key={m} className={mode === m ? 'on' : ''} onClick={() => changeMode(m)}>{m[0].toUpperCase() + m.slice(1)}</button>)}</div></div>
-        {mode === 'timed' && <div className="field-col"><div className="field-label">Time limit</div><div className="seg wrap">{TIMES.map(t => <button key={t} className={time === t ? 'on' : ''} onClick={() => setTime(t)}>{t}m</button>)}</div></div>}
-        {mock && <p className="notice">Mock is a standard JAMB exam: 120 questions across 4 core subjects, 1 hour. Only the year is configurable.</p>}
-      </div>
-
-      <button className="start-btn" onClick={begin}>{locked ? <><Lock size={18} /> Unlock to start</> : <><Play size={18} /> Review &amp; Start</>}</button>
-
-      <div className="panel" style={{ marginTop: 14 }}>
-        <div className="panel-head"><h3>Your mastery</h3><small>from recent tests</small></div>
-        {!keys.length ? <p className="muted">No tests yet — your mastery shows up here.</p> : keys.map(k => { const p = pct(map[k].s, map[k].t); return (
-          <div className="area" key={k}><div className="area-top"><span>{k}</span><span>{p}%</span></div><div className={'area-bar ' + (p >= 70 ? 'good' : 'weak')}><div style={{ width: p + '%' }} /></div></div>); })}
-      </div>
+      {!!keys.length && (
+        <section className="ez-sec" aria-label="Mastery">
+          <div className="ez-label"><span>Mastery</span></div>
+          {keys.map(k => { const p = pct(map[k].s, map[k].t); return (
+            <div className="area" key={k}><div className="area-top"><span>{k}</span><span>{p}%</span></div><div className={'area-bar ' + (p >= 70 ? 'good' : 'weak')}><div style={{ width: p + '%' }} /></div></div>); })}
+        </section>)}
 
       {yearOpen && (
-        <Modal title="Pick a year" onClose={() => setYearOpen(false)} actions={[{ label: 'Close', style: 'ghost' }]}>
+        <Modal title="Year" onClose={() => setYearOpen(false)} actions={[{ label: 'Close', style: 'ghost' }]}>
           <div className="year-list">
             <button className={yr === 'all' ? 'on' : ''} onClick={() => { setYear('all'); setYearOpen(false); }}>All Years</button>
             {years.map(y => <button key={y} className={String(yr) === String(y) ? 'on' : ''} onClick={() => { setYear(String(y)); setYearOpen(false); }}>{y}</button>)}
-            {!years.length && <p className="muted">No years in the bank for these subjects yet.</p>}
+            {!years.length && <p className="muted">No years yet.</p>}
           </div>
         </Modal>)}
       {review && (
-        <Modal title="Review Session" onClose={() => setReview(null)} actions={[{ label: 'Start Now', style: 'primary', onClick: () => startTest({ subjects: review.subjs, year: review.y, count: review.c, difficulty: diff, mode, time: review.t }) }]}>
+        <Modal title="Review" onClose={() => setReview(null)} actions={[{ label: 'Start', style: 'primary', onClick: () => startTest({ subjects: review.subjs, year: review.y, count: review.c, difficulty: diff, mode, time: review.t }) }]}>
           <div className="summary-box">
             <div className="summary-row"><span>Subjects</span><span>{review.subjs.join(', ')}</span></div>
             <div className="summary-row"><span>Year</span><span>{review.y === 'all' ? 'All Years' : review.y}</span></div>
             <div className="summary-row"><span>Questions</span><span>{review.c}</span></div>
             <div className="summary-row"><span>Difficulty</span><span className="cap">{mock ? 'medium' : diff}</span></div>
             <div className="summary-row"><span>Mode</span><span className="cap">{mode}</span></div>
-            <div className="summary-row"><span>Time</span><span>{mode === 'timed' ? review.t + ' mins' : mock ? '60 mins (JAMB standard)' : 'Infinite (Practice)'}</span></div>
+            <div className="summary-row"><span>Time</span><span>{mode === 'timed' ? review.t + ' min' : mock ? '60 min' : 'No limit'}</span></div>
           </div>
-          <p className="muted" style={{ marginTop: 14 }}>Ready to begin.</p>
         </Modal>)}
-    </>
+    </div>
   );
 }

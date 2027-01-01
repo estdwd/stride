@@ -5,7 +5,8 @@ import { math } from '../lib/math';
 import { pickLocal, helpLocal } from '../lib/qbank';
 import Md from '../components/Md';
 import { Modal } from '../ui';
-import { Calculator, Loader, Lock } from '../icons';
+import { Calculator, Loader, Lock, Check } from '../icons';
+import { GROUPS, courseInfo, resolveSubject } from '../lib/subjects';
 
 /* Stride JAMB Simulator: full UTME structure (60 Use of English + 40 x 3 = 180,
    one 2-hour timer, subject tabs, numbered palette, calculator, keyboard A-D/N/P/S,
@@ -50,7 +51,21 @@ function Calc({ onClose }) {
 }
 
 export default function Simulator({ user, profile, subjects, premium, onExit, onUpgrade, toast }) {
-  const subs = useMemo(() => subjects.slice(0, 4), [subjects.join('|')]);
+  /* v17.48: exactly 4 subjects — English compulsory (locked), choose any other 3. */
+  const english = useMemo(() => subjects.find(isEnglish) || 'English', [subjects.join('|')]);
+  const pool = useMemo(() => {
+    const mine = courseInfo(profile, user).list;
+    const all = [...subjects, ...mine, ...Object.values(GROUPS).flat()];
+    return [...new Set(all.map(x => resolveSubject(x, subjects)))].filter(x => !isEnglish(x));
+  }, [subjects.join('|')]);
+  const [others, setOthers] = useState(() => subjects.filter(x => !isEnglish(x)).slice(0, 3));
+  const subs = useMemo(() => [english, ...others], [english, others.join('|')]);
+  const ready4 = others.length === 3;
+  function toggleOther(x) {
+    if (others.includes(x)) return setOthers(others.filter(y => y !== x));
+    if (others.length >= 3) return toast('Only 3 others — English makes 4. Remove one first.');
+    setOthers([...others, x]);
+  }
   const [phase, setPhase] = useState('intro'); // intro | loading | exam | result
   const [papers, setPapers] = useState({});    // subject -> questions[]
   const [answers, setAnswers] = useState({});
@@ -86,6 +101,7 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
 
   async function begin() {
     if (!premium) { onUpgrade(); return; }
+    if (!ready4) { toast('Choose exactly 3 subjects to go with English.'); return; }
     const r = lsJson(RK, null);
     if (r && r.uid === user.id && JSON.stringify(r.subs) === JSON.stringify(subs) && r.endsAt > Date.now() && Date.now() - r.ts < 864e5) {
       setPapers(r.papers); setAnswers(r.answers || {}); setTab(r.tab || 0); setPos(r.pos || [0, 0, 0, 0]);
@@ -191,10 +207,10 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
       <img src="icons/icon-192.png" alt="Stride" className="sim-logo" />
       <h1>JAMB Simulator</h1>
       <p className="sim-lock"><Lock size={16} /> Premium only</p>
-      <p>The full UTME experience: 180 questions, 2 hours, your 4 subjects, scored out of 400 — exactly like exam day.</p>
+      <p>180 Qs · 2 hours · /400. English + any 3.</p>
       <button className="start-btn" onClick={onUpgrade}>Unlock with Premium</button>
       <button className="start-btn ghost-btn" onClick={() => onExit(false)}>Back</button>
-      <p className="sim-fine">Simulator by Stride. Not affiliated with JAMB.</p>
+      <p className="sim-fine">By Stride · not JAMB.</p>
     </div></div>
   );
 
@@ -202,19 +218,25 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
     <div className="sim-wrap"><div className="sim-intro">
       <img src="icons/icon-192.png" alt="Stride" className="sim-logo" />
       <h1>JAMB Simulator</h1>
-      <p>Full UTME structure with your subjects: <b>{subs.join(', ')}</b>.</p>
-      <ul className="sim-rules">
-        <li>180 questions — 60 Use of English + 40 in each other subject</li>
-        <li>One 2-hour timer for everything; it auto-submits at zero</li>
-        <li>Switch subject tabs any time; green numbers are answered</li>
-        <li>Calculator included · keyboard A–D answer, N next, P previous, S submit</li>
-        <li>Each subject scored /100, total /400 · no negative marking</li>
-      </ul>
-      <button className="start-btn" disabled={phase === 'loading'} onClick={begin}>
-        {phase === 'loading' ? <><Loader size={18} className="spin" /> Loading your paper…</> : 'Start simulator'}
+      <p>English + any <b>3</b> others.</p>
+      <div className="sim-pick-label"><span>Subjects</span><span className="sim-pick-count">{others.length}/3</span></div>
+      <div className="ez-chips sim-chips">
+        <button type="button" className="ez-chip on locked" disabled aria-pressed="true" title="English is compulsory">
+          <span className="ez-tick" aria-hidden="true"><Lock size={13} strokeWidth={2.6} /></span>
+          <span className="ez-chip-main"><b>Use of English</b><small>Compulsory · 60 Qs</small></span>
+        </button>
+        {pool.map(x => { const on = others.includes(x); return (
+          <button key={x} type="button" aria-pressed={on} className={'ez-chip' + (on ? ' on' : '')} onClick={() => toggleOther(x)}>
+            <span className="ez-tick" aria-hidden="true">{on && <Check size={14} strokeWidth={3.4} />}</span>
+            <span className="ez-chip-main"><b>{x}</b><small>40 Qs</small></span>
+          </button>); })}
+      </div>
+      <p className="ez-note">{ready4 ? 'Ready: ' + subs.join(', ') + ' — 180 questions, 2 hours, scored /400.' : 'Pick ' + (3 - others.length) + ' more subject' + (3 - others.length === 1 ? '' : 's') + ' to start.'}</p>
+      <button className="start-btn" disabled={phase === 'loading' || !ready4} onClick={begin}>
+        {phase === 'loading' ? <><Loader size={18} className="spin" /> Loading your paper…</> : ready4 ? 'Start simulator' : 'Pick 3 (' + others.length + '/3)'}
       </button>
       <button className="start-btn ghost-btn" onClick={() => onExit(false)}>Back</button>
-      <p className="sim-fine">Simulator by Stride. Not affiliated with JAMB.</p>
+      <p className="sim-fine">By Stride · not JAMB.</p>
     </div></div>
   );
 
@@ -235,7 +257,7 @@ export default function Simulator({ user, profile, subjects, premium, onExit, on
           </div>
         </div>))}</div>}
       <button className="start-btn ghost-btn" onClick={() => onExit(true)}>Done</button>
-      <p className="sim-fine">Simulator by Stride. Not affiliated with JAMB.</p>
+      <p className="sim-fine">By Stride · not JAMB.</p>
     </div></div>
   );
 

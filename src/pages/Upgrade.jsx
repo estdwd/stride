@@ -58,34 +58,34 @@ export default function Upgrade({ user, access: a, setAccess, reload, onClose, t
             <ul className="prem-perks">{PERKS.map(([I, t]) => <li key={t}><span className="prem-check"><Check size={15} strokeWidth={3} /></span><I size={18} /><span>{t}</span></li>)}</ul>
             <button className="start-btn" onClick={onClose}>Done</button>
           </div>
-        ) : !a.account_number ? <div className="panel"><h3>Payments are not open yet</h3><p className="muted">Please check back soon.</p></div> : <>
+        ) : !a.account_number ? <div className="panel"><h3>Payments closed</h3><p className="muted">Check back soon.</p></div> : <>
           <div className="upg-hero"><div className="uh-top"><span className="uh-chip"><Sparkles size={14} /> {a.has_access ? 'Free trial · day ' + Math.min(TOTAL, tUsed + 1) + ' of ' + TOTAL : TOTAL + ' free days used'}</span></div>
             <div className="uh-price">{naira(price)} <span>once</span></div>
-            <p className="uh-sub">Lifetime Premium — pay once, never ends. No monthly renewal.</p>
+            <p className="uh-sub">Pay once. Never ends.</p>
             <div className="uh-meter"><i style={{ width: Math.round(tUsed / TOTAL * 100) + '%' }} /></div>
             <ul className="uh-list">{PERKS.map(([I, t]) => <li key={t}><I size={18} /><span>{t}</span></li>)}</ul></div>
 
           <div className="pay-card">
             <div className="pc-top"><b>Bank transfer</b><span className="pc-tag">Lifetime · {naira(price)}</span></div>
-            <p className="pc-label">Send exactly</p><div className="pc-price">{naira(price)}</div><p className="pc-sub">One payment. Lifetime access — pay once, never ends.</p>
+            <p className="pc-label">Send</p><div className="pc-price">{naira(price)}</div>
             <div className="pc-row"><div><span>Bank</span><b className="pc-bank">{a.bank_name || 'OPay'}</b></div><button className="pc-copy" onClick={() => copy(a.bank_name || 'OPay', 'Bank')} aria-label="Copy bank"><Copy size={18} /></button></div>
             <div className="pc-row"><div><span>Account number</span><b>{a.account_number}</b></div><button className="pc-copy" onClick={() => copy(a.account_number, 'Account number')} aria-label="Copy account number"><Copy size={18} /></button></div>
             {a.account_name && <div className="pc-row"><div><span>Account name</span><b className="pc-bank">{a.account_name}</b></div><button className="pc-copy" onClick={() => copy(a.account_name, 'Account name')} aria-label="Copy account name"><Copy size={18} /></button></div>}
-            <div className="pc-row small"><div><span>Put this in the narration</span><b>{ref}</b></div><button className="pc-copy" onClick={() => copy(ref, 'Reference')} aria-label="Copy reference"><Copy size={18} /></button></div>
+            <div className="pc-row small"><div><span>Narration</span><b>{ref}</b></div><button className="pc-copy" onClick={() => copy(ref, 'Reference')} aria-label="Copy reference"><Copy size={18} /></button></div>
           </div>
 
-          {pending ? <div className="panel done-panel"><div className="done-ic"><Check size={26} /></div><h3>Receipt received — do not pay again</h3><p className="muted">Your payment is waiting for approval. You will get Lifetime Premium as soon as it is confirmed.</p>
+          {pending ? <div className="panel done-panel"><div className="done-ic"><Check size={26} /></div><h3>Receipt received</h3><p className="muted">Waiting for approval. Don't pay again.</p>
             <button className="start-btn" onClick={check}><RefreshCw size={18} /> Check status</button></div> : <>
-            {a.last_status === 'rejected' && <div className="reject-note"><b>Your last receipt was not accepted.</b>{a.last_note ? <><br />{a.last_note}</> : null}<br />Please send a new one below.</div>}
-            <div className="panel"><h3>How it works</h3><ol className="steps">
-              <li><i>1</i><span>Transfer <b>{naira(price)}</b> once to the account above using any bank app.</span></li>
-              <li><i>2</i><span>Add <b>{ref}</b> as the narration so we can find you fast.</span></li>
-              <li><i>3</i><span>Upload your receipt screenshot below and tap submit. Approval unlocks Lifetime Premium forever.</span></li></ol></div>
-            <div className="panel"><h3>Upload your receipt</h3>
-              <label className={'drop' + (preview ? ' has' : '')} htmlFor="rc-file">{preview ? <><img src={preview} alt="Receipt preview" /><span>Tap to change</span></> : <><ImagePlus size={26} /><span>Tap to choose a screenshot</span></>}</label>
+            {a.last_status === 'rejected' && <div className="reject-note"><b>Receipt not accepted.</b>{a.last_note ? <><br />{a.last_note}</> : null}<br />Send a new one.</div>}
+            <div className="panel"><h3>Steps</h3><ol className="steps">
+              <li><i>1</i><span>Transfer <b>{naira(price)}</b> to the account above.</span></li>
+              <li><i>2</i><span>Add <b>{ref}</b> as narration.</span></li>
+              <li><i>3</i><span>Upload receipt, submit. Done.</span></li></ol></div>
+            <div className="panel"><h3>Receipt</h3>
+              <label className={'drop' + (preview ? ' has' : '')} htmlFor="rc-file">{preview ? <><img src={preview} alt="Receipt preview" /><span>Tap to change</span></> : <><ImagePlus size={26} /><span>Choose screenshot</span></>}</label>
               <input type="file" id="rc-file" accept="image/*" hidden onChange={pick} />
-              <input className="field" placeholder="Name on the transfer (optional)" maxLength={60} autoComplete="off" value={name} onChange={e => setName(e.target.value)} />
-              <button className="start-btn" disabled={busy} onClick={submit}><Send size={18} /> {busy ? 'Sending…' : 'Submit receipt'}</button></div></>}
+              <input className="field" placeholder="Transfer name (optional)" maxLength={60} autoComplete="off" value={name} onChange={e => setName(e.target.value)} />
+              <button className="start-btn" disabled={busy} onClick={submit}><Send size={18} /> {busy ? 'Sending…' : 'Submit'}</button></div></>}
         </>}
       </div>
     </div>

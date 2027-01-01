@@ -75,10 +75,10 @@ export default function Stats({ profile, tests, subjects, cfg }) {
         return { label:'W'+(i+1), n: shown.filter(t=>{const x=new Date(t.date);return x>=from&&x<to;}).length }; });
   const maxN = Math.max(1, ...buckets.map(b=>b.n));
   useEffect(() => { const id = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(id); }, []);
-  const drill = () => { if (!ui.requireAccess()) return; if (!w.length) return ui.toast('Take a few tests first so we can find your weak areas.'); startTest({ subjects: w, year: 'all', count: 20, difficulty: 'medium', mode: 'practice', time: 0 }); };
+  const drill = () => { if (!ui.requireAccess()) return; if (!w.length) return ui.toast('Take a test first.'); startTest({ subjects: w, year: 'all', count: 20, difficulty: 'medium', mode: 'practice', time: 0 }); };
   return (
     <>
-      <header className="top-header ref-progress-head"><h1>Progress</h1>
+      <header className="top-header ref-progress-head"><h1>Stats</h1>
         <div className="ref-allsubj"><CSelect value={subj} onChange={setSubj} placeholder="All subjects"
           options={[['all','All subjects'], ...subjects.map(x=>[x,x])]} /></div></header>
       <section className="panel ref-chart" aria-label="Your progress chart">
@@ -88,32 +88,32 @@ export default function Stats({ profile, tests, subjects, cfg }) {
         <div className="ref-chart-nums"><span><b>{shown.length}</b> tests</span><span><b>{a.questions}</b> questions</span></div>
         {shown.length ? <div className="ref-bars">{buckets.map((b,i)=>(
           <div className="ref-bar-col" key={b.label+i}><span className="ref-bar" style={{height: Math.max(14, b.n/maxN*118)+'px'}}>{b.n||''}</span><small>{b.label}</small></div>))}
-        </div> : <p className="muted">No tests{subj==='all'?'':' in '+subj} yet — finish one and your chart fills in.</p>}
+        </div> : <p className="muted">No tests yet.</p>}
       </section>
       <section className="panel ref-rating" aria-label="Your rating">
         <span className="ref-rating-ic"><Trophy size={20} /></span>
-        <span className="ref-rating-text"><b>Your rating</b><small>{shown.length ? 'Overall '+a.overall+'% · best '+a.best+'%' : 'Take a test to get rated'}</small></span>
+        <span className="ref-rating-text"><b>Rating</b><small>{shown.length ? 'Best '+a.best+'%' : 'Take a test'}</small></span>
         <b className="ref-rating-num">{shown.length ? a.overall+'%' : '—'}</b>
       </section>
-      <div className="panel"><div className="panel-head"><h3>JAMB Countdown</h3><small>days remaining</small></div><Calendar cfg={cfg} /></div>
+      <div className="panel"><div className="panel-head"><h3>JAMB</h3></div><Calendar cfg={cfg} /></div>
       <div className="panel"><div className="ring-wrap">
         <svg className="ring" viewBox="0 0 120 120" aria-hidden="true"><circle className="ring-bg" cx="60" cy="60" r="52" /><circle className="ring-fg" cx="60" cy="60" r="52" style={{ strokeDasharray: RING, strokeDashoffset: on ? RING * (1 - a.overall / 100) : RING }} /></svg>
-        <div className="ring-meta"><div className="big">{a.overall}%</div><div className="delta"><TrendingUp size={14} /> <span>overall score</span></div><div className="goal">Goal: 80%</div></div></div></div>
-      <div className="panel"><div className="panel-head"><h3>Streak heatmap</h3><small>last 90 days</small></div><Heatmap tests={tests} /></div>
+        <div className="ring-meta"><div className="big">{a.overall}%</div><div className="delta"><TrendingUp size={14} /> <span>overall</span></div><div className="goal">Goal: 80%</div></div></div></div>
+      <div className="panel"><div className="panel-head"><h3>Streak</h3><small>90 days</small></div><Heatmap tests={tests} /></div>
       <div className="stat-grid">
-        <div className="stat"><div className="k">Tests taken</div><div className="v">{shown.length}</div></div>
-        <div className="stat"><div className="k">Questions answered</div><div className="v">{a.questions}</div></div>
-        <div className="stat"><div className="k">Best score</div><div className="v">{a.best}<small>%</small></div></div>
-        <div className="stat"><div className="k">Day streak</div><div className="v">{effStreak(profile)}</div></div></div>
-      <div className="panel"><div className="panel-head"><h3>Focus areas</h3><small>lowest scores</small></div>
-        {a.focus.length ? a.focus.map(k => <Area key={k} k={k} a={a} cls="weak" />) : <p className="muted">Take a test to unlock focus areas.</p>}
-        <button className="start-btn" style={{ marginTop: 14 }} onClick={drill}>Drill my weak areas</button></div>
-      <div className="panel"><div className="panel-head"><h3>Strongest</h3><small>keep it up</small></div>{a.strong.length ? a.strong.map(k => <Area key={k} k={k} a={a} cls="good" />) : <p className="muted">Nothing yet.</p>}</div>
-      <div className="panel"><div className="panel-head"><h3>Recent tests</h3><small>{tests.length} total</small></div>
-        {!tests.length ? <p className="muted">No tests recorded yet.</p> : tests.slice(0, 6).map(t => { const p = pct(t.score, t.total); return (
+        <div className="stat"><div className="k">Tests</div><div className="v">{shown.length}</div></div>
+        <div className="stat"><div className="k">Questions</div><div className="v">{a.questions}</div></div>
+        <div className="stat"><div className="k">Best</div><div className="v">{a.best}<small>%</small></div></div>
+        <div className="stat"><div className="k">Streak</div><div className="v">{effStreak(profile)}</div></div></div>
+      <div className="panel"><div className="panel-head"><h3>Focus</h3></div>
+        {a.focus.length ? a.focus.map(k => <Area key={k} k={k} a={a} cls="weak" />) : <p className="muted">Take a test first.</p>}
+        <button className="start-btn" style={{ marginTop: 14 }} onClick={drill}>Drill weak areas</button></div>
+      <div className="panel"><div className="panel-head"><h3>Strongest</h3></div>{a.strong.length ? a.strong.map(k => <Area key={k} k={k} a={a} cls="good" />) : <p className="muted">Nothing yet.</p>}</div>
+      <div className="panel"><div className="panel-head"><h3>Recent</h3><small>{tests.length} total</small></div>
+        {!tests.length ? <p className="muted">No tests yet.</p> : tests.slice(0, 6).map(t => { const p = pct(t.score, t.total); return (
           <div className="test-item" key={t.id || t.date}><div className={'test-icon ' + (p >= 75 ? 'hi' : p >= 50 ? 'mid' : 'lo')}>{p}</div><div className="test-body"><h4>{t.subject}</h4><p>{t.mode} &bull; {fmtDate(t.date)}</p></div><div className="muted nowrap">{t.score}/{t.total}</div></div>); })}</div>
       <div className="callout"><div className="ic"><Lightbulb size={20} /></div>
-        <p>{a.focus.length ? <>Your weakest area is <strong>{a.focus[0]}</strong> at {pct(a.map[a.focus[0]].score, a.map[a.focus[0]].total)}%. A 20-question practice block there would lift your overall score the fastest.</> : 'Take a few tests and personalised insights will appear here.'}</p></div>
+        <p>{a.focus.length ? <>Weakest: <strong>{a.focus[0]}</strong> ({pct(a.map[a.focus[0]].score, a.map[a.focus[0]].total)}%). Drill 20 Qs there.</> : 'Take a test for insights.'}</p></div>
     </>
   );
 }
